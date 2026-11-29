@@ -170,7 +170,7 @@ function write(url, html) {
 /* 2026-11-16 쿠팡 다이나믹 배너 '고객 관심 기반 추천'(파트너스 배너 1019568, subId donpyo) — 본문 끝·바닥글 위에 한 번.
  * 보는 사람이 쿠팡에서 본 상품을 띄워 고정 상자보다 클릭이 잘 나온다. 폭은 화면에 맞춰 최대 680px, 대가성 문구 함께. 소개·약관·개인정보·계산 방법에는 넣지 않는다 */
 const CP_DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
-const DYN_BANNER = `<aside class="cp-dyn"><p class="cp-h">쿠팡 추천 상품</p><div class="cp-dyn-slot"><script src="https://ads-partners.coupang.com/g.js"></script><script>(function(){var s=document.currentScript,w=Math.min(680,Math.max(280,(s.parentNode&&s.parentNode.clientWidth)||680));new PartnersCoupang.G({"id":1019568,"trackingCode":"AF3659962","subId":"donpyo","template":"carousel","width":String(w),"height":"140"});})();</script></div><p class="cp-note">${CP_DISCLOSURE}</p></aside>`;
+const DYN_BANNER = `<aside class="cp-dyn"><p class="cp-h">쿠팡 추천 상품</p><div class="cp-dyn-slot"><script src="https://ads-partners.coupang.com/g.js"></script><script>(function(){var s=document.currentScript,w=Math.min(680,Math.max(280,(s.parentNode&&s.parentNode.clientWidth)||680));new PartnersCoupang.G({"id":1019568,"trackingCode":"AF3659962","subId":"donpyo","template":"carousel","width":String(w),"height":"200"});})();</script></div><p class="cp-note">${CP_DISCLOSURE}</p></aside>`;
 
 /* 2026-11-25 쿠팡 다이나믹 배너를 본문 중간으로 — 휴대폰에서 맨 아래까지 내려오는 사람이 적다(사용자 요청).
  * 본문 30% 뒤에서 처음 시작하는 구역·소제목 바로 앞에 넣는다. 그런 자리가 없으면 null — 그때는 맨 아래에 둔다 */
@@ -248,6 +248,7 @@ ${_dyn}
 </div>`}
 <script src="/js/app.js" defer></script>
 ${(o.scripts || []).map((s) => `<script src="${s}" defer></script>`).join('\n')}
+${_dyn ? '<script src="/js/cp-stick.js" data-sub="donpyo" defer></script>' : ''}
 </body>
 </html>`;
 }

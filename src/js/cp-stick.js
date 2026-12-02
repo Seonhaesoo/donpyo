@@ -5,6 +5,37 @@
 (function () {
   'use strict';
   var me = document.currentScript, sub = (me && me.getAttribute('data-sub')) || 'site';
+  /* 클릭 측정 — 쿠팡 배너는 남의 iframe 이라 안에서 누른 게 보이지 않는다. 창이 포커스를 잃는 순간 포커스가
+   * 쿠팡 iframe 으로 갔으면 그 배너를 누른 것으로 센다(슬라이드 넘김 화살표도 함께 세어진다).
+   * GA4 이벤트: coupang_banner(본문 배너) · coupang_bar(아래 띠) · coupang_link(글 속 상품 링크). 어느 글인지는 GA 의 페이지 경로로 본다 */
+  function send(name, extra) {
+    if (typeof window.gtag !== 'function') return;
+    var p = { cp_site: sub };
+    for (var k in extra) p[k] = extra[k];
+    try { window.gtag('event', name, p); } catch (e) { /* 측정 실패는 무시 */ }
+  }
+  if (!window.__cpTrack) {
+    window.__cpTrack = 1;
+    var lastF = null, lastT = 0;
+    window.addEventListener('blur', function () {
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (!a || a.tagName !== 'IFRAME' || !/coupang\.com/.test(a.src || '')) return;
+        var now = Date.now();
+        if (a === lastF && now - lastT < 1500) return;
+        lastF = a; lastT = now;
+        var all = [].slice.call(document.querySelectorAll('iframe[src*="coupang.com"]'));
+        send(a.closest && a.closest('.cp-stick') ? 'coupang_bar' : 'coupang_banner', { cp_slot: all.indexOf(a) + 1 });
+        /* 같은 배너를 또 눌러도 셀 수 있게 포커스를 페이지로 돌려놓는다 */
+        setTimeout(function () { if (document.activeElement === a) { try { a.blur(); window.focus(); } catch (e) { /* 무시 */ } } }, 800);
+      }, 0);
+    });
+    document.addEventListener('click', function (e) {
+      var l = e.target && e.target.closest && e.target.closest('a[href*="coupang.com"]');
+      if (l) send('coupang_link', { link_url: l.href });
+    }, true);
+  }
+
   var KEY = 'cpStickOff';
   try { if (sessionStorage.getItem(KEY)) return; } catch (e) { /* 저장소 막힘 — 그냥 띄운다 */ }
   if (/\/(about|terms|privacy|method)\//.test(location.pathname)) return;

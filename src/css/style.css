@@ -335,3 +335,41 @@ body .cp-dyn.cp-dyn .cp-h { display: flex; align-items: center; gap: 6px; margin
 body .cp-dyn.cp-dyn .cp-h::before { content: '광고'; font-size: 11px; font-weight: 700; color: #8a6d1f; border: 1px solid #e3c77a; border-radius: 4px; padding: 0 5px; line-height: 1.5; }
 body .cp-dyn.cp-dyn .cp-dyn-slot { min-height: 200px; }
 body .cp-dyn.cp-dyn .cp-note { color: #777; }
+
+/* 2026-12-13 결과 카드 — 정답 숫자 + 그 숫자를 바꾸는 버튼을 한 카드에 */
+.paycard { background: var(--green-deep); gap: 0; }
+.paycard .pc-top { display: flex; flex-direction: column; gap: 6px; }
+.paycard .pc-top[hidden] { display: none; }
+.pc-tag { align-self: flex-start; font-size: 12.5px; line-height: 1.4; padding: 4px 10px; border-radius: 99px; background: rgba(251, 248, 241, 0.13); color: var(--paper); }
+.pc-ctl { margin-top: 14px; }
+.paycard .segrow:first-child { margin-top: 0; }
+.paycard .seglabel { color: var(--green-pale); width: 68px; }
+.paycard .seg { background: rgba(251, 248, 241, 0.09); border-color: rgba(251, 248, 241, 0.14); }
+.paycard .seg button { color: var(--green-pale); }
+.paycard .seg button.on { background: var(--paper); color: var(--green-deep); }
+details.fold { margin-top: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+details.fold > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; font-size: 15px; font-weight: 500; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary span { white-space: nowrap; }
+details.fold > summary em { font-style: normal; margin-left: auto; font-size: 12.5px; color: var(--muted); text-align: right; }
+details.fold > summary::after { content: ''; flex: none; width: 8px; height: 8px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; transition: transform .15s; }
+details.fold[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+details.fold .ledger { margin: 0; border: 0; border-top: 1px dashed var(--line); border-radius: 0 0 14px 14px; }
+details.fold .ledger .lg-head { display: none; }
+
+/* 2026-12-13 홈 — 예시는 6개만, 많이 찾는 표를 첫 화면에, 공지는 한 줄씩 */
+.quick-ex button.x { display: none; }
+.quick-ex.all button.x { display: inline-block; }
+.ex-more { align-self: flex-start; font: inherit; font-size: 12px; padding: 5px 11px; border: 1px dashed var(--line); border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.poptiles { margin-top: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .poptiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.poptiles a { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 13px 13px 12px; color: var(--ink); display: flex; flex-direction: column; gap: 2px; }
+.poptiles a:hover { border-color: var(--green); }
+.poptiles b { font-size: 15px; }
+.poptiles span { font-size: 12px; color: var(--muted); }
+.poptiles .num { font-size: 14px; color: var(--green); margin-top: 6px; font-weight: 600; }
+.todo { margin-top: 6px; }
+.todo .feature { margin-top: 0; padding: 12px 2px; gap: 12px; border: 0; border-bottom: 1px dashed var(--line); border-radius: 0; background: none; box-shadow: none; }
+.todo .feature-mark { width: 34px; height: 30px; font-size: 15px; border-radius: 8px; }
+.todo .feature-text b { font-size: 14px; font-weight: 500; }
+.todo .feature-text span { display: none; }

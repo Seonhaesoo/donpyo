@@ -606,5 +606,16 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(B3.unitHint(3500000, 100000, 350) === '만원 단위로 넣어 주세요. 350만원이면 350' && B3.unitHint(350, 100000, 350) === '' && B3.unitHint(0, 100000, 350) === '', '만원 칸에 원 단위로 넣으면 안내');
 }
 
+/* 2026-12-26 상속세 계산기·신고 기한 — 브라우저 엔진 = 서버 엔진, 기한은 말일 기준 3·6개월에 쉬는 날이면 다음 날 */
+{
+  const vm4 = await import('node:vm'); const { makeBundle: mb4 } = await import('./bundle.mjs');
+  const c4 = { window: {} }; vm4.runInNewContext(mb4(200000), c4); const B4 = c4.window.Donpyo;
+  let bad = 0; for (const k of Object.keys(IH.CASES)) for (const e of [3, 5, 9.9, 10, 12.5, 20, 50, 100]) for (const x of [{}, { debts: 1e8, financial: 2e8 }, { spouseActual: 0 }]) if (JSON.stringify(B4.inheritTax(e * 1e8, { ...IH.CASES[k], ...x })) !== JSON.stringify(IH.inheritTax(e * 1e8, { ...IH.CASES[k], ...x }))) bad++;
+  ok(bad === 0, '번들 inheritTax = 서버 inheritTax (120가지)', bad);
+  const due = (d, m) => GT.filingDue(d, m)?.due;
+  ok(due('2026-12-26', 3) === '2027-03-31' && due('2026-12-26', 6) === '2027-06-30' && due('2026-11-05', 3) === '2027-03-02' && due('2026-08-31', 6) === '2027-03-02' && due('2025-11-30', 3) === '2026-03-03' && due('2026-10-01', 3) === '2027-02-01', '신고 기한 — 말일 기준, 주말·삼일절·대체공휴일이면 다음 날', JSON.stringify([due('2026-11-05', 3), due('2025-11-30', 3), due('2026-10-01', 3)]));
+  ok(GT.filingDue('', 3) === null && GT.filingDue('0026-01-01', 3) === null && B4.filingDue('2026-12-26', 3).text === '2027년 3월 31일(수)', '신고 기한 — 빈 값·이상한 해는 null');
+}
+
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

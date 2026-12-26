@@ -380,7 +380,7 @@ details.fold .ledger .lg-head { display: none; }
 .todo .feature-text b { font-size: 14px; font-weight: 500; }
 .todo .feature-text span { display: none; }
 /* 좁은 화면에서 세 칸 금액이 두 줄로 꺾이지 않게 (2026-12-26) */
-@media (max-width: 400px) { .tiles:not(.tiles-wide) > .tile { padding: 11px 8px; } .tiles:not(.tiles-wide) > .tile .num { font-size: 12px; white-space: nowrap; } .live .tiles > .tile { padding: 12px; } .live .tiles > .tile .num { font-size: 13.5px; } }
+@media (max-width: 400px) { .tiles:not(.tiles-wide):has(> .tile:nth-child(3)) > .tile { padding: 11px 8px; } .tiles:not(.tiles-wide):has(> .tile:nth-child(3)) > .tile .num { font-size: 12px; white-space: nowrap; } .live .tiles > .tile { padding: 12px; } .live .tiles > .tile .num { font-size: 13.5px; } }
 /* 연말정산 — 연봉만 넣고 바로 보기, 줄이는 순서, 맞벌이 비교 (2026-12-26) */
 #ye-form .ye-f input, #yc-form .ye-f input { min-height: 40px; }
 .ye-more > summary { min-height: 48px; box-sizing: border-box; }
@@ -407,3 +407,24 @@ details.fold .ledger .lg-head { display: none; }
 .ye-dates span { display: block; font-size: 14.5px; }
 .ye-dates small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
 @media (min-width: 640px) { .ye-dates li { grid-template-columns: 170px minmax(0, 1fr); } }
+/* 증여세·상속세 계산기 — 금액 버튼, 세금·깎이는 돈·남는 돈, 신고 기한 (2026-12-26) */
+.tx [hidden] { display: none; }
+.tx .quick-in input { min-height: 44px; }
+.tx .ye-f span { font-size: 13px; }
+.tx .ye-f input, .tx .ye-f select { min-height: 44px; }
+.tx .ye-f input::placeholder { font-family: var(--sans); font-size: 14px; font-weight: 400; color: var(--faint); }
+.tx .ye-checks { font-size: 14px; }
+.tx .ye-checks label { min-height: 40px; }
+.tx .hero-sub { font-size: 14px; }
+.tx .tx-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tx .tx-tiles small { font-size: 13px; }
+.tx .tx-tiles .num { font-size: 16px; white-space: nowrap; }
+.tx .callout { font-size: 14px; }
+.tx-due { margin-top: 12px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.tx-due label { font-size: 14.5px; font-weight: 700; }
+.tx-due input { min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font: inherit; font-size: 16px; color: var(--ink); }
+.tx-due p { flex: 1 0 100%; margin: 0; font-size: 14px; line-height: 1.65; color: var(--muted); }
+.tx-due p b { font-size: 16px; color: var(--green); }
+.tx .ye-more, .tx .ledger { margin-top: 14px; }
+.tx-next { margin: 14px 0 0; }
+.tx-next .btn { width: 100%; box-sizing: border-box; }

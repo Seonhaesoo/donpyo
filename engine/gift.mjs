@@ -55,6 +55,21 @@ export function giftTax(amount, rel = 'child', opts = {}) {
   return { amount, rel, label: R.label, deduction: Math.max(0, deduction - Math.min(prior, limit)), limit, basic, marriage, base, rate: p.rate, progressiveDeduct: p.deduct, calc, surcharge, credit, tax, net: amount - tax, effective: amount ? tax / amount : 0 };
 }
 
+/* 신고 기한 — 증여는 받은 날이 속한 달의 말일부터 3개월(제68조), 상속은 돌아가신 날이 속한 달의 말일부터 6개월(제67조).
+ * 토·일·공휴일·노동절이면 다음 날(국세기본법 제5조). 말일 바로 뒤에 붙는 신정·삼일절(대체공휴일 포함)·노동절만 넘기고, 설·추석·임시공휴일은 화면 문구로 알린다 */
+const DUE_WEEK = ['일', '월', '화', '수', '목', '금', '토'];
+export function filingDue(ymd, months) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+  if (!m || +m[1] < 1990 || +m[1] > 2100) return null;
+  const DAY = 86400000, md = (x) => new Date(x).toISOString().slice(5, 10), wd = (x) => new Date(x).getUTCDay();
+  const end = Date.UTC(+m[1], +m[2] + months, 0);
+  const off = (x) => wd(x) === 0 || wd(x) === 6 || ['01-01', '03-01', '05-01'].includes(md(x))
+    || (wd(x) === 1 && (md(x) === '03-02' || md(x) === '03-03'));   /* 삼일절이 토·일이면 월요일이 대체공휴일 */
+  let t = end; while (off(t)) t += DAY;
+  const d = new Date(t);
+  return { due: d.toISOString().slice(0, 10), end: new Date(end).toISOString().slice(0, 10), moved: t !== end, text: `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일(${DUE_WEEK[d.getUTCDay()]})` };
+}
+
 /* 세금 없이 줄 수 있는 최대 금액 (10년 기준) */
 export function freeLimit(rel, marriage = false) {
   const R = RELATIONS[rel] || RELATIONS.other;

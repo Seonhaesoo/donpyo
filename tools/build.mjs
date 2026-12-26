@@ -131,6 +131,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
   [/^\/(yearend\/|method\/|guide\/(yearend-refund|dependents)\/)$/, CARE_DATE],   /* 자녀세액공제 나이(9세 이상·2017년생 제외)와 2027년 일정, 줄이는 순서·맞벌이 비교 */
   [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/|salary\/|unemployment\/)$/, CARE_DATE],   /* 연봉·실업급여 허브는 같은 날 입력 계산기를 더함 */
   [/^\/(yearend\/result|updates)\/$/, YE_RESULT_DATE],
@@ -234,7 +235,8 @@ ${o.noindex === 'google' ? '<meta name="robots" content="max-image-preview:large
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" media="(min-width: 768px)">
 <link rel="stylesheet" href="/css/style.css">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <meta property="og:title" content="${esc(o.title)}">
@@ -1000,7 +1002,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>적금</h2>
 <p>적금 이자는 단리로 매달 납입금이 남은 개월 수만큼 이자를 받는 방식: 월납입 × 연이율 ÷ 12 × n(n+1) ÷ 2. 이자소득세 14%와 지방소득세 1.4%(합계 ${pct(INTEREST_TAX)})를 뺀 세후 금액을 씁니다. 실질 이득은 만기 수령액을 연 2% 물가상승률로 오늘 가치로 되돌린 뒤 원금을 뺀 값입니다.</p>
 <h2>증여세</h2>
-<p>증여세 = (증여액 − 증여재산공제) × 세율 − 누진공제, 여기서 신고세액공제 3%를 뺀 값입니다. 증여재산공제는 10년 합산으로 배우자 6억원, 직계존속→직계비속 5,000만원(미성년자 2,000만원), 직계비속→직계존속 5,000만원, 6촌 이내 혈족·4촌 이내 인척 1,000만원이고, 2024년부터 혼인신고 전후 2년·자녀 출생 후 2년 안의 직계존속 증여는 1억원을 더 공제합니다(통합 한도 1억원). 세율은 과세표준 1억원 이하 10%, 5억원 이하 20%(누진공제 1,000만원), 10억원 이하 30%(6,000만원), 30억원 이하 40%(1억 6,000만원), 30억원 초과 50%(4억 6,000만원)이며, 조부모가 손자녀에게 주면 30% 할증(미성년자에게 20억원 초과 시 40%)됩니다. 과세표준 50만원 미만은 과세하지 않습니다. 10년 안에 같은 사람(직계존속은 그 배우자 포함)에게 받은 증여는 합산해 세율을 매기고 이미 낸 세액을 뺍니다. 증여재산가액은 시가(아파트는 유사 매매사례가액)이고 부담부증여의 채무는 뺍니다. 상속세 및 증여세법 제53조·제53조의2·제56조·제57조·제69조.</p>
+<p>증여세 = (증여액 − 증여재산공제) × 세율 − 누진공제, 여기서 신고세액공제 3%를 뺀 값입니다. 증여재산공제는 10년 합산으로 배우자 6억원, 직계존속→직계비속 5,000만원(미성년자 2,000만원), 직계비속→직계존속 5,000만원, 4촌 이내 혈족·3촌 이내 인척 1,000만원(2025년 3월 14일부터)이고, 2024년부터 혼인신고 전후 2년·자녀 출생 후 2년 안의 직계존속 증여는 1억원을 더 공제합니다(통합 한도 1억원). 세율은 과세표준 1억원 이하 10%, 5억원 이하 20%(누진공제 1,000만원), 10억원 이하 30%(6,000만원), 30억원 이하 40%(1억 6,000만원), 30억원 초과 50%(4억 6,000만원)이며, 조부모가 손자녀에게 주면 30% 할증(미성년자에게 20억원 초과 시 40%)됩니다. 과세표준 50만원 미만은 과세하지 않습니다. 10년 안에 같은 사람(직계존속은 그 배우자 포함)에게 받은 증여는 합산해 세율을 매기고 이미 낸 세액을 뺍니다. 증여재산가액은 시가(아파트는 유사 매매사례가액)이고 부담부증여의 채무는 뺍니다. 상속세 및 증여세법 제53조·제53조의2·제56조·제57조·제69조.</p>
 <h2>복비 (중개보수)</h2>
 <p>공인중개사법 시행규칙 별표 1(2021년 10월 19일 개정)의 주택 상한요율입니다. 매매·교환은 5,000만원 미만 0.6%(한도 25만원), 2억원 미만 0.5%(한도 80만원), 9억원 미만 0.4%, 12억원 미만 0.5%, 15억원 미만 0.6%, 15억원 이상 0.7%. 임대차는 5,000만원 미만 0.5%(한도 20만원), 1억원 미만 0.4%(한도 30만원), 6억원 미만 0.3%, 12억원 미만 0.4%, 15억원 미만 0.5%, 15억원 이상 0.6%. 월세는 보증금 + 월세 × 100을 거래금액으로 보고, 그 값이 5,000만원 미만이면 보증금 + 월세 × 70으로 다시 계산합니다. 주거용 오피스텔(85㎡ 이하)은 매매 0.5%·임대차 0.4%, 그 밖의 부동산은 0.9% 이내 협의입니다. 요율은 상한이라 그 안에서 협의할 수 있고, 부가가치세 10%는 별도입니다(간이과세 중개사는 다름). 시·도 조례가 정하지만 대부분 국토교통부 기준과 같습니다.</p>
 <h2>주택 취득세</h2>
@@ -1944,6 +1946,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
@@ -2554,14 +2557,14 @@ const GIFT_AMOUNTS = [1000, 2000, 3000, 5000, 7000, 10000, 15000, 20000, 30000, 
 const GIFT_RELS = ['child', 'minor', 'grandchild', 'spouse', 'parent', 'relative', 'other'];
 const giftUrl = (rel, m) => m ? `/gift-tax/${rel}/${m}/` : `/gift-tax/${rel}/`;
 const REL_TO = { child: '자녀에게', minor: '미성년 자녀에게', grandchild: '손자녀에게', spouse: '배우자에게', parent: '부모에게', relative: '형제·친족에게', other: '타인에게' };
-const REL_FROM = { child: '부모가 성년 자녀에게', minor: '부모가 미성년 자녀에게', grandchild: '조부모가 손자녀에게', spouse: '배우자가 배우자에게', parent: '자녀가 부모에게', relative: '형제나 6촌 이내 친족이', other: '가족이 아닌 사람이' };
+const REL_FROM = { child: '부모가 성년 자녀에게', minor: '부모가 미성년 자녀에게', grandchild: '조부모가 손자녀에게', spouse: '배우자가 배우자에게', parent: '자녀가 부모에게', relative: '형제나 사촌 같은 친족이', other: '가족이 아닌 사람이' };
 const REL_RULE = {
   child: '부모·조부모 등 직계존속 전체를 합쳐 10년에 5,000만원까지 공제됩니다. 혼인·출산 시기라면 1억원이 더 붙어 1억 5,000만원까지 세금이 없습니다.',
   minor: '미성년자(만 19세 미만)는 10년에 2,000만원까지 공제됩니다. 성년이 된 뒤 새 10년이 시작되면 5,000만원 공제를 다시 받습니다.',
   grandchild: '조부모가 손자녀에게 바로 주면 공제는 자녀와 같은 5,000만원(미성년 손자녀는 2,000만원)이지만 산출세액에 30%가 할증됩니다(미성년 손자녀에게 20억원 초과 시 40%). 부모가 먼저 사망한 대습상속 관계면 할증이 없습니다.',
   spouse: '배우자 사이는 10년에 6억원까지 공제됩니다. 혼인신고가 된 법률혼만 해당하며 사실혼은 타인으로 봅니다.',
   parent: '자녀가 부모에게 드리는 돈도 증여이며 10년에 5,000만원까지 공제됩니다. 생활비·병원비를 실제로 그 용도로 쓰면 증여로 보지 않습니다.',
-  relative: '형제자매, 6촌 이내 혈족, 4촌 이내 인척(사위·며느리·처남·시누이 등)은 10년에 1,000만원까지 공제됩니다.',
+  relative: '형제자매·삼촌·조카·사촌 같은 4촌 이내 혈족과 사위·며느리·처남·시누이 같은 3촌 이내 인척은 10년에 1,000만원까지 공제됩니다. 2025년 3월 14일부터 범위가 줄어 5촌·6촌은 타인처럼 공제가 없습니다.',
   other: '가족이 아닌 사람에게 받는 돈은 공제가 없어 전액이 과세표준입니다. 다만 사회 통념상 인정되는 축의금·부의금·선물은 비과세입니다.',
 };
 const led = (title, unit, rows) => `<div class="ledger"><div class="lg-head"><h2>${title}</h2><span>${unit}</span></div>${rows.map((r) => `<div class="lg-row"><div class="lbl"><span>${r[0]}</span>${r[2] ? `<small>${r[2]}</small>` : ''}</div><span class="num">${r[1]}</span></div>`).join('')}</div>`;
@@ -2570,21 +2573,55 @@ const GIFT_NOTE = `<p class="note">상속세 및 증여세법 기준의 추정�
 
 /* 2026-11-28 증여세 계산기 — 관계·금액·10년 안 이전 증여·혼인·출산 공제를 넣으면 그 자리에서 계산(src/js/gift.js, 브라우저 엔진 = engine/gift.mjs).
  * 증여세 허브와 관계별 허브(/gift-tax/relative/ 는 돈표 조회 3위인데 표만 있었다)에 둔다. 금액 페이지에서는 버튼으로 이어 준다 */
+/* 만원 단위 금액을 한 번에 넣는 버튼 — gift.js·inherit.js 가 data-set 을 읽는다 */
+const presetBtns = (arr) => `<div class="quick-ex quick-add" role="group" aria-label="금액 고르기">${arr.map((m) => `<button type="button" data-set="${m}">${manwon(m * 10000).replace(/원$/, '')}</button>`).join('')}</div>`;
+const dueBox = (id, label, law) => `<div class="tx-due"><label for="${id}-date">${label}</label><input id="${id}-date" type="date" min="1990-01-01" max="2100-12-31"><p id="${id}-due" aria-live="polite">${law}</p></div>`;
 function giftCalc(rel = 'child', amount = 10000) {
   const opts = GIFT_RELS.map((r) => `<option value="${r}"${r === rel ? ' selected' : ''}>${GT.RELATIONS[r].label}</option>`).join('');
-  return `<form class="quick ye-form" id="gc-form">
-<div class="ye-grid">
-<label class="ye-f"><span>누구에게 주나</span><select id="gc-rel">${opts}</select></label>
-<label class="ye-f"><span>이번 증여액 (만원)</span><input id="gc-amount" type="text" inputmode="numeric" value="${num(amount)}"></label>
-<label class="ye-f"><span>같은 사람에게 10년 안에 받은 증여 (만원 · 선택)</span><input id="gc-prior" type="text" inputmode="numeric" placeholder="0"></label>
-<label class="ye-f"><span>다른 가족에게 받으며 이미 쓴 공제 (만원 · 선택)</span><input id="gc-used" type="text" inputmode="numeric" placeholder="0"></label>
+  const presets = rel === 'spouse' ? [50000, 60000, 70000, 100000, 150000] : rel === 'relative' || rel === 'other' || rel === 'minor' ? [1000, 2000, 3000, 5000, 10000] : [5000, 10000, 15000, 20000, 30000];
+  return `<div id="gc" class="tx"><form class="quick ye-form" id="gc-form">
+<label for="gc-amount">얼마를 주나요?</label>
+<div class="quick-row"><div class="quick-in"><input id="gc-amount" type="text" inputmode="decimal" autocomplete="off" value="${num(amount)}"><span>만원</span></div></div>
+${presetBtns(presets)}
+<div class="ye-grid ye-grid2">
+<label class="ye-f"><span>누구에게</span><select id="gc-rel">${opts}</select></label>
+<label class="ye-f"><span>10년 안에 이미 준 돈 (만원)</span><input id="gc-prior" type="text" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 두기"></label>
 </div>
-<div class="ye-checks"><label><input type="checkbox" id="gc-marriage"> 혼인·출산 공제 1억원 (부모·조부모에게서, 혼인신고 전후 2년 또는 출생 후 2년 안)</label></div>
-<p class="sub" style="margin-top:4px">증여세는 받는 사람이 냅니다. <b>같은 사람</b>(부모·조부모라면 그 배우자 포함 — 아버지와 어머니는 한 사람으로 봄)에게 10년 안에 받은 증여는 이번 것과 합쳐 세율을 매기고 그때 낸 세금을 뺍니다(상속세 및 증여세법 제47조). 공제는 묶음으로 함께 씁니다 — 부모·조부모·외조부모는 한 묶음이라, 예를 들어 할아버지가 줄 때 아버지에게 받으며 이미 쓴 공제가 있으면 <b>다른 가족에게 받으며 이미 쓴 공제</b> 칸에 넣으세요.</p>
+<div class="ye-checks" id="gc-mline"><label><input type="checkbox" id="gc-marriage"> 결혼·출산 전후 2년 (1억원 더 공제)</label></div>
 </form>
-<div class="hero"><div class="hero-label" id="gc-label">납부할 증여세</div><div class="hero-num"><span class="num" id="gc-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="gc-sub">계산 중</div></div>
+<div class="hero"><div class="hero-label" id="gc-label">납부할 증여세</div><div class="hero-num"><span class="num" id="gc-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="gc-sub" aria-live="polite">계산 중</div></div>
+<div class="tiles tx-tiles"><div class="tile"><small id="gc-credit-l">기한 안에 신고하면 깎임</small><span class="num" id="gc-credit">0</span></div><div class="tile"><small>받는 사람 손에 남는 돈</small><span class="num" id="gc-net">0</span></div></div>
+${dueBox('gc', '증여받는 날', '날짜를 고르면 신고 기한이 나옵니다.')}
 <div id="gc-tips"></div>
-<div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="gc-rows"></div></div>`;
+<details class="fold ye-more"><summary><span>부모·조부모에게 따로따로 받았다면</span></summary><div class="ye-more-in">
+<label class="ye-f"><span>다른 가족에게 받으며 이미 쓴 공제 (만원)</span><input id="gc-used" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+<p class="sub">10년 안에 <b>같은 사람</b>에게 받은 돈은 합쳐서 세율을 매기고, 그때 낸 세금은 뺍니다. 아버지와 어머니는 한 사람으로 봅니다. 공제 한도는 부모·조부모·외조부모가 함께 쓰므로, 할아버지가 줄 때 아버지에게 받으며 쓴 공제가 있으면 위 칸에 넣으세요(상속세 및 증여세법 제47조·제53조).</p></div></details>
+<div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="gc-rows"></div></div>
+<p class="tx-next"><a class="btn" href="/acquisition-tax/">이 돈으로 집을 산다면 — 취득세 보기 →</a></p></div>`;
+}
+
+/* 2026-12-26 상속세 계산기 — 재산·가족만 고르면 그 자리에서 계산(src/js/inherit.js, 브라우저 엔진 = engine/inherit.mjs). 허브와 가족 구성별 허브에 둔다 */
+function inhCalc(c = 'spouse2', amount = 150000) {
+  const C = IH.CASES[c];
+  return `<div id="ic" class="tx"><form class="quick ye-form" id="ic-form">
+<label for="ic-amount">물려받는 재산이 모두 얼마인가요?</label>
+<div class="quick-row"><div class="quick-in"><input id="ic-amount" type="text" inputmode="decimal" autocomplete="off" value="${num(amount)}"><span>만원</span></div></div>
+${presetBtns([50000, 100000, 150000, 200000, 300000])}
+<div class="ye-grid ye-grid2">
+<label class="ye-f"><span>배우자</span><select id="ic-spouse"><option value="1"${C.spouse ? ' selected' : ''}>있음</option><option value="0"${C.spouse ? '' : ' selected'}>없음</option></select></label>
+<label class="ye-f"><span>자녀</span><select id="ic-kids">${[1, 2, 3, 4, 5, 6].map((k) => `<option value="${k}"${k === C.children ? ' selected' : ''}>${k}명</option>`).join('')}</select></label>
+</div>
+</form>
+<div class="hero"><div class="hero-label" id="ic-label">납부할 상속세</div><div class="hero-num"><span class="num" id="ic-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="ic-sub" aria-live="polite">계산 중</div></div>
+<div class="tiles tx-tiles"><div class="tile"><small id="ic-credit-l">기한 안에 신고하면 깎임</small><span class="num" id="ic-credit">0</span></div><div class="tile"><small>세금 내고 남는 재산</small><span class="num" id="ic-net">0</span></div></div>
+${dueBox('ic', '돌아가신 날', '날짜를 고르면 신고 기한이 나옵니다.')}
+<div class="callout">돌아가시기 전 <b>10년 안에 자녀·배우자에게 준 재산</b>은 상속재산에 합쳐서 세금을 매깁니다(상속인이 아니면 5년). 이 계산에는 들어 있지 않아, 있으면 세금이 더 나올 수 있습니다.</div>
+<details class="fold ye-more"><summary><span>더 정확하게</span><em>빚·예금·배우자 몫</em></summary><div class="ye-more-in">
+<div class="ye-grid ye-grid2"><label class="ye-f"><span>빚·장례비 (만원)</span><input id="ic-debt" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+<label class="ye-f"><span>재산 중 예금·주식 (만원)</span><input id="ic-fin" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label></div>
+<label class="ye-f" id="ic-shareline"><span>배우자가 실제로 받는 몫</span><select id="ic-share"><option value="legal">법정 비율만큼</option><option value="min">5억원 이하 (공제는 5억원)</option></select></label></div></details>
+<div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="ic-rows"></div></div>
+<p class="tx-next"><a class="btn" href="/acquisition-tax/">집을 상속받는다면 — 취득세 보기 →</a></p></div>`;
 }
 
 function giftPage(rel, m) {
@@ -2627,9 +2664,9 @@ function giftRelIndex(rel) {
 ${crumb([['/gift-tax/', '증여세'], [null, R.label]])}
 <h1 class="title">${REL_TO[rel]} 증여할 때 증여세 — 금액별</h1>
 <p class="meta">${REL_FROM[rel]} 주는 경우 · ${GT.freeLimit(rel) ? `공제 ${manwon(GT.freeLimit(rel))} (10년 합산)` : '공제 없음'} · 신고세액공제 3% 반영</p>
-${lead(REL_RULE[rel])}
 <div id="calc"></div>
 ${giftCalc(rel, rel === 'spouse' ? 70000 : rel === 'relative' || rel === 'other' || rel === 'minor' ? 3000 : 10000)}
+${lead(REL_RULE[rel])}
 ${section('금액별 증여세', '원 · 금액을 누르면 계산 흐름과 절세 방법', table(['증여액', '공제', '과세표준', '증여세', '실효세율'], rows))}
 ${section('다른 관계', null, chips(GIFT_RELS.filter((r) => r !== rel).map((r) => ({ label: GT.RELATIONS[r].short, value: GT.giftTax(100000000, r).tax, href: giftUrl(r) }))))}
 <p class="sub">칩의 숫자는 1억원을 줄 때의 증여세입니다.</p>
@@ -2643,9 +2680,9 @@ function giftIndex() {
 ${crumb([['/', '홈'], [null, '증여세']])}
 <h1 class="title">증여세 계산표 — 자녀·배우자·부모·친족·타인</h1>
 <p class="meta">${YEAR}년 상속세 및 증여세법 · 10년 합산 공제와 10~50% 누진세율, 신고세액공제 3% 반영</p>
-${lead(`증여세는 받는 사람이 냅니다. 배우자에게는 6억원, 부모가 자녀에게는 5,000만원(미성년 2,000만원), 혼인·출산 때는 1억원을 더해 세금 없이 줄 수 있고, 그 위로는 1억원까지 10%부터 30억원 초과 50%까지 올라갑니다. 자녀에게 1억원을 주면 ${won(GT.giftTax(100000000, 'child').tax)}, 3억원이면 ${won(GT.giftTax(300000000, 'child').tax)}입니다.`)}
 <div id="calc"></div>
 ${giftCalc('child', 10000)}
+${lead(`증여세는 받는 사람이 냅니다. 배우자에게는 6억원, 부모가 자녀에게는 5,000만원(미성년 2,000만원), 혼인·출산 때는 1억원을 더해 세금 없이 줄 수 있고, 그 위로는 1억원까지 10%부터 30억원 초과 50%까지 올라갑니다. 자녀에게 1억원을 주면 ${won(GT.giftTax(100000000, 'child').tax)}, 3억원이면 ${won(GT.giftTax(300000000, 'child').tax)}입니다.`)}
 ${section('금액 × 관계', '증여세(원) · 칸을 누르면 계산 흐름', table(['증여액', '성년 자녀', '미성년 자녀', '배우자', '형제·친족', '타인'], rows))}
 ${section('관계별로 보기', '10년 동안 세금 없이 줄 수 있는 금액', list(GIFT_RELS.map((r) => ({ href: giftUrl(r), title: GT.RELATIONS[r].label, sub: r === 'grandchild' ? '공제 5,000만원 · 산출세액 30% 할증' : GT.freeLimit(r) ? `공제 ${manwon(GT.freeLimit(r))}${GT.RELATIONS[r].lineal ? ' · 혼인·출산 시 +1억' : ''}` : '공제 없음 · 전액 과세', value: GT.freeLimit(r) }))))}
 ${ad()}
@@ -2849,6 +2886,8 @@ const INH_AMOUNTS = [30000, 50000, 70000, 100000, 120000, 150000, 200000, 250000
 const INH_CASES = ['spouse1', 'spouse2', 'spouse3', 'child1', 'child2'];
 const inhUrl = (c, m) => m ? `/inheritance-tax/${c}/${m}/` : `/inheritance-tax/${c}/`;
 const INH_NOTE = `<p class="note">상속세 및 증여세법 기준의 추정입니다. 자녀는 성년, 배우자는 법정상속분만큼 실제 상속받는다고 가정했고 사전증여(10년)·채무·장례비·동거주택상속공제·세대생략 할증은 반영하지 않았습니다. 상속재산은 시가(아파트는 유사 매매사례가액)로 평가합니다. 금액이 크면 세무사 상담을 권합니다. <a href="/method/">계산 기준 보기</a></p>`;
+/* 허브에는 빚·장례비를 넣는 계산기가 있어 그 부분만 덧붙인다 */
+const INH_HUB_NOTE = INH_NOTE.replace('채무·장례비·', '채무·장례비(위 계산기에는 넣을 수 있습니다)·');
 
 function inhPage(c, m) {
   const E = m * 10000, C = IH.CASES[c], url = inhUrl(c, m);
@@ -2866,6 +2905,7 @@ ${crumb([['/inheritance-tax/', '상속세'], [inhUrl(c), C.label], [null, manwon
 ${lead(r.base === 0 ? `${manwon(E)}은 ${r.lumpType === 'lump' ? '일괄공제 5억원' : `기초·자녀공제 ${manwon(r.lump)}`}${C.spouse ? `과 배우자상속공제 ${manwon(r.spouseDed)}` : ''} 안에 들어 과세표준이 없고 상속세도 없습니다. ${C.spouse ? `배우자가 법정상속분보다 적게 받아 배우자공제가 최소 5억원만 인정되더라도 ${manwon(r.lump + IH.SPOUSE_MIN)}까지는 세금이 없습니다.` : '세금이 없어도 6개월 안에 신고해 두면 나중에 부동산을 팔 때 취득가액을 시가로 인정받아 양도세가 줄어듭니다.'}` : `${manwon(E)}에서 ${r.lumpType === 'lump' ? '일괄공제 5억원' : `기초·자녀공제 ${manwon(r.lump)}`}${C.spouse ? `과 배우자상속공제 ${manwon(r.spouseDed)}` : ''}을 빼면 과세표준 ${manwon(r.base)}, 여기에 ${pct(r.rate, 0)} 세율${r.progressiveDeduct ? `(누진공제 ${manwon(r.progressiveDeduct)})` : ''}을 적용한 ${won(r.calc)}에서 신고세액공제 3%를 빼면 ${won(r.tax)}, 상속재산의 ${pct(r.effective, 1)}입니다.`)}
 ${hero({ label: '납부할 상속세', value: r.tax, sub: r.tax ? `상속재산의 ${pct(r.effective, 1)} · 상속인들 손에 ${won(r.net)}` : `공제 ${manwon(r.deductions)} 안이라 세금 없음` })}
 ${led('계산 흐름', '원', rows)}
+<p style="margin:14px 0"><a class="btn" href="${inhUrl(c)}?a=${m}#calc">내 재산으로 계산하고 신고 기한 보기 →</a></p>
 ${section('예금·주식이 있으면', '순금융재산이 상속재산의 30%일 때, 2,000만원 초과분의 20%(최대 2억원)를 더 공제', tiles([{ label: '금융재산상속공제', value: f.fin }, { label: '과세표준', value: f.base }, { label: '상속세', value: f.tax }]))}
 ${section('같은 재산, 다른 가족 구성', `${manwon(E)}을 누가 상속받느냐에 따라`, table(['가족 구성', '공제 합계', '과세표준', '상속세'], INH_CASES.map((k) => { const x = IH.inheritTax(E, IH.CASES[k]); return { cls: k === c ? 'on' : '', cells: [k === c ? IH.CASES[k].label : `<a href="${inhUrl(k, m)}">${IH.CASES[k].label}</a>`, num(x.deductions), num(x.base), num(x.tax)] }; })))}
 ${section('재산이 바뀌면', `${C.label} 기준 상속세`, chips(neighbors(INH_AMOUNTS, m, 3).map((x) => ({ label: short(x * 10000), value: IH.inheritTax(x * 10000, C).tax, href: inhUrl(c, x), on: x === m }))))}
@@ -2889,11 +2929,13 @@ function inhCaseIndex(c) {
 ${crumb([['/inheritance-tax/', '상속세'], [null, C.label]])}
 <h1 class="title">${C.label} — 상속재산별 상속세</h1>
 <p class="meta">${C.spouse ? '배우자가 법정상속분만큼 받는다고 가정' : '배우자 없이 자녀만 상속'} · 일괄공제 5억 ${C.spouse ? '+ 배우자상속공제 5억~30억' : ''} · 신고세액공제 3% 반영</p>
+<div id="calc"></div>
+${inhCalc(c, C.spouse ? 150000 : 100000)}
 ${lead(C.spouse ? `${C.label}이면 배우자가 법정상속분(${pct(IH.spouseShare(C.children), 1)})을 받는다고 볼 때 ${manwon(free)}까지 상속세가 없습니다. 배우자가 그보다 적게 받아 배우자공제를 최소 5억원만 인정받는 경우에도 ${manwon(IH.LUMP + IH.SPOUSE_MIN)}까지는 세금이 없고, 그 위로는 10억원마다 세율이 20~30%로 올라갑니다.` : `${C.label}이면 일괄공제 ${manwon(free)}까지 상속세가 없고, 그 위로는 과세표준 1억원까지 10%, 5억원까지 20%, 10억원까지 30%, 30억원까지 40%, 초과 50%입니다. 배우자가 없어 공제가 절반이므로 같은 재산이라도 세금이 배우자가 있을 때의 두 배 이상입니다.`)}
 ${section('상속재산별', '원 · 금액을 누르면 계산 흐름과 절세 방법', table(['상속재산', '공제 합계', '과세표준', '상속세', '실효세율'], rows))}
 ${section('다른 가족 구성', '10억원을 상속할 때의 상속세', chips(INH_CASES.filter((k) => k !== c).map((k) => ({ label: IH.CASES[k].label, value: IH.inheritTax(1000000000, IH.CASES[k]).tax, href: inhUrl(k) }))))}
-${INH_NOTE}`;
-  write(url, shell({ url, title: `${C.label} 상속세 계산표 — 3억원부터 100억원까지 (${YEAR}년)`, desc: `${C.label}이 상속받을 때 재산 금액별 상속세. 일괄공제 5억${C.spouse ? '과 배우자상속공제' : ''}, 10~50% 세율, 신고세액공제 3%를 반영했습니다.`, body }));
+${INH_HUB_NOTE}`;
+  write(url, shell({ url, title: `${C.label} 상속세 계산표 — 3억원부터 100억원까지 (${YEAR}년)`, desc: `${C.label}이 상속받을 때 재산 금액별 상속세. 내 재산을 넣으면 세금과 남는 재산, 신고 기한이 바로 나옵니다. 일괄공제 5억${C.spouse ? '과 배우자상속공제' : ''}, 10~50% 세율, 신고세액공제 3%를 반영했습니다.`, body, scripts: ['/js/engine.js', '/js/inherit.js'] }));
 }
 
 function inhIndex() {
@@ -2902,6 +2944,8 @@ function inhIndex() {
 ${crumb([['/', '홈'], [null, '상속세']])}
 <h1 class="title">상속세 계산표 — 배우자·자녀 구성과 재산 금액별</h1>
 <p class="meta">${YEAR}년 상속세 및 증여세법 · 일괄공제 5억 + 배우자상속공제(5억~30억) · 10~50% 누진세율 · 신고세액공제 3%</p>
+<div id="calc"></div>
+${inhCalc()}
 ${lead(`상속세는 재산에서 공제를 뺀 과세표준에 매깁니다. 자녀만 있으면 일괄공제 5억원, 배우자가 있으면 배우자상속공제가 최소 5억원 더 붙어 10억원까지는 세금이 없고, 배우자가 법정상속분대로 받으면 12억 5,000만원(자녀 1명)까지도 없습니다. 자녀만 있을 때 10억원을 물려주면 ${won(IH.inheritTax(1000000000, IH.CASES.child1).tax)}, 20억원이면 ${won(IH.inheritTax(2000000000, IH.CASES.child1).tax)}입니다.`)}
 ${section('재산 × 가족 구성', '상속세(원) · 칸을 누르면 계산 흐름', table(['상속재산'].concat(INH_CASES.map((k) => IH.CASES[k].label.replace(' (배우자 없음)', '<br><small>배우자 없음</small>'))), rows))}
 ${section('가족 구성별로 보기', '세금 없이 물려줄 수 있는 재산 (배우자 법정상속분 가정)', list(INH_CASES.map((k) => ({ href: inhUrl(k), title: IH.CASES[k].label, sub: IH.CASES[k].spouse ? '일괄공제 5억 + 배우자공제' : '일괄공제 5억', value: IH.freeEstate(k) }))))}
@@ -2920,8 +2964,8 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>증여와 상속, 어느 쪽이 유리한가요?</b> 공제는 상속이 훨씬 크지만(10억 vs 자녀 5천만), 재산이 공제를 크게 넘으면 10년 단위로 미리 증여해 세율 구간을 나누는 쪽이 유리할 수 있습니다. 사망 전 10년 안의 증여는 합산되니 일찍 시작해야 효과가 있습니다.</p>
 <p><b>상속받은 집도 취득세를 내나요?</b> 네, 상속 취득세 2.8%(무주택자가 1주택을 상속하면 0.8%)와 지방교육세·농특세를 6개월 안에 냅니다. <a href="/acquisition-tax/">취득세 계산표</a></p>
 </div>`)}
-${INH_NOTE}`;
-  write('/inheritance-tax/', shell({ url: '/inheritance-tax/', title: `상속세 계산표 — 배우자·자녀 구성별 10억·20억·30억 상속세 (${YEAR}년)`, desc: '상속재산 3억원부터 100억원까지, 배우자·자녀 구성별로 상속세를 미리 계산했습니다. 일괄공제 5억, 배우자상속공제 5억~30억, 10~50% 세율, 신고세액공제 3% 반영.', body }));
+${INH_HUB_NOTE}`;
+  write('/inheritance-tax/', shell({ url: '/inheritance-tax/', title: `상속세 계산표 — 배우자·자녀 구성별 10억·20억·30억 상속세 (${YEAR}년)`, desc: '상속재산 3억원부터 100억원까지, 배우자·자녀 구성별로 상속세를 미리 계산했습니다. 내 재산을 넣는 계산기도 있습니다. 일괄공제 5억, 배우자상속공제 5억~30억, 10~50% 세율, 신고세액공제 3% 반영.', body, scripts: ['/js/engine.js', '/js/inherit.js'] }));
 }
 
 /* ---------- 종합소득세 ---------- */

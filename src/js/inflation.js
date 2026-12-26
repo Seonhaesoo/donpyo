@@ -7,13 +7,13 @@
   var pc = function (x) { x = Math.abs(x) * 100; return (x >= 1000 ? D.num(x) : x.toFixed(1)) + '%'; };
   function calc() {
     var man = D.numOf($('if-amount')), from = $('if-from').value, to = $('if-to').value, pay = D.numOf($('if-pay'));
-    var ask = man == null || man <= 0 ? '금액을 넣어 주세요' : D.unitHint(man, 100000000, 100);
+    var ask = man == null || man <= 0 ? '금액을 넣어 주세요' : D.unitHint(man, 1000000, 100);
     Array.prototype.forEach.call($('if-ex').children, function (b) { var y = b.getAttribute('data-y'); if (!y) return; b.classList.toggle('on', y === from); b.setAttribute('aria-pressed', y === from); });
     $('if-svg').innerHTML = D.cpiSvg(from, to);
     $('if-verdict').hidden = true;
     if (ask) { $('if-label').textContent = '물가로 바꾼 돈'; $('if-result').textContent = '–'; $('if-sub').textContent = ask; return; }
     var m = D.priceMove(man * 10000, from, to);
-    $('if-label').textContent = name($('if-from')) + '의 ' + D.dec(man) + '만원은 ' + name($('if-to')) + '에';
+    $('if-label').textContent = name($('if-from')) + '의 ' + D.priceText(man * 10000) + '은 ' + name($('if-to')) + '에';
     $('if-result').textContent = D.priceText(m.value);
     $('if-result').classList.toggle('long', D.priceText(m.value).length > 12);
     $('if-sub').textContent = from === to ? '같은 때라 그대로예요' : (m.change >= 0 ? '물가가 ' + pc(m.change) + ' 올랐어요. ' : '그때 물가는 ' + pc(m.change) + ' 낮았어요. ') + (m.span > 1 ? '한 해 평균 ' + pc(m.perYear) : '');

@@ -170,7 +170,9 @@ function write(url, html) {
 /* 2026-11-16 쿠팡 다이나믹 배너 '고객 관심 기반 추천'(파트너스 배너 1019568, subId donpyo) — 본문 끝·바닥글 위에 한 번.
  * 보는 사람이 쿠팡에서 본 상품을 띄워 고정 상자보다 클릭이 잘 나온다. 폭은 화면에 맞춰 최대 680px, 대가성 문구 함께. 소개·약관·개인정보·계산 방법에는 넣지 않는다 */
 const CP_DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
-const DYN_BANNER = `<aside class="cp-dyn"><p class="cp-h">쿠팡 추천 상품</p><div class="cp-dyn-slot"><script src="https://ads-partners.coupang.com/g.js"></script><script>(function(){var s=document.currentScript,w=Math.min(680,Math.max(280,(s.parentNode&&s.parentNode.clientWidth)||680));new PartnersCoupang.G({"id":1019568,"trackingCode":"AF3659962","subId":"donpyocom","template":"carousel","width":String(w),"height":"200"});})();</script></div><p class="cp-note">${CP_DISCLOSURE}</p></aside>`;
+/* 광고 차례(2026-12-26) — 한 번 들어올 때 쿠팡과 네이버 쇼핑 중 하나만. 네이버 차례면 쿠팡은 부르지 않고 nshop.js 가 첫 배너 자리에 한 칸 그린다. 시험: ?ad=n / ?ad=c */
+const AD_TURN = '<script>(function(w,d){var later=[],wait=[],turn=/[?&]ad=([nc])/.exec(location.search);w.__adN=turn?turn[1]===\'n\':Math.random()<.5;w.__cpLater=function(f){later.push(f)};w.__cpRun=function(){w.__adN=false;while(later.length)later.shift()()};function g(cb){if(w.PartnersCoupang)return cb();wait.push(cb);if(wait.length>1)return;var s=d.createElement(\'script\');s.src=\'https://ads-partners.coupang.com/g.js\';s.onload=function(){while(wait.length)wait.shift()()};d.head.appendChild(s)}w.__cpSlot=function(sub){var slot=d.currentScript.parentNode,box=slot.parentNode;function go(){box.style.display=\'\';g(function(){new w.PartnersCoupang.G({id:1019568,trackingCode:"AF3659962",subId:sub,template:"carousel",width:String(Math.min(680,Math.max(280,slot.clientWidth||680))),height:"200",container:slot})})}if(w.__adN){box.style.display=\'none\';later.push(go)}else go()}})(window,document)</script>';
+const DYN_BANNER = `<aside class="cp-dyn"><p class="cp-h">쿠팡 추천 상품</p><div class="cp-dyn-slot"><script>__cpSlot("donpyocom")</script></div><p class="cp-note">${CP_DISCLOSURE}</p></aside>`;
 
 /* 2026-11-25 쿠팡 다이나믹 배너를 본문 중간으로 — 휴대폰에서 맨 아래까지 내려오는 사람이 적다(사용자 요청).
  * 본문 30% 뒤에서 처음 시작하는 구역·소제목 바로 앞에 넣는다. 그런 자리가 없으면 null — 그때는 맨 아래에 둔다 */
@@ -229,6 +231,7 @@ ${o.noindex === 'google' ? '<meta name="robots" content="max-image-preview:large
 <meta property="og:description" content="${esc(o.desc)}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}${o.url}">
+${_dyn ? AD_TURN : ''}
 </head>
 <body${o.bare ? ' class="bare"' : ''}>
 ${o.bare ? o.body : `<div class="app">
@@ -248,7 +251,7 @@ ${_dyn}
 </div>`}
 <script src="/js/app.js" defer></script>
 ${(o.scripts || []).map((s) => `<script src="${s}" defer></script>`).join('\n')}
-${_dyn ? '<script src="/js/cp-stick.js" data-sub="donpyocom" defer></script>' : ''}
+${_dyn ? '<script src="/js/cp-stick.js" data-sub="donpyocom" defer></script>\n<script src="https://sajucheop.com/js/nshop.js" defer></script>' : ''}
 </body>
 </html>`;
 }

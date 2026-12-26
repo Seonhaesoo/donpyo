@@ -94,5 +94,7 @@
     bar = build();
     setTimeout(function () { bar.classList.add('on'); document.documentElement.classList.add('cp-stick-pad'); }, 60);
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
+  function start() { window.addEventListener('scroll', onScroll, { passive: true }); }
+  /* 네이버 쇼핑 차례에는 띠도 안 띄운다(네이버 상품을 못 그렸을 때만) */
+  if (window.__adN && window.__cpLater) window.__cpLater(start); else start();
 })();

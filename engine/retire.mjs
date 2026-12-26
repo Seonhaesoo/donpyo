@@ -27,6 +27,28 @@ export function severance(monthlyPay, years, extraMonths = 0) {
   return { amount, days, avgDaily: Math.round(avgDaily) };
 }
 
+/* 날짜로 계산 — hire 입사일, last 마지막 근무일(YYYY-MM-DD). 퇴직일은 마지막 근무일의 다음 날.
+ * 평균임금 = (퇴직일 전 3개월 월급 + 1년 상여의 3/12 + 1년 연차수당의 3/12) ÷ 그 3개월의 실제 날수(근로기준법 제2조, 고용노동부 계산 방식).
+ * 세금의 근속연수는 달력으로 세어 1년 미만을 올린다(윤년 때문에 날수 ÷ 365 로는 딱 5년이 6년이 된다). */
+export function severanceByDate({ hire, last, monthly, bonus = 0, leave = 0 }) {
+  const parse = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); if (!m) return null; const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); return d.getUTCMonth() === m[2] - 1 && +m[1] >= 1950 && +m[1] <= 2100 ? d : null; };
+  const DAY = 86400000;
+  const shift = (d, months) => { const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1)); const end = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate(); return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), Math.min(d.getUTCDate(), end))); };
+  const h = parse(hire), l = parse(last);
+  if (!h || !l || l < h) return null;
+  const out = new Date(+l + DAY);
+  const days = Math.round((out - h) / DAY);
+  let full = out.getUTCFullYear() - h.getUTCFullYear();
+  if (shift(h, full * 12) > out) full--;
+  const exact = +shift(h, full * 12) === +out;
+  const eligible = full >= 1;
+  const span = Math.round((out - shift(out, -3)) / DAY);
+  const wages = monthly * 3, extra = (bonus + leave) * 3 / 12;
+  const avgDaily = (wages + extra) / span;
+  const amount = eligible ? Math.round(avgDaily * 30 * days / 365) : 0;
+  return { amount, days, span, wages, extra: Math.round(extra), avgDaily: Math.round(avgDaily), fullYears: full, taxYears: Math.max(1, exact ? full : full + 1), eligible };
+}
+
 export function serviceYearsDeduction(y) {
   if (y <= 5) return 1000000 * y;
   if (y <= 10) return 5000000 + 2000000 * (y - 5);

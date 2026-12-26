@@ -85,6 +85,7 @@ const SOURCES = {
   nhisRates: 'https://www.nhis.or.kr/nhis/together/wbhaea01000m01.do?mode=view&articleNo=11008009', /* 국민건강보험공단 2026년도 보험료율 기준 안내 (2025.12.26) — 장기요양 0.9448%, 부과점수당 211.5원 */
   lawHealthDecree: 'https://www.law.go.kr/법령/국민건강보험법시행령',
   lawHealth: 'https://www.law.go.kr/법령/국민건강보험법',
+  care2027: 'https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1493144&mid=a10503010100&nPage=1',   /* 보건복지부 「내년도 장기요양보험료율 0.9994% 확정」 (2026.12.22) — 건강보험료 대비 13.90% */
   lawCare: 'https://www.law.go.kr/법령/노인장기요양보험법',
   minWageBoard: 'https://www.minimumwage.go.kr/minWage/policy/decisionMain.do',                   /* 최저임금위원회 연도별 최저임금 결정현황 (2026 10,320 · 2027 10,700) */
   moelMinWage: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18144',           /* 고용노동부 2026년 적용 최저임금 시간급 10,320원 고시 (2025.8.5) */
@@ -93,6 +94,7 @@ const SOURCES = {
   moelUi: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18736',                /* 고용노동부 고용보험법 시행령 개정 국무회의 의결 (2025.12.16) — 임금일액 상한 11만→11만3,500원, 구직급여 상한 66,000→68,100원 */
   lawEiDecree: 'https://www.law.go.kr/법령/고용보험법시행령',                                     /* 제68조 임금일액 상한, 육아휴직 급여 — 대통령령 제35934호(2025.12.23 공포, 2026.1.1 시행) */
   lawEi: 'https://www.law.go.kr/법령/고용보험법',
+  lawRetire: 'https://www.law.go.kr/법령/근로자퇴직급여보장법',
   lawLabor: 'https://www.law.go.kr/법령/근로기준법',
   lawLaborDecree: 'https://www.law.go.kr/법령/근로기준법시행령',
   kostatAge: 'https://mods.go.kr/board.es?mid=a10301030500&bid=11113&act=view&list_no=443648',    /* 국가데이터처(통계청) 2024년 임금근로일자리 소득(보수) 결과 (2026.2.23) */
@@ -122,7 +124,10 @@ const YE_DATE = '2026-11-16';
 const SEASON_DATE = '2026-11-21';
 /* 2026-11-28: 연말정산 결과 해석기(/yearend/result/)를 더하고 소식에 적은 날 — 상단 메뉴·연결 링크만 바뀐 페이지는 날짜를 올리지 않는다 */
 const YE_RESULT_DATE = '2026-11-28';
+/* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
+const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/)$/, CARE_DATE],
   [/^\/(yearend\/result|updates)\/$/, YE_RESULT_DATE],
   [/^\/gift-tax\/([a-z]+\/)?$/, YE_RESULT_DATE],      /* 2026-11-28 증여세 허브·관계별 허브에 입력 계산기 */
   [/^\/((monthly|net)\/(\d+\/)?|salary\/|updates\/)$/, SEASON_DATE],
@@ -366,7 +371,7 @@ function pensionSchedule(annual) {
 /* ---------- 2027년 1월부터 달라지는 내 월급 ----------
  * 이 페이지의 세전 월급을 data/rates.mjs 의 RATES[YEAR+1] 로 다시 계산해 항목별로 나란히 둔다(/2027/ 페이지와 같은 요율, 새로 정한 값 없음).
  * 아직 확정되지 않은 요율(RATES[YEAR+1].check)은 표 아래에 그대로 적는다. 다음 해 데이터가 없으면(연금 일정으로 만든 가상 연도만 있으면) 비운다 */
-const PROV_LABEL = { care: '장기요양보험료율(10월 이후 결정)', employment: '고용보험료율(인상안 논의 중, 시행령 개정 전)', health: '건강보험료율', pension: '국민연금 보험료율', minWage: '최저임금' };
+const PROV_LABEL = { care: '장기요양보험료율', employment: '고용보험료율(인상안 논의 중, 시행령 개정 전)', health: '건강보험료율', pension: '국민연금 보험료율', minWage: '최저임금' };
 function provisionalNote(R2, Y2) {
   const keys = R2.check || [];
   const labels = keys.filter((k) => PROV_LABEL[k]).map((k) => PROV_LABEL[k]);
@@ -384,14 +389,15 @@ function nextYearBlock(gross, { nontax = NT, dependents = 1, tail = '' } = {}) {
   const rows = items.map(([l, k]) => ({ cells: [l, num(a[k]), `<b>${num(b[k])}</b>`, sgn(diff(k))] }));
   rows.push({ cls: 'sum', cells: ['월 실수령', num(a.net), `<b>${num(b.net)}</b>`, sgn(b.net - a.net)] });
   const biggest = items.map(([l, k]) => ({ l, k, d: diff(k) })).sort((x, y) => Math.abs(y.d) - Math.abs(x.d))[0];
-  const others = items.filter(([, k]) => k !== 'pension').reduce((s, [, k]) => s + diff(k), 0);
   const base = Math.floor(a.taxable / 1000) * 1000;
+  const careTxt = diff('care') > 0 ? ` 장기요양보험료도 건강보험료의 ${pct(R0.care, 2)}에서 ${pct(R2.care, 2)}로 올라 ${won(diff('care'))}이 더 나갑니다.` : '';
   let why;
   if (biggest.d === 0) why = `이 월급에서는 ${Y2}년에도 공제 항목이 달라지지 않습니다.`;
   else if (biggest.k !== 'pension') why = `가장 큰 변화는 ${biggest.l}(${sgn(biggest.d)}원)입니다.`;
   else if (base >= R2.pensionMax) why = `가장 큰 변화는 국민연금입니다. 과세 급여 ${won(a.taxable)}이 기준소득월액 상한 ${won(R2.pensionMax)}을 넘어 상한에 걸리므로, 보험료율이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}로 올라도 인상분은 월급과 상관없이 ${won(diff('pension'))}(${won(R2.pensionMax)} × 0.25%p)으로 고정됩니다.`;
   else if (base <= R2.pensionMin) why = `가장 큰 변화는 국민연금입니다. 과세 급여가 기준소득월액 하한 ${won(R2.pensionMin)} 이하라 하한 기준으로 ${won(diff('pension'))}이 더 나갑니다.`;
-  else why = `가장 큰 변화는 국민연금입니다. 보험료율이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}로 0.25%p 오르면서 과세 급여 ${won(a.taxable)} × 0.25%p = ${won(diff('pension'))}이 매달 더 나가고, 건강보험료율(7.19%)과 간이세액표는 그대로라 나머지 공제는 ${others === 0 ? '변하지 않습니다' : `합쳐 ${sgn(others)}원 달라집니다`}.`;
+  else why = `가장 큰 변화는 국민연금입니다. 보험료율이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}로 0.25%p 오르면서 과세 급여 ${won(a.taxable)} × 0.25%p = ${won(diff('pension'))}이 매달 더 나갑니다. 건강보험료율(7.19%)과 간이세액표는 그대로입니다.`;
+  if (biggest.k === 'pension' && biggest.d !== 0) why += careTxt;
   const prov = provisionalNote(R2, Y2);
   return section(`${Y2}년 1월부터 달라지는 내 월급`, `세전 월급 ${won(gross)}이 그대로일 때 · ${Y2}년 요율 · 부양가족 ${dependents === 1 ? '본인' : dependents + '인'} · 비과세 ${nontax ? won(nontax) : '없음'} · 월 기준 · 원`,
     table(['항목', `${YEAR}년`, `${Y2}년`, '차이'], rows)
@@ -402,7 +408,7 @@ function nextYearBlock(gross, { nontax = NT, dependents = 1, tail = '' } = {}) {
 /* 다음 해와 올해를 나란히 — 시즌 강조용 조각 (NY_ON 일 때만 쓴다) */
 const sgnNum = (v) => v === 0 ? '0' : (v > 0 ? '+' : '−') + num(Math.abs(v));
 const netNY = (o) => netPay({ ...o, year: NY });
-const nyRateText = () => `국민연금 보험료율 ${pct(RATES[YEAR].pension * 2, 1).replace(/\.0%$/, '%')} → ${pct(RATES[NY].pension * 2, 1).replace(/\.0%$/, '%')}(근로자 ${pct(RATES[YEAR].pension, 2)} → ${pct(RATES[NY].pension, 2)})${RATES[NY].health === RATES[YEAR].health ? `, 건강보험료율 ${pct(RATES[NY].health * 2, 2)} 동결` : ''}`;
+const nyRateText = () => `국민연금 보험료율 ${pct(RATES[YEAR].pension * 2, 1).replace(/\.0%$/, '%')} → ${pct(RATES[NY].pension * 2, 1).replace(/\.0%$/, '%')}(근로자 ${pct(RATES[YEAR].pension, 2)} → ${pct(RATES[NY].pension, 2)})${RATES[NY].health === RATES[YEAR].health ? `, 건강보험료율 ${pct(RATES[NY].health * 2, 2)} 동결` : ''}${RATES[NY].care !== RATES[YEAR].care ? `, 장기요양보험료율 건강보험료의 ${pct(RATES[YEAR].care, 2)} → ${pct(RATES[NY].care, 2)}` : ''}`;
 const nyShort = () => `국민연금 ${pct(RATES[NY].pension * 2, 1).replace(/\.0%$/, '%')}${RATES[NY].health === RATES[YEAR].health ? '·건강보험 동결' : ''}`;
 const nyNote = () => { const pv = provisionalNote(RATES[NY], NY); return pv ? `<p class="note">${NY}년 값: ${pv}</p>` : ''; };
 /* 2026-11-28 연봉·월급 금액 페이지의 연말정산 링크 — 가까운 연봉별 연말정산 페이지(YE_SAL, 10% 안쪽)로, 없으면 계산기에 연봉을 채워서.
@@ -777,14 +783,28 @@ ${guideLinks(['severance-tax'])}
 }
 
 function retireIndex() {
+  const ex = { hire: `${YEAR - 4}-01-01`, last: `${YEAR}-12-31` };
+  const exS = R.severanceByDate({ ...ex, monthly: 3500000 }), exT = R.severanceTax(exS.amount, exS.taxYears);
   const rows = RETIRE_PAYS.map((pm) => ({ cells: [`${manwon(pm * 10000)}`].concat(RETIRE_YEARS.map((y) => `<a href="${retireUrl(pm, y)}">${num(R.severanceTax(R.severance(pm * 10000, y).amount, y).net)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '퇴직금']])}
 <h1 class="title">퇴직금 세후 실수령표</h1>
-<p class="meta">월급 × 근속연수별 세후 퇴직금 · 칸을 누르면 세전·퇴직소득세 계산 과정</p>
+<p class="meta">입사일과 마지막 근무일로 계산 · 월급 × 근속연수별 세후 표 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<form class="quick ye-form" id="rt-form">
+<div class="ye-grid">
+<label class="ye-f"><span>입사일</span><input id="rt-in" type="date" value="${ex.hire}"></label>
+<label class="ye-f"><span>마지막으로 근무한 날</span><input id="rt-out-day" type="date" value="${ex.last}"></label>
+<label class="ye-f"><span>세전 월급 (만원)</span><input id="rt-pay" type="text" inputmode="decimal" value="350"></label>
+<label class="ye-f"><span>1년 상여금 합계 (만원)</span><input id="rt-bonus" type="text" inputmode="decimal" value="0"></label>
+<label class="ye-f"><span>1년 연차수당 (만원)</span><input id="rt-leave" type="text" inputmode="decimal" value="0"></label>
+</div>
+</form>
+<div class="hero"><div class="hero-label">세후 퇴직금</div><div class="hero-num"><span class="num" id="rt-net">${num(exT.net)}</span><span class="unit">원</span></div><div class="hero-sub" id="rt-sub">세전 ${won(exS.amount)}에서 세금 ${won(exT.total)}을 뺀 금액</div></div>
+<div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="rt-rows"></div></div>
+<p class="note">퇴직 전 3개월 월급이 같다고 보고, 상여금과 연차수당은 1년 치의 3/12을 넣었습니다(<a href="${SOURCES.lawRetire}" target="_blank" rel="noopener">근로자퇴직급여 보장법</a> 제8조, 근로기준법 제2조). 상여금은 취업규칙 등에 지급 조건이 정해진 것만 넣으세요. 평균임금이 통상임금보다 적으면 통상임금으로 계산해 더 받을 수 있습니다.</p>
 ${section('월급 × 근속연수', '세후 금액(원)', table(['월급'].concat(RETIRE_YEARS.map((y) => `${y}년`)), rows))}
 <p class="note">평균임금이 월급과 같다는 가정입니다. 1년 미만 근속은 퇴직금이 없고, 근속연수는 1년 미만을 올림해 세금을 계산합니다.</p>`;
-  write('/retire/', shell({ url: '/retire/', title: '퇴직금 계산표 — 월급·근속연수별 세전·세후 (퇴직소득세 반영)', desc: '월급 200만원부터 1,000만원, 근속 1년부터 30년까지 퇴직금과 퇴직소득세, 세후 실수령을 표로 정리했습니다.', body, nav: 'retire' }));
+  write('/retire/', shell({ url: '/retire/', title: '퇴직금 계산기 — 입사일·퇴사일로 세전·세후 (퇴직소득세 반영)', desc: '입사일과 마지막 근무일, 월급을 넣으면 퇴직금과 퇴직소득세, 세후 실수령을 계산합니다. 월급 200만원부터 1,000만원, 근속 1년부터 30년까지 퇴직금과 퇴직소득세, 세후 실수령 표도 있습니다.', body, nav: 'retire', scripts: ['/js/engine.js', '/js/retire.js'] }));
 }
 
 /* ---------- 알바 페이지 ---------- */
@@ -1374,14 +1394,14 @@ ${guideLinks(['weekly-holiday-pay', 'net-pay-steps'])}
 }
 
 /* ---------- 2027년 달라지는 돈 — /2027/ 허브 + 요율표·연봉·월급 실수령액표 ----------
- * 확정된 것: 최저임금 10,700원(최저임금위원회 2026.7.14 의결), 국민연금 10%(2025.3 개정 국민연금법), 건강보험료율 7.19% 동결(건정심 2026.9.8).
- * 아직인 것: 장기요양보험료율(10월 이후 결정 — 2026년 값으로 가정), 고용보험(변경 발표 없음), 국민연금 상·하한(2027.7 조정), 간이세액표.
+ * 확정된 것: 최저임금 10,700원(최저임금위원회 2026.7.14 의결), 국민연금 10%(2025.3 개정 국민연금법), 건강보험료율 7.19% 동결(건정심 2026.9.8), 장기요양 13.90%(국무회의 2026.12.22).
+ * 아직인 것: 고용보험(정부안 근로자 1.0%, 시행령 개정 전), 국민연금 상·하한(2027.7 조정), 간이세액표.
  * data/rates.mjs 의 RATES[2027] 을 쓴다. 해마다 1월: 확정값으로 바꾸고 이 주석을 지운다. */
 function year2027Pages() {
   const Y2 = YEAR + 1, R2 = RATES[Y2];
   if (!R2) return;
   const net2 = (o) => netPay({ ...o, year: Y2 });
-  const ASSUME = '장기요양보험료율은 10월 이후 결정되므로 2026년 값(건강보험료의 13.14%)으로 두었고, 국민연금 기준소득월액 상·하한과 간이세액표도 지금 값입니다. 확정되는 대로 갱신합니다.';
+  const ASSUME = '고용보험료율은 정부가 근로자 1.0%로 올리는 안을 냈지만 시행령이 바뀌기 전이라 0.9%로 두었고, 국민연금 기준소득월액 상·하한과 간이세액표도 지금 값입니다. 확정되는 대로 갱신합니다.';
   const w2 = R2.minWage, mw2 = w2 * MONTH_HOURS, mw1 = R0.minWage * MONTH_HOURS;
   const p300 = net2({ monthly: 3000000 }), p300a = netPay({ monthly: 3000000 });
   const s42a = netPay({ annual: 42000000, nontax: NT }), s42b = net2({ annual: 42000000, nontax: NT });
@@ -1400,25 +1420,26 @@ function year2027Pages() {
       { cells: ['최저임금 월급 (209시간)', won(mw1), `<b>${won(mw2)}</b>`, `+${won(mw2 - mw1)}`] },
       { cells: ['국민연금 (근로자)', pct(R0.pension, 2), `<b>${pct(R2.pension, 2)}</b>`, '합계 9.5% → 10%'] },
       { cells: ['건강보험 (근로자)', pct(R0.health, 3), `<b>${pct(R2.health, 3)}</b>`, '7.19% 동결'] },
-      { cells: ['장기요양', `건강보험료의 ${pct(R0.care, 2)}`, `${pct(R2.care, 2)} (가정)`, '10월 이후 결정'] },
-      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), pct(R2.employment, 1), '변경 발표 없음'] },
-      { cells: ['월급 300만원 실수령', won(p300a.net), `<b>${won(p300.net)}</b>`, `${won(p300.net - p300a.net)} (국민연금 +${won(p300.pension - p300a.pension)})`] },
+      { cells: ['장기요양', `건강보험료의 ${pct(R0.care, 2)}`, `<b>${pct(R2.care, 2)}</b>`, '12월 22일 확정'] },
+      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), pct(R2.employment, 1), '정부안 1.0% (시행령 개정 전)'] },
+      { cells: ['월급 300만원 실수령', won(p300a.net), `<b>${won(p300.net)}</b>`, `${won(p300.net - p300a.net)} (국민연금 +${won(p300.pension - p300a.pension)} · 장기요양 +${won(p300.care - p300a.care)})`] },
       { cells: ['연봉 4,200만원 월 실수령', won(s42a.net), `<b>${won(s42b.net)}</b>`, won(s42b.net - s42a.net)] },
     ];
     const body = `
 ${crumb([['/', '홈'], [null, '2027년 달라지는 돈']])}
 <h1 class="title">2027년 달라지는 돈 — 최저임금·4대보험·실수령액</h1>
-<p class="meta">확정: 최저임금 ${num(w2)}원(7월 14일 의결) · 국민연금 10% · 건강보험료율 7.19% 동결(9월 8일) · 아직: 장기요양보험료율(10월 이후)</p>
-${lead(`2027년 1월부터 최저임금이 시급 <b>${num(w2)}원</b>(월급 ${won(mw2)})으로 ${pct(w2 / R0.minWage - 1)} 오르고, 국민연금 보험료율은 연금개혁 일정대로 <b>10%</b>(근로자 ${pct(R2.pension, 2)})가 됩니다. 건강보험료율은 7.19%로 동결이라 월급이 그대로면 실수령액은 국민연금 인상분만큼만 줄어듭니다. 월급 300만원이면 한 달 ${won(p300a.net - p300.net)}이 덜 들어옵니다.`)}
+<p class="meta">확정: 최저임금 ${num(w2)}원(7월 14일 의결) · 국민연금 10% · 건강보험료율 7.19% 동결(9월 8일) · 장기요양 ${pct(R2.care, 2)}(12월 22일) · 아직: 고용보험료율</p>
+${lead(`2027년 1월부터 최저임금이 시급 <b>${num(w2)}원</b>(월급 ${won(mw2)})으로 ${pct(w2 / R0.minWage - 1)} 오르고, 국민연금 보험료율은 연금개혁 일정대로 <b>10%</b>(근로자 ${pct(R2.pension, 2)})가 됩니다. 건강보험료율은 7.19%로 동결이지만 장기요양보험료율은 건강보험료의 ${pct(R0.care, 2)}에서 <b>${pct(R2.care, 2)}</b>로 오릅니다. 월급이 그대로면 실수령액은 이 두 가지 인상분만큼 줄어듭니다. 월급 300만원이면 한 달 ${won(p300a.net - p300.net)}이 덜 들어옵니다.`)}
 ${section('2026년 → 2027년', null, table(['항목', '2026년', '2027년', '차이·비고'], rows))}
 ${ad()}
 ${section('무엇이 확정됐나', null, `<div class="doc">
 <p><b>최저임금 ${num(w2)}원</b>: 최저임금위원회가 2026년 7월 14일 사용자위원안으로 의결했습니다(2026년 ${num(R0.minWage)}원에서 ${num(w2 - R0.minWage)}원, ${pct(w2 / R0.minWage - 1)} 인상). 주 40시간 기준 월 환산액은 ${won(mw2)}, 업종 구분 없이 하나이며 2027년 1월 1일부터 12월 31일까지 적용됩니다. <a href="/minimum-wage/${Y2}/">2027년 최저임금 월급·주휴·실수령 →</a></p>
 <p><b>국민연금 10%</b>: 2025년 3월 개정된 국민연금법에 따라 보험료율이 2026년 9.5%에서 2027년 10%로 오릅니다(근로자 ${pct(R2.pension, 2)}, 회사 같은 비율). 2033년 13%까지 매년 0.5%p씩 오르는 일정의 두 번째 해입니다. <a href="/2027/rates/">2027년 4대보험 요율표 →</a></p>
 <p><b>건강보험료율 7.19% 동결</b>: 보건복지부 건강보험정책심의위원회가 2026년 9월 8일 결정했습니다. 근로자 부담은 보수월액의 ${pct(R2.health, 3)} 그대로입니다.</p>
+<p><b>장기요양보험료율 ${pct(R2.care, 2)}</b>: 건강보험료에 곱하는 비율이 ${pct(R0.care, 2)}에서 오릅니다(소득 대비 0.9448% → 0.9994%). 2026년 12월 22일 국무회의에서 시행령이 의결됐고 2027년 1월분 보험료부터 적용됩니다. <a href="${SOURCES.care2027}" target="_blank" rel="noopener">보건복지부 발표</a></p>
 </div>`)}
 ${section('아직 안 정해진 것', null, `<div class="doc">
-<p><b>장기요양보험료율</b>: 장기요양위원회가 10월 이후 결정합니다. 이 사이트의 2027년 계산은 2026년 값(건강보험료의 ${pct(R2.care, 2)})을 가정했으며, 확정되면 바꿉니다.</p>
+<p><b>고용보험료율</b>: 정부가 2026년 9월 근로자 부담을 0.9%에서 1.0%로 올리는 안을 냈습니다. 시행령이 바뀌기 전이라 이 사이트의 2027년 계산은 0.9%를 씁니다.</p>
 <p><b>국민연금 기준소득월액 상·하한</b>: 매년 7월에 조정됩니다(지금 하한 ${num(R2.pensionMin)}원·상한 ${num(R2.pensionMax)}원은 ${R0.pensionLimitPeriod} 적용값, <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 안내</a>). 상한을 넘는 고소득자의 연금 보험료는 7월에 조금 더 오릅니다.</p>
 <p><b>근로소득 간이세액표</b>: 세법이 바뀌면 국세청이 2월쯤 개정합니다. 지금은 2026년 2월 27일 개정표(표의 금액은 2024년 개정과 같고 자녀 공제액만 인상)로 계산합니다.</p>
 </div>`)}
@@ -1434,8 +1455,8 @@ ${guideLinks(['insurance-rates', 'net-pay-steps', 'weekly-holiday-pay'])}
     const rows = [
       { cells: ['국민연금 (근로자)', pct(R0.pension, 2), `<b>${pct(R2.pension, 2)}</b>`, `사업주도 같은 비율 · 합계 ${pct(R2.pension * 2, 1)}`] },
       { cells: ['건강보험 (근로자)', pct(R0.health, 3), `<b>${pct(R2.health, 3)}</b>`, '보험료율 7.19% 동결 (2026.9.8 건정심)'] },
-      { cells: ['장기요양', pct(R0.care, 2), `${pct(R2.care, 2)}`, '건강보험료에 곱함 · 2027년 요율은 10월 이후 결정'] },
-      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), pct(R2.employment, 1), '변경 발표 없음 · 사업주는 0.9% + 고용안정 0.25~0.85%'] },
+      { cells: ['장기요양', pct(R0.care, 2), `<b>${pct(R2.care, 2)}</b>`, '건강보험료에 곱함 · 2026.12.22 확정'] },
+      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), pct(R2.employment, 1), '정부안 1.0%, 시행령 개정 전 · 사업주는 0.9% + 고용안정 0.25~0.85%'] },
       { cells: ['산재보험', '-', '-', '사업주 전액, 업종별 요율'] },
       { cells: ['국민연금 기준소득 상한', num(R0.pensionMax), num(R2.pensionMax), `하한 ${num(R2.pensionMin)}원 · 2027년 7월 조정`] },
       { cells: ['최저임금 (시급)', num(R0.minWage), `<b>${num(w2)}</b>`, `월급 ${num(mw2)}원`] },
@@ -1445,23 +1466,23 @@ ${guideLinks(['insurance-rates', 'net-pay-steps', 'weekly-holiday-pay'])}
     const body = `
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '4대보험 요율표']])}
 <h1 class="title">2027년 4대보험 요율표</h1>
-<p class="meta">근로자 부담 기준 · 2026년과 비교 · 국민연금 10%(확정) · 건강보험 7.19% 동결(확정) · 장기요양 미정</p>
-${lead(`2027년 4대보험에서 바뀌는 것은 국민연금 하나입니다. 보험료율이 9.5%에서 <b>10%</b>로 올라 근로자 부담이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}가 되고, 건강보험료율은 7.19%로 동결됐습니다. 월급 300만원이면 국민연금이 한 달 ${won(ex.pension - p300a.pension)} 더 나가고, 실수령은 ${won(ex.net)}이 됩니다.`)}
+<p class="meta">근로자 부담 기준 · 2026년과 비교 · 국민연금 10%(확정) · 건강보험 7.19% 동결(확정) · 장기요양 ${pct(R2.care, 2)}(확정)</p>
+${lead(`2027년 4대보험에서 오르는 것은 국민연금과 장기요양보험입니다. 국민연금 보험료율이 9.5%에서 <b>10%</b>로 올라 근로자 부담이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}가 되고, 건강보험료율은 7.19%로 동결됐습니다. 건강보험료에 곱하는 장기요양보험료율은 ${pct(R0.care, 2)}에서 <b>${pct(R2.care, 2)}</b>로 오릅니다. 월급 300만원이면 국민연금이 한 달 ${won(ex.pension - p300a.pension)}, 장기요양이 ${won(ex.care - p300a.care)} 더 나가고, 실수령은 ${won(ex.net)}이 됩니다.`)}
 ${section('2026년 → 2027년', null, table(['항목', '2026년', '2027년', '비고'], rows))}
 ${section('국민연금 인상 일정', '2025년 3월 개정 국민연금법에 따라 보험료율 9% → 13%, 매년 0.5%p', table(['연도', '근로자', '합계', '월급 300만원이면'], sched))}
 ${ad()}
 ${section('월급 300만원의 공제 예시', `비과세 없음 · 본인 1인 · 2027년`, ledger('공제 내역', '월 기준 · 원', [
   { label: '국민연금', note: pct(R2.pension, 2), value: ex.pension },
   { label: '건강보험', note: pct(R2.health, 3), value: ex.health },
-  { label: '장기요양', note: `건강보험의 ${pct(R2.care, 2)} (가정)`, value: ex.care },
+  { label: '장기요양', note: `건강보험의 ${pct(R2.care, 2)}`, value: ex.care },
   { label: '고용보험', note: pct(R2.employment, 1), value: ex.employment },
   { label: '소득세', note: '간이세액표', value: ex.tax },
   { label: '지방소득세', note: '10%', value: ex.local },
 ], { label: '실수령', value: ex.net }))}
 ${section('이어서 계산하기', null, link2027('/2027/rates/'))}
 ${guideLinks(['insurance-rates', 'health-insurance-guide', 'pension-guide'])}
-<p class="note"><a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a> 개정 일정(<a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 안내</a>), 보건복지부 건강보험정책심의위원회(2026.9.8) 결정, 고용노동부 고시 기준. ${ASSUME} <a href="/method/">계산 기준 보기</a></p>`;
-    write('/2027/rates/', shell({ url: '/2027/rates/', title: `2027년 4대보험 요율표 — 국민연금 10%(근로자 ${pct(R2.pension, 2)})·건강보험 7.19% 동결·고용보험 0.9%`, desc: `2027년 4대보험 근로자 부담: 국민연금 ${pct(R2.pension, 2)}(합계 10%), 건강보험 ${pct(R2.health, 3)}(7.19% 동결), 장기요양·고용보험. 2026년과 비교표, 국민연금 인상 일정, 월급 300만원 공제 예시.`, body, nav: 'salary' }));
+<p class="note"><a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a> 개정 일정(<a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 안내</a>), 보건복지부 건강보험정책심의위원회(2026.9.8) 결정, <a href="${SOURCES.care2027}" target="_blank" rel="noopener">2027년 장기요양보험료율 확정 발표</a>, 고용노동부 고시 기준. ${ASSUME} <a href="/method/">계산 기준 보기</a></p>`;
+    write('/2027/rates/', shell({ url: '/2027/rates/', title: `2027년 4대보험 요율표 — 국민연금 10%(근로자 ${pct(R2.pension, 2)})·건강보험 7.19% 동결·장기요양 ${pct(R2.care, 2)}`, desc: `2027년 4대보험 근로자 부담: 국민연금 ${pct(R2.pension, 2)}(합계 10%), 건강보험 ${pct(R2.health, 3)}(7.19% 동결), 장기요양은 건강보험료의 ${pct(R2.care, 2)}, 고용보험 ${pct(R2.employment, 1)}. 2026년과 비교표, 국민연금 인상 일정, 월급 300만원 공제 예시.`, body, nav: 'salary' }));
   }
 
   /* --- 연봉 실수령액표 --- */
@@ -1470,8 +1491,8 @@ ${guideLinks(['insurance-rates', 'health-insurance-guide', 'pension-guide'])}
     const body = `
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '연봉 실수령액표']])}
 <h1 class="title">2027년 연봉 실수령액표</h1>
-<p class="meta">연봉 2,000만원부터 3억원까지 · 2027년 요율(국민연금 10%·건보 동결) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 마지막 열은 2026년과 차이</p>
-${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결이라 그 밖의 공제는 그대로입니다. 연봉을 누르면 부양가족·비과세별 상세(2026년 기준)와 인상 시 변화를 볼 수 있습니다.`)}
+<p class="meta">연봉 2,000만원부터 3억원까지 · 2027년 요율(국민연금 10%·건보 동결·장기요양 ${pct(R2.care, 2)}) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 마지막 열은 2026년과 차이</p>
+${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결, 장기요양보험료는 조금 오릅니다. 연봉을 누르면 부양가족·비과세별 상세(2026년 기준)와 인상 시 변화를 볼 수 있습니다.`)}
 ${section('연봉별 월 실수령액 (2027년)', '원 · 마지막 열은 2026년 대비 월 변화', table(['연봉', '세전 월급', '월 공제', '월 실수령', '2026년 대비'], rows))}
 <p class="note">1억원 초과는 1,000만원, 2억원 초과는 5,000만원 단위로 실었습니다. ${ASSUME}</p>
 ${section('이어서 계산하기', null, link2027('/2027/salary/'))}
@@ -1487,7 +1508,7 @@ ${guideLinks(['net-pay-steps', 'insurance-rates', 'dependents'])}`;
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '월급 실수령액표']])}
 <h1 class="title">2027년 월급 실수령액표</h1>
 <p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · 2027년 요율 · 부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
-${lead(`세전 월급 350만원이면 2027년 실수령은 ${won(m350b.net)}로 2026년(${won(m350a.net)})보다 ${won(m350a.net - m350b.net)} 줄어듭니다. 줄어드는 몫은 전부 국민연금 인상분이고, 2027년 최저임금 월급 ${won(mw2)}의 실수령은 약 ${won(net2({ monthly: mw2, nontax: NT }).net)}입니다.`)}
+${lead(`세전 월급 350만원이면 2027년 실수령은 ${won(m350b.net)}로 2026년(${won(m350a.net)})보다 ${won(m350a.net - m350b.net)} 줄어듭니다. 줄어드는 몫은 국민연금과 장기요양보험 인상분이고, 2027년 최저임금 월급 ${won(mw2)}의 실수령은 약 ${won(net2({ monthly: mw2, nontax: NT }).net)}입니다.`)}
 ${section('월급별 실수령액 (2027년)', '원 · 2026년 대비는 월 변화', table(['세전 월급', '월 공제', '월 실수령', '2026년 대비', '연봉 환산'], rows))}
 <p class="note">${ASSUME}</p>
 ${section('이어서 계산하기', null, link2027('/2027/monthly/'))}
@@ -1899,6 +1920,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
   { date: '2026-11-28', text: '<a href="/yearend/result/">연말정산 결과 보는 법</a>을 더했습니다 — 2월에 받는 원천징수영수증의 결정세액·기납부세액을 넣으면 차감징수세액과 지방소득세까지 합친 환급·추가 납부액, 10만원 넘는 추가 납부의 분납(소득세법 제137조 제4항), 같은 총급여의 보통 결정세액과 비교를 보여 줍니다. 11월부터 3월까지 상단 메뉴에 연말정산을 두고, 연봉·월급 금액 페이지에서 <a href="/yearend/4000/">연봉별 연말정산</a> 페이지로 바로 이어지게 했습니다.' },
   { date: '2026-11-21', text: '<a href="/monthly/">월급 실수령액표</a>·<a href="/net/">실수령액으로 연봉 찾기</a>·<a href="/salary/">연봉 실수령액표</a>를 2027년과 2026년 나란히 보여 주도록 바꿨습니다 — 2027년 실수령(또는 필요 연봉)을 앞에 두고 2026년과 차이를 함께 적었으며, 월급·실수령 금액 페이지 맨 위에도 2027년 1월부터의 금액을 먼저 보여 줍니다. 아직 확정되지 않은 2027년 요율은 표 아래에 적었습니다. 1월 연말정산을 앞두고 이 세 표와 홈에 <a href="/yearend/">연말정산 미리보기</a> 바로 가기를 두었습니다.' },
@@ -1930,7 +1952,6 @@ ${UPDATES.map((x) => `<li><b>${x.date}</b> ${x.text}</li>`).join('\n')}
 </ul>
 <h2>다음 갱신 예정</h2>
 <ul>
-<li>2027년 장기요양보험료율 결정(보통 10~11월) — 2027년 실수령액에 반영</li>
 <li>구직급여 상한액과 고용보험료율 개편안 확정 — 실업급여 계산표와 2027년 실수령액에 반영</li>
 <li>연봉 순위표 — 국세청 2024년 귀속 근로소득 통계(2025년 12월 공개)의 중위·1억원 초과 요약값이 확인되는 대로 2023년 귀속에서 갱신</li>
 <li>2027년 1월 — 새해 요율로 모든 표의 기준 연도 변경</li>

@@ -127,7 +127,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/)$/, CARE_DATE],
+  [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/|salary\/|unemployment\/)$/, CARE_DATE],   /* 연봉·실업급여 허브는 같은 날 입력 계산기를 더함 */
   [/^\/(yearend\/result|updates)\/$/, YE_RESULT_DATE],
   [/^\/gift-tax\/([a-z]+\/)?$/, YE_RESULT_DATE],      /* 2026-11-28 증여세 허브·관계별 허브에 입력 계산기 */
   [/^\/((monthly|net)\/(\d+\/)?|salary\/|updates\/)$/, SEASON_DATE],
@@ -483,10 +483,11 @@ function salaryPage(m) {
   const body = `
 ${crumb([['/salary/', '연봉 실수령액'], [null, m >= 10000 ? `${Math.floor(m / 10000)}억원대` : `${Math.floor(m / 1000)}천만원대`]])}
 <h1 class="title">연봉 ${manwon(annual)} 실수령액</h1>
-<p class="meta">${YEAR}년 1월 요율 · 국세청 간이세액표 · 부양가족 본인 1인 · 식대 비과세 20만원 포함 기준</p>
+<p class="meta">${NY_ON ? `${NY}년 요율(${nyShort()})` : `${YEAR}년 1월 요율`} · 국세청 간이세액표 · 부양가족 본인 1인 · 식대 비과세 20만원 포함 기준</p>
 ${payVariants(annual)}
 <button class="btn btn-share" type="button" data-share-card data-l1="연봉 ${manwon(annual)}" data-l2="${num(NY_ON ? netNY({ annual, nontax: NT }).net : p.net)}" data-l3="월 실수령액 · ${NY_ON ? `${NY}년 1월부터` : `${YEAR}년`} · 식대 20만원 포함" data-l4="근로소득자 중 상위 ${rk.topPct}%">실수령액 카드 저장</button>
-${lead(`연봉 ${manwon(annual)}은 세전 월급 ${won(p.gross)}이고, 4대보험 ${won(p.insurance)}과 소득세·지방소득세 ${won(p.taxTotal)}을 빼면 매달 ${won(p.net)}을 받습니다. 연말정산 근로소득자 가운데 상위 ${rk.topPct}%에 해당하고, 30대 평균 월소득 ${manwon(AGE.groups[2].mean)}보다 ${p.gross >= AGE.groups[2].mean ? won(p.gross - AGE.groups[2].mean) + ' 많습니다' : won(AGE.groups[2].mean - p.gross) + ' 적습니다'}. 연봉이 300만원 오르면 손에 오는 돈은 월 ${won(netPay({ annual: annual + 3000000, nontax: NT }).net - p.net)} 늘어납니다.`)}
+${lead(`연봉 ${manwon(annual)}은 세전 월급 ${won(p.gross)}이고, ${NY_ON ? `${YEAR}년 요율로 ` : ''}4대보험 ${won(p.insurance)}과 소득세·지방소득세 ${won(p.taxTotal)}을 빼면 매달 ${won(p.net)}을 받습니다. 연말정산 근로소득자 가운데 상위 ${rk.topPct}%에 해당하고, 30대 평균 월소득 ${manwon(AGE.groups[2].mean)}보다 ${p.gross >= AGE.groups[2].mean ? won(p.gross - AGE.groups[2].mean) + ' 많습니다' : won(AGE.groups[2].mean - p.gross) + ' 적습니다'}. 연봉이 300만원 오르면 손에 오는 돈은 월 ${won(netPay({ annual: annual + 3000000, nontax: NT }).net - p.net)} 늘어납니다.`)}
+${nextYearBlock(p.gross)}
 ${section('근로소득자 중 어디쯤', `국세청 ${RK.STAT.year}년 귀속 연말정산 통계(신고 ${short(RK.STAT.workers)}명 · 중위 ${manwon(RK.STAT.median)} · 평균 ${manwon(RK.STAT.mean)})에 맞춘 추정`, `<div class="tiles"><div class="tile"><small>근로소득자 중</small><span class="num">상위 ${rk.topPct}%</span></div><div class="tile"><small>중위 연봉</small>${n(RK.STAT.median)}</div><div class="tile"><small>평균 연봉</small>${n(RK.STAT.mean)}</div></div>` + list([{ href: '/rank/', title: '연봉 순위표', sub: '상위 1%·10%·30%의 연봉 경계와 계산 방법' }]))}
 ${section('내 나이대와 비교', `통계청 ${AGE.year}년 임금근로일자리 소득의 월평균 보수(세전) 기준, 연봉 ÷ 12 = ${won(p.gross)}으로 비교`, table(['나이대', '평균 월소득', '나와 차이', '그 나이대에서 내 위치'], AGE.groups.filter((g) => !['10s', '70s'].includes(g.key)).map((g) => { const r = AG.ageRank(p.gross, g.key); const diff = p.gross - g.mean; return { cells: [g.label, num(g.mean), (diff >= 0 ? '+' : '−') + num(Math.abs(diff)), `상위 ${r.topPct}%`] }; })) + list([{ href: '/age/', title: '나이대별 평균 월급표', sub: `20대 ${manwon(AGE.groups[1].mean)} · 30대 ${manwon(AGE.groups[2].mean)} · 40대 ${manwon(AGE.groups[3].mean)} · 성별 평균과 소득 분포` }]))}
 ${section('이웃 연봉', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ annual: v * 10000, nontax: NT }).net, href: salaryUrl(v), on: v === m }))))}
@@ -504,7 +505,6 @@ ${section('연봉이 오르면 손에 오는 돈', '인상액 가운데 4대보�
 ${section('인상률로 보면', '연봉 협상에서 %로 이야기할 때 참고하세요. 새 연봉은 만원 단위로 반올림했습니다', table(['인상률', '새 연봉', '월 실수령', '월 증가'], [3, 5, 7, 10, 15, 20].map((r) => { const a2 = Math.round(annual * (1 + r / 100) / 10000) * 10000; const q = netPay({ annual: a2, nontax: NT }); return { cells: [`+${r}%`, num(a2), num(q.net), num(q.net - p.net)] }; })))}
 ${section('국민연금 인상 일정에 따른 변화', `연금개혁으로 보험료율이 매년 0.5%p씩(근로자 부담은 0.25%p씩) 올라 ${Math.max(...Object.keys(PENSION_SCHEDULE).map(Number))}년 근로자 부담 6.5%가 됩니다. 다른 요율과 세금이 그대로라고 가정한 값입니다`, pensionSchedule(annual))}
 ${section(`${PREV}년과 비교`, null, tiles([{ label: `${PREV}년 월 실수령`, value: prev.net }, { label: `${YEAR}년 월 실수령`, value: p.net }, { label: '차이', value: p.net - prev.net }]))}
-${nextYearBlock(p.gross)}
 ${section('시급·일급으로 보면', `월 ${MONTH_HOURS}시간(주 40시간 + 주휴) 기준`, `<div class="tiles"><div class="tile"><small>시급</small>${n(Math.round(hourly))}</div><div class="tile"><small>일급 (8시간)</small>${n(Math.round(hourly * 8))}</div><div class="tile"><small>최저임금 ${num(R0.minWage)}원 대비</small><span class="num">${(hourly / R0.minWage).toFixed(2)}배</span></div></div>`)}
 ${ad()}
 ${section('이 연봉의 대출 한도', `DSR 40% 기준(연간 원리금 상환액이 연봉의 40%를 넘지 않는 선). 다른 대출이 없다고 가정`, tiles([{ label: '월 상환 여력', value: dsr.monthlyCap }, { label: '연 4.5%·30년 원리금균등', value: dsr.principal }, { label: '연 3.5%·30년', value: L.dsrLimit(annual, 0.035, 360).principal }]) + list([{ href: loanUrl(loanAmt, 30, 0.045), title: `대출 ${manwon(loanAmt * 10000)} 30년 4.5% 상환표`, sub: `월 ${won(L.annuityPayment(loanAmt * 10000, 0.045, 360))} · 실수령의 ${pct(L.annuityPayment(loanAmt * 10000, 0.045, 360) / p.net, 0)}` }]))}
@@ -532,7 +532,11 @@ ${crumb([['/', '홈'], [null, '연봉 실수령액']])}
 <h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표`}</h1>
 <p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면 월 실수령액이 조금 줄어듭니다. 연봉 4,200만원이면 ${YEAR}년 월 ${won(a42.net)}에서 ${NY}년 월 <b>${won(b42.net)}</b>으로 ${won(a42.net - b42.net)} 적어집니다. 연봉을 누르면 부양가족·비과세별 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="salary" data-step="100" data-min="2000" data-max="30000"><label for="q-salary">연봉으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-100, 100, 500, 1000)}</form>
+${NY_ON ? `<form class="quick" id="sy-form" data-quick="salary" data-step="100" data-min="2000" data-max="30000" data-y1="${YEAR}" data-y2="${NY}"><label for="q-salary">내 연봉으로 ${YEAR}년과 ${NY}년 비교</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">자세히 보기</button></div>${quickAdd(-100, 100, 500, 1000)}
+<div id="sy-out" aria-live="polite"><div class="tiles"><div class="tile"><small>${YEAR}년 월 실수령</small><span class="num" id="sy-now">${num(a42.net)}</span></div><div class="tile"><small>${NY}년 월 실수령</small><span class="num" id="sy-next">${num(b42.net)}</span></div><div class="tile"><small>한 달 차이</small><span class="num" id="sy-diff">${sgnNum(b42.net - a42.net)}</span></div></div>
+<p class="sub" style="margin-top:8px;font-size:13.5px"><b id="sy-gross">연봉 4,200만원 · 세전 월급 ${num(a42.gross)}원</b><br><span id="sy-why"></span>${(RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : ''}</p></div>
+<div class="ye-grid"><label class="ye-f"><span>부양가족 (본인 포함)</span><select id="sy-dep">${[1, 2, 3, 4, 5, 6].map((d) => `<option value="${d}">${d === 1 ? '본인만' : d + '명'}</option>`).join('')}</select></label><label class="ye-f"><span>그중 8~20세 자녀</span><select id="sy-kids">${[0, 1, 2, 3].map((k) => `<option value="${k}">${k ? k + '명' : '없음'}</option>`).join('')}</select></label></div>
+<div class="ye-checks"><label><input type="checkbox" id="sy-meal" checked> 비과세 식대 월 20만원</label><label><input type="checkbox" id="sy-sev"> 연봉에 퇴직금 포함 (13으로 나눔)</label></div></form>` : `<form class="quick" data-quick="salary" data-step="100" data-min="2000" data-max="30000"><label for="q-salary">연봉으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-100, 100, 500, 1000)}</form>`}
 ${yearendFeature()}
 ${NY_ON
   ? section(`연봉별 월 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지`, table(['연봉', '세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이'], rows))
@@ -543,7 +547,7 @@ ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/salary/', ti
   write('/salary/', shell({ url: '/salary/',
     title: NY_ON ? `연봉 실수령액표 ${NY} — ${YEAR}년과 비교, 2,000만원부터 3억원까지` : `${YEAR}년 연봉 실수령액표 — 2,000만원부터 3억원까지`,
     desc: NY_ON ? `${NY}년 연봉별 월 실수령액을 ${YEAR}년과 한 표에 정리했습니다. ${nyShort()} 반영 — 연봉 4,200만원은 ${YEAR}년 월 ${won(a42.net)}, ${NY}년 월 ${won(b42.net)}. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.` : `${YEAR}년 연봉별 월 실수령액을 한 표로 정리했습니다. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.`,
-    body, nav: 'salary' }));
+    body, nav: 'salary', scripts: NY_ON ? ['/js/engine.js', '/js/salary-year.js'] : [] }));
 }
 
 /* ---------- 월급 페이지 ---------- */
@@ -1179,15 +1183,27 @@ ${guideLinks(['unemployment-benefit', 'severance-tax'])}
 
 function unemploymentIndex() {
   const rows = UI_PAYS.map((pm) => { const d = U.dailyBenefit(pm * 10000); return { cells: [`${manwon(pm * 10000)}`, num(d.daily)].concat(UI_YEARS.map((y) => `<a href="${uiUrl(pm, y)}">${num(d.daily * uiDays(y))}</a>`)) }; });
-  const up = U.dailyBenefit(9000000).upper, lo = U.dailyBenefit(1000000).lower;
+  const up = U.dailyBenefit(9000000).upper, lo = U.dailyBenefit(1000000).lower, ex = U.dailyBenefit(3000000);
   const body = `
 ${crumb([['/', '홈'], [null, '실업급여']])}
 <h1 class="title">${YEAR}년 실업급여 계산표</h1>
 <p class="meta">월급 × 피보험기간별 구직급여 총액(50세 미만) · 상한 ${won(up)} · 하한 ${won(lo)}</p>
+<form class="quick ye-form" id="ui-form">
+<div class="ye-grid">
+<label class="ye-f"><span>세전 월급 (만원)</span><input id="ui-pay" type="text" inputmode="decimal" value="300"></label>
+<label class="ye-f"><span>고용보험 가입기간</span><select id="ui-yrs">${UI_YEARS.map((y, i) => `<option value="${y}"${y === 3 ? ' selected' : ''}>${y === 0 || y === 10 ? uiLabel(y) : `${y}년 이상 ${UI_YEARS[i + 1]}년 미만`}</option>`).join('')}</select></label>
+<label class="ye-f"><span>그만둘 때 나이</span><select id="ui-age"><option value="0">50세 미만</option><option value="50">50세 이상·장애인</option></select></label>
+<label class="ye-f"><span>그만두는 해</span><select id="ui-year">${[YEAR, YEAR + 1].filter((y) => RATES[y]?.minWage).map((y) => `<option value="${y}">${y}년</option>`).join('')}</select></label>
+</div>
+</form>
+<div class="hero"><div class="hero-label">모두 받으면</div><div class="hero-num"><span class="num" id="ui-total">${num(ex.daily * uiDays(3))}</span><span class="unit">원</span></div><div class="hero-sub" id="ui-sub">하루 ${won(ex.daily)} × ${uiDays(3)}일</div></div>
+<div class="tiles"><div class="tile"><small>하루</small><span class="num" id="ui-day">${num(ex.daily)}</span></div><div class="tile"><small>한 달 (30일)</small><span class="num" id="ui-month">${num(ex.daily * 30)}</span></div><div class="tile"><small>받는 기간</small><span class="num" id="ui-days">${uiDays(3)}일</span></div></div>
+<p class="sub" style="margin-top:8px;font-size:13.5px" id="ui-why"></p>
+<p class="note">하루 8시간 일한 경우예요. 권고사직·계약만료처럼 원하지 않게 그만두고, 퇴직 전 18개월 안에 고용보험에 든 날(유급일)이 180일 이상이어야 받을 수 있어요. 근거: <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조 · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료</a></p>
 ${section('월급 × 피보험기간', '총 수령액(원) · 칸을 누르면 하루·한 달 금액과 50세 이상 일수', table(['월급', '하루'].concat(UI_YEARS.map(uiLabel)), rows))}
 <p class="note">${YEAR}년은 상한액 ${won(up)}과 하한액 ${won(lo)} 차이가 작아 월급 차이가 거의 반영되지 않습니다. 피보험기간이 길수록, 50세 이상이면 더 오래 받습니다.</p>
 <div class="callout"><b>2027년</b>: 최저임금 10,700원으로 하한액이 하루 ${won(U.dailyBenefit(1000000, 2027).lower)}이 되어 2026년 상한액보다 높아집니다. 상한액·주 6일 지급·고용보험료 개편안은 아직 정해지지 않았습니다. <a href="/guide/unemployment-2027/">2027년 실업급여 정리</a></div>`;
-  write('/unemployment/', shell({ url: '/unemployment/', title: `${YEAR}년 실업급여 계산표 — 월급·가입기간별 하루·한 달·총액`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment' }));
+  write('/unemployment/', shell({ url: '/unemployment/', title: `${YEAR}년 실업급여 계산표 — 월급·가입기간별 하루·한 달·총액`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment', scripts: ['/js/engine.js', '/js/unemploy.js'] }));
 }
 
 /* ---------- 전세 vs 월세 ---------- */
@@ -1922,7 +1938,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
-  { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를 더했습니다.' },
+  { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
   { date: '2026-11-28', text: '<a href="/yearend/result/">연말정산 결과 보는 법</a>을 더했습니다 — 2월에 받는 원천징수영수증의 결정세액·기납부세액을 넣으면 차감징수세액과 지방소득세까지 합친 환급·추가 납부액, 10만원 넘는 추가 납부의 분납(소득세법 제137조 제4항), 같은 총급여의 보통 결정세액과 비교를 보여 줍니다. 11월부터 3월까지 상단 메뉴에 연말정산을 두고, 연봉·월급 금액 페이지에서 <a href="/yearend/4000/">연봉별 연말정산</a> 페이지로 바로 이어지게 했습니다.' },
   { date: '2026-11-21', text: '<a href="/monthly/">월급 실수령액표</a>·<a href="/net/">실수령액으로 연봉 찾기</a>·<a href="/salary/">연봉 실수령액표</a>를 2027년과 2026년 나란히 보여 주도록 바꿨습니다 — 2027년 실수령(또는 필요 연봉)을 앞에 두고 2026년과 차이를 함께 적었으며, 월급·실수령 금액 페이지 맨 위에도 2027년 1월부터의 금액을 먼저 보여 줍니다. 아직 확정되지 않은 2027년 요율은 표 아래에 적었습니다. 1월 연말정산을 앞두고 이 세 표와 홈에 <a href="/yearend/">연말정산 미리보기</a> 바로 가기를 두었습니다.' },

@@ -595,5 +595,15 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(B2.overseasTax(10000000).total === 1650000 && B2.pctAmount(2027, 4, 32) === 2217563 && B2.medianCheck(4000000, 4).pct === 57.7, '번들 overseasTax · pctAmount · medianCheck');
 }
 
+/* 2026-12-26 연봉 허브(올해·다음 해 비교)와 실업급여 허브 계산기 — 브라우저 엔진 값이 서버 표와 같은지, 달라지는 공제 항목은 무엇인지 */
+{
+  const vm3 = await import('node:vm'); const { makeBundle: mb3 } = await import('./bundle.mjs'); const { dailyBenefit, benefitDays } = await import('../engine/unemploy.mjs');
+  const c3 = { window: {} }; vm3.runInNewContext(mb3(200000), c3); const B3 = c3.window.Donpyo;
+  let same3 = true; for (const m of [100, 200, 300, 450, 600]) for (const y of [2026, 2027]) if (B3.dailyBenefit(m * 10000, y).daily !== dailyBenefit(m * 10000, y).daily) same3 = false;
+  ok(same3 && B3.benefitDays(3) === benefitDays(3) && B3.benefitDays(10, true) === 270, '실업급여 — 브라우저 엔진 = 서버 엔진');
+  const o3 = { monthly: 3500000, nontax: 200000 }, a3 = B3.netPay({ ...o3, year: 2026 }), b3 = B3.netPay({ ...o3, year: 2027 });
+  ok(b3.pension - a3.pension === 8250 && b3.care > a3.care && b3.health === a3.health && b3.employment === a3.employment && b3.taxTotal === a3.taxTotal && b3.net === netPay({ ...o3, year: 2027 }).net, '2026→2027 — 국민연금·장기요양만 달라짐', b3.net - a3.net);
+}
+
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

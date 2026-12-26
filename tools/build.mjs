@@ -239,13 +239,13 @@ const PAPER = {
   labor: ['labor', '근로계약서 양식', '시급·근무시간·쉬는 시간까지'], slip: ['payslip', '급여명세서 양식', '법에서 적으라는 항목대로'],
   hand: ['handover', '인수인계서 양식', '퇴사 전에 맡던 일 넘기기'], meet: ['interview', '면접확인서 양식', '구직활동 증빙으로'], vac: ['vacation', '휴가 신청서 양식', '연차·반차, 결재 칸 포함'], shift: ['/shift/', '교대근무표 만들기', '4조3교대·4조2교대 열두 달'],
   loan: ['loan', '차용증 양식', '원금·이자·갚는 날을 적기'], free: ['dismissal', '해촉증명서 양식', '프리랜서 일이 끝났을 때'], quote: ['quote', '견적서 양식', '공급가액·부가세 자동 계산'],
-  lease: ['lease', '임대차계약서 양식', '전세·월세, 특약까지 한 장'], budget: ['/budget/', '엑셀 가계부 만들기', '달마다 저절로 합계'], gift: ['gift', '증여계약서 양식', '현금·부동산, 두 부 인쇄'], bill: ['receipt', '간이영수증 양식', '합계·한글 금액 자동'],
+  lease: ['lease', '임대차계약서 양식', '전세·월세, 특약까지 한 장'], budget: ['/budget/', '엑셀 가계부 만들기', '달마다 저절로 합계'], sale: ['sale', '부동산 매매계약서 양식', '잔금 자동 계산, 특약까지 한 장'], gift: ['gift', '증여계약서 양식', '현금·부동산, 두 부 인쇄'], bill: ['receipt', '간이영수증 양식', '합계·한글 금액 자동'],
 };
 const PAPERS = {
   '/retire/': ['resign', 'hand', 'career'], '/unemployment/': ['meet', 'resign', 'career'], '/guide/leaving-job-money/': ['resign', 'hand', 'career'], '/guide/unemployment-benefit/': ['meet', 'resign'], '/guide/severance-tax/': ['resign'],
   '/hourly/': ['labor', 'slip'], '/minimum-wage/': ['labor'], '/guide/weekly-holiday-pay/': ['labor', 'slip'], '/overtime/': ['shift', 'slip', 'labor'], '/annual/': ['vac', 'slip'], '/monthly/': ['slip', 'budget'], '/prorate/': ['slip', 'resign'],
   '/loan/': ['loan'], '/gift-tax/': ['gift', 'loan'], '/guide/gift-tax-guide/': ['gift', 'loan'], '/freelance/': ['free'], '/nhis/': ['free'], '/vat/': ['quote', 'bill'],
-  '/jeonse/': ['lease'], '/wolse/': ['lease'], '/guide/jeonse-conversion/': ['lease'], '/salary/': ['budget'], '/net/': ['budget'], '/goal/': ['budget'], '/guide/net-pay-steps/': ['budget'],
+  '/jeonse/': ['lease'], '/acquisition-tax/': ['sale'], '/wolse/': ['lease'], '/guide/jeonse-conversion/': ['lease'], '/salary/': ['budget'], '/net/': ['budget'], '/goal/': ['budget'], '/guide/net-pay-steps/': ['budget'],
 };
 const papers = (url) => (PAPERS[url] ? `\n<section class="section"><h2>${PAPERS[url].every((k) => k === 'budget') ? '이어서 쓰기' : '필요한 서류 쓰기'}</h2><div class="list">${PAPERS[url].map((k) => `<a href="${PAPER[k][0][0] === '/' ? `https://filecheop.com${PAPER[k][0]}` : `${FORM}${PAPER[k][0]}/`}"><span class="t"><b>${PAPER[k][1]}</b><small>${PAPER[k][2]} · 파일첩</small></span>${CHEV}</a>`).join('')}</div></section>` : '');
 function shell(o) {

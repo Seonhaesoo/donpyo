@@ -28,6 +28,9 @@
 
   function calc() {
     var annual = val('ye-annual') * 10000;
+    /* 원 단위로 넣은 것 같으면 계산하지 않고 안내만 한다 */
+    var hint = D.unitHint(val('ye-annual'), 1000000, 4200) || D.unitHint(Math.max.apply(null, ['ye-prepaid', 'ye-credit', 'ye-check', 'ye-med', 'ye-ins', 'ye-edu', 'ye-rent', 'ye-pa', 'ye-house', 'ye-don'].map(val)), 1000000, 300);
+    if (hint) { $('ye-result-label').textContent = '금액을 확인해 주세요'; $('ye-result').textContent = '0'; $('ye-result-sub').textContent = hint; $('ye-rows').innerHTML = $('ye-tips').innerHTML = ''; return; }
     var mealFree = $('ye-meal').checked ? 2400000 : 0;
     var gross = Math.max(0, annual - mealFree);
     var dep = Math.max(1, val('ye-dep')), kids = val('ye-kids');
@@ -76,6 +79,7 @@
     if ($('ye-renter').checked && gross <= 70000000 && val('ye-house') * 10000 < 3000000) tips.push('주택청약종합저축은 올해 납입액 300만원까지 40%(최대 120만원)를 소득에서 뺍니다. 공제를 받으려면 내년 2월 말까지 가입 은행에 무주택 확인서를 내야 합니다.');
     if (val('ye-med') * 10000 > 0 && val('ye-med') * 10000 <= gross * 0.03) tips.push('의료비는 총급여의 3%(' + won(Math.round(gross * 0.03)) + ')를 넘는 부분만 공제됩니다. 지금은 문턱 아래입니다.');
     if (r.usedStandard) tips.push('항목별 공제가 적어 표준세액공제 13만원이 더 유리한 것으로 계산했습니다.');
+    if (!gross) tips = [];   /* 연봉을 넣기 전에는 한도·문턱을 말할 수 없다 */
     $('ye-tips').innerHTML = tips.length ? tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('') : '';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#ye-form input'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });

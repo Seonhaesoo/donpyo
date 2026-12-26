@@ -6,7 +6,8 @@
   var num = D.num, won = D.won;
   function calc() {
     var pay = (parseFloat(($('ui-pay').value || '').replace(/[^0-9.]/g, '')) || 0) * 10000, year = +$('ui-year').value;
-    if (!pay || pay > 1e10) { ['ui-total', 'ui-day', 'ui-month', 'ui-days'].forEach(function (k) { $(k).textContent = '0'; }); $('ui-sub').textContent = '세전 월급을 넣어 주세요.'; $('ui-why').textContent = ''; return; }
+    var hint = D.unitHint(pay / 10000, 100000, 350);
+    if (!pay || hint) { ['ui-total', 'ui-day', 'ui-month', 'ui-days'].forEach(function (k) { $(k).textContent = '0'; }); $('ui-sub').textContent = hint || '세전 월급을 넣어 주세요.'; $('ui-why').textContent = ''; return; }
     var d = D.dailyBenefit(pay, year), days = D.benefitDays(+$('ui-yrs').value || 0.5, $('ui-age').value === '50');
     $('ui-total').textContent = num(d.daily * days);
     $('ui-sub').textContent = '하루 ' + won(d.daily) + ' × ' + days + '일';

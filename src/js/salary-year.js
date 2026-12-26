@@ -3,12 +3,17 @@
   var D = window.Donpyo, f = document.getElementById('sy-form'), box = document.getElementById('sy-out');
   if (!D || !D.netPay || !f || !box) return;
   var $ = function (id) { return document.getElementById(id); };
-  var num = D.num, Y1 = +f.getAttribute('data-y1'), Y2 = +f.getAttribute('data-y2'), a = f.querySelector('input');
+  var num = D.num, Y1 = +f.getAttribute('data-y1'), Y2 = +f.getAttribute('data-y2'), a = f.querySelector('input'), go = f.querySelector('button[type="submit"]'), msg = $('sy-hint');
   var sgn = function (v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + num(Math.abs(v)); };
   var ITEMS = [['국민연금', 'pension'], ['건강보험', 'health'], ['장기요양', 'care'], ['고용보험', 'employment'], ['소득세·지방소득세', 'taxTotal']];
   function calc() {
     var man = parseInt((a.value || a.placeholder || '').replace(/[^0-9]/g, ''), 10) || 0;
-    box.hidden = man < 100 || man > 1000000;   /* 치는 중이거나 너무 큰 값 */
+    var hint = D.unitHint(man, 1000000, 4200), typed = parseInt(a.value.replace(/[^0-9]/g, ''), 10);
+    msg.textContent = hint; msg.hidden = !hint;
+    go.disabled = !!hint;
+    Array.prototype.forEach.call(f.querySelectorAll('[data-add]'), function (b) { b.disabled = !!hint; });
+    go.textContent = typed && !hint && f.quickTarget ? '연봉 ' + D.manwon(f.quickTarget(typed) * 10000) + ' 자세히 보기' : '자세히 보기';   /* 표에 있는 가장 가까운 금액으로 가므로 그 금액을 적는다 */
+    box.hidden = man < 100 || !!hint;   /* 치는 중이거나 원 단위로 넣은 값 */
     if (box.hidden) return;
     var kids = +$('sy-kids').value, dep = +$('sy-dep').value;
     var o = { monthly: Math.round(man * 10000 / ($('sy-sev').checked ? 13 : 12)), dependents: dep, children: kids, nontax: $('sy-meal').checked ? D.NT : 0 };

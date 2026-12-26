@@ -210,19 +210,24 @@
         i.value = Math.min(parseInt(f.getAttribute('data-max'), 10), Math.max(parseInt(f.getAttribute('data-min'), 10), n));
       });
     });
-    f.addEventListener('submit', function (e) {
-      e.preventDefault();
-      var input = f.querySelector('input');
-      var v = parseInt((input.value || '').replace(/[^0-9]/g, ''), 10);
-      if (!v) { input.focus(); return; }
-      var kind = f.getAttribute('data-quick');
+    /* 넣은 금액(만원)에서 실제로 열 페이지의 금액 — data-pages 가 있으면 있는 페이지 중 가장 가까운 것(가운데면 큰 쪽) */
+    f.quickTarget = function (v) {
+      var pages = f.getAttribute('data-pages');
+      if (pages) return pages.split(',').map(Number).reduce(function (b, p) { return Math.abs(p - v) <= Math.abs(b - v) ? p : b; });
       var step = parseInt(f.getAttribute('data-step') || '100', 10);
       var min = parseInt(f.getAttribute('data-min') || '0', 10);
       var max = parseInt(f.getAttribute('data-max') || '0', 10);
       var n = Math.round(v / step) * step;
       if (min && n < min) n = min;
       if (max && n > max) n = max;
-      location.href = '/' + kind + '/' + n + '/';
+      return n;
+    };
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var input = f.querySelector('input');
+      var v = parseInt((input.value || '').replace(/[^0-9]/g, ''), 10);
+      if (!v) { input.focus(); return; }
+      location.href = '/' + f.getAttribute('data-quick') + '/' + f.quickTarget(v) + '/';
     });
   });
 

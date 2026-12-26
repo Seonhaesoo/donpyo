@@ -16,6 +16,9 @@ export function manwon(n) {
   return m.toLocaleString('ko-KR') + '만원';
 }
 
+/* 만원 칸에 원 단위로 넣은 것 같으면(max 만원 이상) 안내 문구, 아니면 '' — 넣은 수를 몰래 바꾸지 않는다. ex 는 예시 금액(만원) */
+export const unitHint = (man, max, ex) => man >= max ? `만원 단위로 넣어 주세요. ${ex.toLocaleString('ko-KR')}만원이면 ${ex}` : '';
+
 /* 원 → 짧은 표기 "4,200만" / "2억" / "1.5억" (칩·표 머리용) */
 export function short(n) {
   const m = Math.round(n / 10000);

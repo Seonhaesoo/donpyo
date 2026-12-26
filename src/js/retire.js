@@ -4,10 +4,12 @@
   if (!D || !D.severanceByDate) return;
   var num = D.num, won = D.won;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '').replace(/[^0-9.]/g, '')); return isFinite(v) ? Math.min(v, 1000000) * 10000 : 0; };
+  var val = function (id) { var v = parseFloat(($(id).value || '').replace(/[^0-9.]/g, '')); return isFinite(v) ? v * 10000 : 0; };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
   function stop(msg) { $('rt-net').textContent = '0'; $('rt-sub').textContent = msg; $('rt-rows').innerHTML = ''; }
   function calc() {
+    var hint = D.unitHint(val('rt-pay') / 10000, 100000, 350) || D.unitHint(Math.max(val('rt-bonus'), val('rt-leave')) / 10000, 100000, 100);
+    if (hint) return stop(hint);
     var pay = Math.round(val('rt-pay'));
     var s = D.severanceByDate({ hire: $('rt-in').value, last: $('rt-out-day').value, monthly: pay, bonus: Math.round(val('rt-bonus')), leave: Math.round(val('rt-leave')) });
     if (!s) return stop('입사일과 마지막 근무일을 확인해 주세요. 마지막 근무일이 더 뒤여야 합니다.');

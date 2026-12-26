@@ -603,6 +603,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(same3 && B3.benefitDays(3) === benefitDays(3) && B3.benefitDays(10, true) === 270, '실업급여 — 브라우저 엔진 = 서버 엔진');
   const o3 = { monthly: 3500000, nontax: 200000 }, a3 = B3.netPay({ ...o3, year: 2026 }), b3 = B3.netPay({ ...o3, year: 2027 });
   ok(b3.pension - a3.pension === 8250 && b3.care > a3.care && b3.health === a3.health && b3.employment === a3.employment && b3.taxTotal === a3.taxTotal && b3.net === netPay({ ...o3, year: 2027 }).net, '2026→2027 — 국민연금·장기요양만 달라짐', b3.net - a3.net);
+  ok(B3.unitHint(3500000, 100000, 350) === '만원 단위로 넣어 주세요. 350만원이면 350' && B3.unitHint(350, 100000, 350) === '' && B3.unitHint(0, 100000, 350) === '', '만원 칸에 원 단위로 넣으면 안내');
 }
 
 console.log(`test: ${pass} pass, ${fail} fail`);

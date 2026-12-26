@@ -43,7 +43,7 @@
     if (r.finance) return say('가입할 수 없어요', '최근 3년 가운데 한 해라도 금융소득종합과세 대상이었다면 제외됩니다');
     if (r.age === 'no') return say('나이가 맞지 않아요', age < 19 ? '만 19세가 되면 가입할 수 있어요' : '만 34세까지예요. 군 복무를 했다면 그 기간(6년까지)을 빼고 셉니다');
     var tail = r.age === 'birthday' ? ' 다만 나이는 생일에 따라 갈려요. 계좌를 여는 날, 태어난 날부터 센 나이에서 복무 기간을 뺀 값이 만 35세 전이어야 합니다.' : '';
-    if (plus && !r.why && man == null) return say('가입할 수 있어요', '일반형은 소득을 보지 않아요. 우대형인지는 ' + (shop ? '지난해 매출' : '지난해 총급여') + '을 넣으면 알려 드려요.' + tail, 'normal');
+    if (plus && !r.why && man == null) return say('가입할 수 있어요', '일반형은 소득을 보지 않아요. 우대형인지는 ' + (shop ? '지난해 매출' : '지난해 총급여') + (shop ? '을' : '를') + ' 넣으면 알려 드려요.' + tail, 'normal');
     if (plus && D.unitHint(man, 1000000, shop ? 8000 : 3200)) return say('금액을 확인해 주세요', D.unitHint(man, 1000000, shop ? 8000 : 3200));
     var t = Y.types[r.type], head = (r.age === 'birthday' ? '생일에 따라 ' : '') + t.name + (r.age === 'birthday' ? '으로 될 수 있어요' : r.guess ? '일 수 있어요' : '이에요') + '. 넣은 돈의 ' + Math.round(t.ratio * 100) + '%를 더 받아요';
     if (r.type === 'local') head = head.replace('지방 중소기업이에요', '지방 중소기업 유형이에요').replace('지방 중소기업일', '지방 중소기업 유형일').replace('지방 중소기업으로', '지방 중소기업 유형으로');

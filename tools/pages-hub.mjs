@@ -1,0 +1,74 @@
+/* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
+import { num, won, pct } from '../engine/fmt.mjs';
+import { STRESS } from '../engine/loan.mjs';
+import { loanView, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+
+const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
+const picks = (forId, items) => `<div class="quick-ex quick-add" data-for="${forId}" role="group" aria-label="금액 고르기">${items.map(([v, t, on]) => `<button type="button" data-v="${v}"${on ? ' class="on"' : ''} aria-pressed="${!!on}">${t}</button>`).join('')}</div>`;
+const hero = (label, value, unit, sub) => `<div class="hero" aria-live="polite"><div class="hero-label" id="hb-label">${label}</div><div class="hero-num jan-kr"><span class="num" id="hb-result">${value}</span><span class="unit" id="hb-unit">${unit}</span></div><div class="hero-sub" id="hb-sub">${sub}</div></div>`;
+const wrap = (calc, form, rest) => `<div class="tx ev hb" id="hb" data-calc="${calc}"><form class="quick ye-form" id="hb-form">\n${form}</form>\n${rest}</div>`;
+
+export function loanCalc() {
+  const v = loanView({ amount: 300000000, rate: 4.5, years: 30 });
+  return wrap('loan', `${box('hb-amount', '빌릴 금액', '30,000', '만원')}
+${picks('hb-amount', [[5000, '5천만'], [10000, '1억'], [20000, '2억'], [30000, '3억', true], [50000, '5억']])}
+<div class="ye-grid hb-3">${box('hb-years', '기간', '30', '년')}
+${box('hb-rate', '금리', '4.5', '%')}
+<label class="ye-f"><span>거치</span><select id="hb-grace">${[0, 1, 2, 3, 5].map((g) => `<option value="${g}">${g ? g + '년' : '없음'}</option>`).join('')}</select></label></div>
+${seg('hb-mode', Object.entries(LOAN_MODES).map(([k, t]) => [k, t[0]]), 'annuity', '갚는 방식')}`,
+  `${hero(v.label, num(v.value), '원', v.sub)}
+<div id="hb-more"><div class="tiles tx-tiles"><div class="tile"><small>이자 합계</small><span class="num" id="hb-interest">${num(v.interest)}</span></div><div class="tile"><small>원금까지 더하면</small><span class="num" id="hb-total">${num(v.total)}</span></div></div>
+<div class="hb-pic"><div class="hb-key"><b>해마다 갚는 돈</b><span><i class="s0"></i>원금</span><span><i class="s1"></i>이자 <em id="hb-share">${pct(v.share, 0)}</em></span></div><div id="hb-svg">${v.svg}</div></div>
+<div class="tbl hb-cmp"><table><thead><tr><th>갚는 방식</th><th>한 달에(원)</th><th>이자 합계(원)</th></tr></thead><tbody id="hb-rows">${v.rows}</tbody></table></div>
+<p class="sub ev-cap" id="hb-tip">${v.tip}</p></div>`) + `
+<p class="note">금리가 끝까지 그대로라고 보고 계산했어요. 거치는 이자만 내는 기간이고 대출 기간 안에 들어갑니다. 은행이 날짜로 나눠 계산하는 방식에 따라 조금 다를 수 있어요.</p>`;
+}
+
+export function dsrCalc() {
+  const v = dsrView({ income: 50000000, rate: 4.5, years: 30 });
+  return wrap('dsr', `<div class="ye-grid ye-grid2">${box('hb-income', '연봉(세전)', '5,000', '만원')}
+${box('hb-other', '다른 대출 상환(1년)', '', '만원').replace('없으면 비워 두기', '없으면 비움')}
+${box('hb-years', '갚는 기간', '30', '년')}
+${box('hb-rate', '금리', '4.5', '%')}</div>
+<p class="hb-lab" id="hb-st">스트레스 금리 <small>한도를 정할 때만 더하는 금리</small></p>
+${seg('hb-stress', Object.entries(STRESS_KINDS).map(([k, t]) => [k, t[0]]), 'none', '스트레스 금리')}`,
+  `${hero(v.label, v.text, '', v.sub)}
+<div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>연봉의 40%까지</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
+<div class="ledger jan-kr"><div class="lg-head"><h2>지역에 따라 한도가 달라요</h2></div><div id="hb-ways">${v.ways}</div></div></div>`) + `
+<p class="note">스트레스 금리는 주택담보대출 변동금리 기준으로 수도권·규제지역 3.0%p, 지방 0.75%p예요(<a href="${STRESS.url}" target="_blank" rel="noopener">금융위원회 ${STRESS.checked} 발표</a>). 지방은 2027년 6월까지 그대로이고, 수도권·규제지역의 내년 상반기 금리는 12월 말 은행연합회가 고시해요. 금리가 오래 고정될수록 덜 얹고, 실제로 내는 이자는 그대로입니다. 은행은 40%, 2금융권은 50%까지 보고, <a href="/ltv/">집값으로 정하는 한도(LTV)</a>가 더 작으면 그만큼만 나와요.</p>`;
+}
+
+export function bokbiCalc() {
+  const v = bokbiView({ price: 500000000 });
+  return wrap('bokbi', `${seg('hb-deal', Object.entries(BOKBI_DEALS), 'sale', '거래')}
+<div class="ye-grid hb-bk">${box('hb-price', '집값', '50,000', '만원').replace('<span>집값</span>', '<span id="hb-price-t">집값</span>')}
+${box('hb-monthly', '월세', '50', '만원', ' hidden')}</div>
+${picks('hb-price', [[10000, '1억'], [30000, '3억'], [50000, '5억', true], [90000, '9억'], [150000, '15억']])}
+${seg('hb-type', Object.entries(BOKBI_TYPES), 'home', '건물')}`,
+  `${hero(v.label, num(v.value), '원', v.sub)}
+<p class="hb-cut">법으로 정한 상한이라 깎을 수 있어요. 계약서 쓰기 전에 요율부터 정하세요.</p>
+<div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>어떻게 계산했나</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div></div>`) + `
+<p class="note">오피스텔은 부엌과 화장실이 있는 85㎡ 이하 주거용 기준이에요. 월세는 보증금에 월세 × 100을 더하고, 그 값이 5,000만원이 안 되면 × 70으로 다시 계산합니다.</p>`;
+}
+
+/* years: [[연도, 시급], ...] 앞이 지금 해 */
+export function minWageCalc(years, nontax) {
+  const v = minWageView({ wage: years[0][1], hours: 40, year: years[0][0], nontax });
+  return wrap('minwage', `${years.length > 1 ? seg('hb-year', years.map(([y, w]) => [`${y}:${w}`, `${y}년 ${num(w)}원`]), `${years[0][0]}:${years[0][1]}`, '연도') : `<input type="radio" name="hb-year" value="${years[0][0]}:${years[0][1]}" checked hidden>`}
+<label class="ye-f"><span>일주일에 몇 시간 일하나요</span><select id="hb-hours">${[40, 35, 30, 25, 20, 15, 10].map((h) => `<option value="${h}">${h}시간${h === 40 ? ' (하루 8시간, 주 5일)' : ''}</option>`).join('')}</select></label>`,
+  `${hero('최저임금 월급 (세전)', num(v.monthly), '원', `<b>${v.sub}</b><br>${v.how}`)}`);
+}
+
+/* 연봉·월급 허브 — 한 칸 넣으면 올해(와 다음 해) 실수령. kind: 'salary' | 'monthly' */
+export function payCalc({ kind, pages, y1, y2, man, now, next, tail = '' }) {
+  const sal = kind === 'salary', p = next || now, diff = next ? next.net - now.net : 0;
+  return `<form class="quick tx hb-pay" id="sy-form" data-quick="${kind}" data-pages="${pages.join(',')}" data-step="${sal ? 100 : 10}" data-min="${pages[0]}" data-max="${pages[pages.length - 1]}" data-y1="${y1}" data-y2="${next ? y2 : ''}"><label for="q-${kind}">${sal ? '내 연봉' : '내 월급 (세전)'}</label><div class="quick-row"><div class="quick-in"><input id="q-${kind}" type="text" inputmode="numeric" placeholder="${man}"><span>만원</span></div></div>
+<div class="quick-ex quick-add" role="group" aria-label="금액 바꾸기">${(sal ? [-100, 100, 500, 1000] : [-10, 10, 50, 100]).map((x) => `<button type="button" data-add="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}만</button>`).join('')}</div>
+<p class="quick-hint" id="sy-hint" role="status" hidden></p>
+<div id="sy-out" aria-live="polite"><div class="hero"><div class="hero-label">${next ? `${y2}년 1월부터 한 달에 받는 돈` : `${y1}년 한 달에 받는 돈`}</div><div class="hero-num"><span class="num" id="sy-net">${num(p.net)}</span><span class="unit">원</span></div><div class="hero-sub">${next ? `${y1}년은 <span id="sy-now">${num(now.net)}</span>원, 한 달에 <span id="sy-diff">${diff > 0 ? '+' : diff < 0 ? '−' : ''}${num(Math.abs(diff))}</span>원` : '4대보험과 세금을 뺀 금액'}</div></div>
+<p class="sub hb-why"><b id="sy-gross">${sal ? `연봉 4,200만원 · 세전 월급 ${num(now.gross)}원` : `세전 월급 300만원 · 1년이면 3,600만원`}</b><br><span id="sy-why"></span>${tail}</p></div>
+<div class="ye-grid ye-grid2"><label class="ye-f"><span>부양가족 (본인 포함)</span><select id="sy-dep">${[1, 2, 3, 4, 5, 6].map((d) => `<option value="${d}">${d === 1 ? '본인만' : d + '명'}</option>`).join('')}</select></label><label class="ye-f"><span>그중 8~20세 자녀</span><select id="sy-kids">${[0, 1, 2, 3].map((k) => `<option value="${k}">${k ? k + '명' : '없음'}</option>`).join('')}</select></label></div>
+<div class="ye-checks"><label><input type="checkbox" id="sy-meal" checked> 비과세 식대 월 20만원</label>${sal ? '<label><input type="checkbox" id="sy-sev"> 연봉에 퇴직금 포함 (13으로 나눔)</label>' : ''}</div>
+<button class="btn" type="submit">자세히 보기</button></form>`;
+}

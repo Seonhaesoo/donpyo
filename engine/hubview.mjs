@@ -1,0 +1,77 @@
+/* 허브 계산기(/loan/ · /dsr/ · /bokbi/ · /minimum-wage/)에 보일 글과 숫자 — tools/build.mjs 의 첫 화면과 브라우저(src/js/hub.js)가 같은 함수를 쓴다.
+ * 넣은 값이 모자라거나 이상하면 { ask } 만 돌려준다 */
+import { loanPlan, borrowLimit, STRESS } from './loan.mjs';
+import { brokerFee } from './realty.mjs';
+import { partTime } from './hourly.mjs';
+import { netPay } from './tax.mjs';
+import { num, won, manwon, pct, rate as rateText, unitHint } from './fmt.mjs';
+
+const floorMan = (v) => Math.floor(v / 10000) * 10000;
+const span = (m) => (m % 12 ? (m >= 12 ? Math.floor(m / 12) + '년 ' : '') + m % 12 + '개월' : m / 12 + '년');
+const lgRow = (l, note, v, on) => `<div class="lg-row${on ? ' on' : ''}"><div class="lbl"><span>${l}</span>${note ? `<small>${note}</small>` : ''}</div><span class="num">${v}</span></div>`;
+const money = (v) => (v >= 10000 ? manwon(v) : won(v));
+/* 금리(%)와 기간(년) 칸이 이상하면 물어볼 말 */
+const askTerm = (r, years) => (years == null || !(years > 0) ? '몇 년 동안 갚을지 넣어 주세요' : years > 50 ? '기간은 50년까지 볼 수 있어요' : Math.round(years * 12) < 1 ? '기간은 한 달부터 볼 수 있어요' : r == null || r < 0 ? '금리를 넣어 주세요' : r > 30 ? '금리가 맞는지 확인해 주세요. 예: 4.5' : '');
+
+export const LOAN_MODES = { annuity: ['원리금균등', '매달 같은 돈'], equal: ['원금균등', '갈수록 줄어요'], bullet: ['만기일시', '이자만 내다 한 번에'] };
+
+/* 해마다 갚는 돈 — 원금(초록) 위에 이자(금색)를 쌓은 막대 */
+export function loanSvg(years) {
+  const W = 320, H = 120, top = Math.max(...years.map((y) => y.principal + y.interest)) || 1, step = W / years.length, w = Math.max(2, step - (years.length > 25 ? 1.5 : 3));
+  const f = (v) => String(Math.round(v * 10) / 10);
+  const bars = years.map((y, i) => { const p = y.principal / top * H, t = y.interest / top * H, x = f(i * step + (step - w) / 2); return `<rect class="lp" x="${x}" y="${f(H - p)}" width="${f(w)}" height="${f(p)}"/><rect class="li" x="${x}" y="${f(H - p - t)}" width="${f(w)}" height="${f(t)}"/>`; }).join('');
+  const last = years.length, ticks = [1].concat(last >= 8 ? [Math.round(last / 2)] : [], last > 1 ? [last] : []);
+  return `<svg viewBox="0 0 ${W} ${H + 18}" role="img" aria-label="해마다 갚는 원금과 이자">${bars}<path d="M0 ${H}H${W}"/>${ticks.map((k) => `<text x="${f(k === 1 && last > 1 ? 0 : k === last && last > 1 ? W : (k - 0.5) * step)}" y="${H + 14}" text-anchor="${last === 1 ? 'middle' : k === 1 ? 'start' : k === last ? 'end' : 'middle'}">${k}년째</text>`).join('')}</svg>`;
+}
+
+/* amount: 원, rate: %, years·grace: 년 */
+export function loanView({ amount, rate: r, years, grace = 0, mode = 'annuity' }) {
+  const ask = !(amount > 0) ? '빌릴 금액을 넣어 주세요' : amount < 10000 ? '1만원부터 볼 수 있어요' : unitHint(amount / 10000, 1000000, 30000) || askTerm(r, years);
+  if (ask) return { ask };
+  const n = Math.round(years * 12), g = mode === 'bullet' ? 0 : Math.round(grace * 12);
+  if (g >= n) return { ask: '거치 기간은 대출 기간보다 짧아야 해요' };
+  const plan = (m) => loanPlan(amount, r / 100, n, m, g), p = plan(mode), all = Object.keys(LOAN_MODES).map((m) => (m === mode ? p : plan(m)));
+  const late = p.grace ? `처음 ${span(p.grace)}은 이자만 ${won(p.gracePay)}. ` : '';
+  const label = `${money(amount)} 빌리면 ` + (p.grace ? '거치 뒤 ' : '') + (mode === 'annuity' ? '매달 갚는 돈' : mode === 'equal' ? '첫 달에 갚는 돈' : '매달 내는 이자');
+  const sub = mode === 'annuity' ? `${late}${span(n)} 동안 이자는 모두 ${money(p.totalInterest)}` : mode === 'equal' ? `${late}마지막 달엔 ${won(p.last)}까지 줄고, 이자는 모두 ${money(p.totalInterest)}` : `만기에 원금 ${money(amount)}을 한 번에 갚고, 이자는 모두 ${money(p.totalInterest)}`;
+  const value = mode === 'bullet' ? amount * r / 1200 : p.first;
+  const cell = (q) => (q.mode === 'annuity' ? num(q.first) : q.mode === 'equal' ? `${num(q.first)}<small>→ ${num(q.last)}</small>` : `${num(Math.round(amount * r / 1200))}<small>+ 만기에 원금</small>`);
+  const rows = all.map((q) => `<tr${q.mode === mode ? ' class="on"' : ''}><td>${LOAN_MODES[q.mode][0]}<small>${LOAN_MODES[q.mode][1]}</small></td><td>${cell(q)}</td><td>${num(q.totalInterest)}</td></tr>`).join('');
+  const save = all[0].totalInterest - all[1].totalInterest;
+  return { label, value: Math.round(value), sub, interest: p.totalInterest, total: p.totalPayment, share: p.totalInterest / p.totalPayment, svg: loanSvg(p.years), rows, tip: save > 0 ? `원금균등으로 갚으면 원리금균등보다 이자를 ${money(save)} 덜 내요. 대신 처음에 ${won(all[1].first - all[0].first)}씩 더 냅니다.` : '' };
+}
+
+export const STRESS_KINDS = { none: ['안 얹기', 0], local: ['지방', STRESS.local], metro: ['수도권·규제지역', STRESS.metro] };
+
+/* income·other: 원(1년), rate: %, years: 년, stress: STRESS_KINDS 의 이름 */
+export function dsrView({ income, other = 0, rate: r, years, stress = 'none' }) {
+  const ask = !(income > 0) ? '연봉을 넣어 주세요' : income < 1000000 ? '연봉은 만원 단위로 넣어 주세요. 5,000만원이면 5,000' : unitHint(Math.max(income, other) / 10000, 1000000, 5000) || askTerm(r, years);
+  if (ask) return { ask };
+  const months = Math.round(years * 12), of = (k) => borrowLimit({ income, other, rate: r / 100, months, stress: STRESS_KINDS[k][1] }), b = of(stress);
+  if (b.over) return { over: true, label: '더 빌릴 수 있는 돈', text: '0원', sub: `다른 대출에 갚는 돈이 이미 연봉의 40%(1년 ${money(b.yearCap)})를 채웠어요.`, rows: '', ways: '' };
+  const lim = (k) => money(floorMan(of(k).principal));
+  const rows = lgRow('1년에 갚을 수 있는 돈', '연봉의 40%', num(b.yearCap)) + (other ? lgRow('다른 대출에 갚는 돈', '1년', '−' + num(other)) : '') + lgRow('새 대출에 쓸 수 있는 돈', '한 달', num(b.room));
+  const ways = Object.keys(STRESS_KINDS).map((k) => { const s = STRESS_KINDS[k][1]; return lgRow(k === 'none' ? '스트레스 금리 없이' : k === 'local' ? '지방, 변동금리' : '수도권·규제지역, 변동금리', s ? `${rateText(r / 100)} + ${(s * 100).toFixed(2).replace(/0$/, '')}%p = ${rateText(r / 100 + s)}로 계산` : `${rateText(r / 100)}로 계산`, lim(k), k === stress); }).join('');
+  const small = floorMan(b.principal);
+  return { label: `연봉 ${money(income)}이면 빌릴 수 있는 돈`, text: money(small || b.principal), sub: `이만큼 빌리면 ${span(months)} 동안 매달 ${won(b.monthly)}` + (stress === 'none' ? `. 수도권 변동금리 주담대라면 ${lim('metro')}까지로 줄어요` : ''), rows, ways };
+}
+
+export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };
+export const BOKBI_TYPES = { home: '주택', officetel: '오피스텔', other: '상가·토지' };
+
+/* price: 매매가·보증금(원), monthly: 월세(원) */
+export function bokbiView({ deal = 'sale', type = 'home', price, monthly = 0 }) {
+  const rent = deal === 'wolse';
+  const ask = unitHint(Math.max(price || 0, monthly || 0) / 10000, 10000000, 50000) || (rent && !(monthly > 0) ? '월세를 넣어 주세요' : rent && monthly >= 1000000000 ? '월세가 맞는지 확인해 주세요' : !rent && !(price > 0) ? (deal === 'sale' ? '집값을 넣어 주세요' : '전세 보증금을 넣어 주세요') : '');
+  if (ask) return { ask };
+  const b = brokerFee({ deal, type, price: price || 0, monthly }), hit = b.cap && b.fee === b.cap;
+  const rows = (rent ? lgRow('거래금액', `보증금 + 월세 × ${b.times}`, num(b.base)) : '') + lgRow('상한 요율', type === 'other' ? '이 안에서 정해요' : hit ? `한도 ${won(b.cap)}에 걸렸어요` : '', pct(b.rate, 1)) + lgRow('복비', '', num(b.fee)) + lgRow('부가세 10%', '일반과세 중개소', num(b.vat)) + lgRow('부가세까지', '', num(b.total), true);
+  return { label: `${rent ? `보증금 ${money(price || 0)}, 월세 ${money(monthly)}` : `${money(price)} ${BOKBI_DEALS[deal]}`} 복비 상한`, value: b.fee, sub: `부가세까지 ${won(b.total)}. ${deal === 'sale' ? '파는 쪽과 사는 쪽이' : '집주인과 세입자가'} 각각 내요`, rows };
+}
+
+/* 최저임금 월급 — 주 40시간은 고시대로 209시간, 그 밖은 주휴수당을 넣어 4.345주 */
+export function minWageView({ wage, hours, year, nontax }) {
+  const r = partTime({ wage, day: hours / 5, days: 5 }), monthly = hours === 40 ? wage * 209 : r.monthly;
+  const net = r.insured ? netPay({ monthly, nontax, year }).net : monthly;
+  return { monthly, net, sub: r.insured ? `4대보험과 세금을 빼면 약 ${won(net)}` : '한 달 60시간이 안 돼 4대보험을 떼지 않아요', how: hours === 40 ? `${num(wage)}원 × 209시간(주휴수당 포함)` : r.holiday ? `주급 ${won(r.weekly)}(주휴수당 포함) × 4.345주` : `주급 ${won(r.weekly)} × 4.345주. 주 15시간이 안 돼 주휴수당은 없어요` };
+}

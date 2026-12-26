@@ -39,6 +39,14 @@ export function brokerage(price, kind = 'sale') {
   return { price, kind, rate, cap, fee, vat, total: fee + vat };
 }
 
+/* 복비 계산기 — deal: 'sale' | 'jeonse' | 'wolse', type: 'home' | 'officetel'(주거용 85㎡ 이하) | 'other'(상가·토지). 요율은 모두 상한 */
+export function brokerFee({ deal = 'sale', type = 'home', price, monthly = 0 }) {
+  const base = deal === 'wolse' ? rentBase(price, monthly) : price, kind = deal === 'sale' ? 'sale' : 'rent';
+  if (type === 'home') return { base, times: deal === 'wolse' ? (base - price) / (monthly || 1) : 0, ...brokerage(base, kind) };
+  const rate = type === 'officetel' ? OFFICETEL[kind] : OTHER_RATE, fee = Math.floor(base * rate + 1e-6), vat = Math.floor(fee * VAT);
+  return { base, times: deal === 'wolse' ? (base - price) / (monthly || 1) : 0, price: base, kind, rate, cap: null, fee, vat, total: fee + vat };
+}
+
 /* 1주택(또는 비조정 2주택) 표준세율: 6억 이하 1%, 6~9억 (가액 × 2/3억 − 3)% (소수점 넷째 자리까지), 9억 초과 3% */
 export function homeRate(price) {
   if (price <= 600000000) return 0.01;

@@ -9,6 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
+import { loanCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -148,6 +149,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
   [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
@@ -557,14 +559,9 @@ function salaryIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '연봉 실수령액']])}
 <h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표`}</h1>
-<p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
+${payCalc({ kind: 'salary', pages: SALARIES, y1: YEAR, y2: NY, man: 4200, now: a42, next: b42, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면 월 실수령액이 조금 줄어듭니다. 연봉 4,200만원이면 ${YEAR}년 월 ${won(a42.net)}에서 ${NY}년 월 <b>${won(b42.net)}</b>으로 ${won(a42.net - b42.net)} 적어집니다. 연봉을 누르면 부양가족·비과세별 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
-${NY_ON ? `<form class="quick" id="sy-form" data-quick="salary" data-pages="${SALARIES.join(',')}" data-step="100" data-min="2000" data-max="30000" data-y1="${YEAR}" data-y2="${NY}"><label for="q-salary">내 연봉으로 ${YEAR}년과 ${NY}년 비교</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">자세히 보기</button></div>${quickAdd(-100, 100, 500, 1000)}
-<p class="quick-hint" id="sy-hint" role="status" hidden></p>
-<div id="sy-out" aria-live="polite"><div class="tiles"><div class="tile"><small>${YEAR}년 월 실수령</small><span class="num" id="sy-now">${num(a42.net)}</span></div><div class="tile"><small>${NY}년 월 실수령</small><span class="num" id="sy-next">${num(b42.net)}</span></div><div class="tile"><small>한 달 차이</small><span class="num" id="sy-diff">${sgnNum(b42.net - a42.net)}</span></div></div>
-<p class="sub" style="margin-top:8px;font-size:13.5px"><b id="sy-gross">연봉 4,200만원 · 세전 월급 ${num(a42.gross)}원</b><br><span id="sy-why"></span>${(RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : ''}</p></div>
-<div class="ye-grid"><label class="ye-f"><span>부양가족 (본인 포함)</span><select id="sy-dep">${[1, 2, 3, 4, 5, 6].map((d) => `<option value="${d}">${d === 1 ? '본인만' : d + '명'}</option>`).join('')}</select></label><label class="ye-f"><span>그중 8~20세 자녀</span><select id="sy-kids">${[0, 1, 2, 3].map((k) => `<option value="${k}">${k ? k + '명' : '없음'}</option>`).join('')}</select></label></div>
-<div class="ye-checks"><label><input type="checkbox" id="sy-meal" checked> 비과세 식대 월 20만원</label><label><input type="checkbox" id="sy-sev"> 연봉에 퇴직금 포함 (13으로 나눔)</label></div></form>` : `<form class="quick" data-quick="salary" data-step="100" data-min="2000" data-max="30000"><label for="q-salary">연봉으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-100, 100, 500, 1000)}</form>`}
+<p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
 ${yearendFeature()}
 ${NY_ON
   ? section(`연봉별 월 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지`, table(['연봉', '세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이'], rows))
@@ -575,7 +572,7 @@ ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/salary/', ti
   write('/salary/', shell({ url: '/salary/',
     title: NY_ON ? `연봉 실수령액표 ${NY} — ${YEAR}년과 비교, 2,000만원부터 3억원까지` : `${YEAR}년 연봉 실수령액표 — 2,000만원부터 3억원까지`,
     desc: NY_ON ? `${NY}년 연봉별 월 실수령액을 ${YEAR}년과 한 표에 정리했습니다. ${nyShort()} 반영 — 연봉 4,200만원은 ${YEAR}년 월 ${won(a42.net)}, ${NY}년 월 ${won(b42.net)}. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.` : `${YEAR}년 연봉별 월 실수령액을 한 표로 정리했습니다. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.`,
-    body, nav: 'salary', scripts: NY_ON ? ['/js/engine.js', '/js/salary-year.js'] : [] }));
+    body, nav: 'salary', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
 
 /* ---------- 월급 페이지 ---------- */
@@ -626,9 +623,9 @@ function monthlyIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '월급 실수령액']])}
 <h1 class="title">${NY_ON ? `${NY}년 월급 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 월급 실수령액표`}</h1>
-<p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
+${payCalc({ kind: 'monthly', pages: MONTHLIES, y1: YEAR, y2: NY, man: 300, now: a300, next: b300, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 월급이 그대로면 실수령액이 조금 줄어듭니다. 세전 월급 300만원이면 ${YEAR}년 ${won(a300.net)}에서 ${NY}년 <b>${won(b300.net)}</b>으로 ${won(a300.net - b300.net)} 적어집니다. 월급을 누르면 4대보험·소득세 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="monthly" data-step="10" data-min="150" data-max="1000"><label for="q-monthly">월급으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-monthly" type="text" inputmode="numeric" placeholder="350"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-10, 10, 50, 100)}</form>
+<p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
 ${yearendFeature()}
 ${NY_ON
   ? section(`월급별 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 월급을 누르면 공제 내역`, table(['세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이', '연봉 환산'], rows))
@@ -639,7 +636,7 @@ ${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '중
   write('/monthly/', shell({ url: '/monthly/',
     title: NY_ON ? `월급 실수령액표 ${NY} — ${YEAR}년과 비교, 월급별 4대보험·소득세` : `${YEAR}년 월급 실수령액표 — 150만원부터 1,000만원까지`,
     desc: NY_ON ? `${NY}년 세전 월급별 실수령액을 ${YEAR}년과 나란히, 150만원부터 1,000만원까지 10만원 단위로 정리했습니다. ${nyShort()} 반영 — 월급 300만원은 ${YEAR}년 ${won(a300.net)}, ${NY}년 ${won(b300.net)}. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.` : `${YEAR}년 세전 월급별 실수령액을 10만원 단위로 정리했습니다. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.`,
-    body, nav: 'monthly' }));
+    body, nav: 'monthly', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
 
 /* ---------- 실수령 역산 페이지 ---------- */
@@ -767,8 +764,8 @@ ${section('다른 금액', null, chips(LOAN_AMOUNTS.map((x) => ({ label: short(x
 function loanIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '대출 상환']])}
-<h1 class="title">대출 상환액 사전</h1>
-<p class="meta">금액·기간·금리를 고르면 매달 갚는 돈, 총 이자, 회차별 상환표, 갈아타기 손익까지</p>
+<h1 class="title">대출 이자·상환 계산기</h1>
+${loanCalc()}
 ${section('대출 금액', '30년 · 연 4.5% 기준 월 상환액 · 금액을 누르면 기간×금리 표', cells(LOAN_AMOUNTS.map((x) => ({ label: manwon(x * 10000), value: L.annuityPayment(x * 10000, 0.045, 360), href: `/loan/${x}/` })), 2))}
 ${ad()}
 ${section('자주 보는 조합', null, list([
@@ -778,7 +775,7 @@ ${section('자주 보는 조합', null, list([
   { href: loanUrl(50000, 40, 0.045), title: '5억 · 40년 · 4.5%', value: L.annuityPayment(500000000, 0.045, 480) },
 ]))}
 ${section('이어서 계산하기', null, list([{ href: '/prepay-fee/', title: '중도상환수수료 계산기', sub: '미리 갚으면 얼마, 언제 0원 되나' }, { href: '/dsr/', title: '대출 한도 (DSR)', sub: '내 연봉으로 얼마까지' }]))}`;
-  write('/loan/', shell({ url: '/loan/', title: '대출 상환액 사전 — 금액·기간·금리별 월 상환액과 총 이자', desc: '3천만원부터 10억원까지, 10년부터 40년까지, 연 2.5%부터 7%까지 원리금균등 월 상환액과 총 이자, 상환표를 미리 계산했습니다.', body, nav: 'loan' }));
+  write('/loan/', shell({ url: '/loan/', title: '대출 이자·상환 계산기 — 매달 갚는 돈, 총 이자, 상환 방식 비교', desc: '금액과 기간, 금리만 넣으면 매달 갚는 돈과 총 이자가 나옵니다. 원리금균등·원금균등·만기일시와 거치 기간을 견주고, 3천만원부터 10억원까지 10~40년, 연 2.5~7% 상환액 표도 볼 수 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 퇴직금 페이지 ---------- */
@@ -1066,7 +1063,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>자동차세</h2>
 <p>비영업용 승용차 연세액 = 배기량 × cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 초과 200원), 전기·수소차는 10만원 정액. 지방교육세 30%를 더합니다. 차령 3년차부터 해마다 5%씩 최대 50%까지 경감하고, 6월과 12월에 절반씩 냅니다. 연납 공제율은 지방세법 시행령 제125조제6항의 5%이며 남은 기간에만 적용합니다(1월 334일/365일, 3월 275일/365일, 6월은 하반기분, 9월은 하반기분의 92일/184일). 지방세법 제127조·제128조.</p>
 <h2>LTV 대출 한도</h2>
-<p>LTV 한도 = 집값(시세) × 담보인정비율. ${LV.LTV_ASOF} 기준으로 규제지역(서울 전역과 경기 과천·광명·성남 분당·수정·중원·수원 영통·장안·팔달·안양 동안·용인 수지·의왕·하남)은 40%(생애최초 70%), 수도권 비규제지역은 70%(생애최초 80%), 지방은 70%(생애최초 80%)이고, 수도권·규제지역 주택담보대출은 6억원(규제지역 15억 초과 4억원, 25억 초과 2억원)을 넘지 못합니다. 실제 대출은 LTV·DSR·은행 심사 가운데 가장 작은 값이며 방공제(소액임차보증금)와 기존 대출에 따라 줄어듭니다. 규제는 자주 바뀌므로 대출 전 은행에 확인하세요.</p>
+<p>LTV 한도 = 집값(시세) × 담보인정비율. ${LV.LTV_ASOF} 기준으로 규제지역(서울 전역과 경기 과천·광명·성남 분당·수정·중원·수원 영통·장안·팔달·안양 동안·용인 수지·기흥·의왕·하남·화성 동탄·구리)은 40%(생애최초 70%), 수도권 비규제지역은 70%(생애최초도 70%), 지방은 70%(생애최초 80%)이고, 수도권·규제지역 주택담보대출은 6억원(규제지역 15억 초과 4억원, 25억 초과 2억원)을 넘지 못합니다. 실제 대출은 LTV·DSR·은행 심사 가운데 가장 작은 값이며 방공제(소액임차보증금)와 기존 대출에 따라 줄어듭니다. 규제는 자주 바뀌므로 대출 전 은행에 확인하세요.</p>
 <h2>청약 가점</h2>
 <p>주택공급에 관한 규칙 제28조·별표 1의 가점제(84점 만점)입니다. 무주택기간은 1년 미만 2점에서 1년마다 2점씩 15년 이상 32점(만 30세부터, 그 전에 혼인했으면 혼인신고일부터 세고 유주택자와 만 30세 미만 미혼 무주택자는 0점), 부양가족은 0명 5점에서 1명마다 5점씩 6명 이상 35점, 청약통장 가입기간은 6개월 미만 1점·6개월 이상 2점·1년 이상 3점에서 1년마다 1점씩 15년 이상 17점입니다. 페이지의 합계는 세 점수를 더한 값이고, 부양가족 인정(배우자, 3년 이상 같은 등본의 직계존속, 만 30세 미만 미혼 직계비속 등)과 무주택 판정은 청약홈 기준을 따릅니다. 가점제·추첨제 적용 비율은 지역과 면적별로 다릅니다.</p>
 <h2>육아휴직 급여</h2>
@@ -1084,7 +1081,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>자동차 유지비</h2>
 <p>연 유지비 = 유류비 + 자동차세 + 보험료 + 정비·소모품 + 주차·통행료 + 감가상각. 유류비 = 연 주행거리 ÷ 연비 × 연료 단가(기본값 휘발유 1,650원·경유 1,550원·LPG 1,000원/L, 전기 350원/kWh, 연비 12·14·9km/L·5km/kWh), 자동차세는 위 자동차세 산식(배기량·차령 경감, 전기차 정액 13만원), 감가상각은 차량가 × 첫해 20%·2~3년차 15%·4년차부터 10%의 단순 정액 어림입니다. 보험료(연 80만원)·정비비(연 50만원)·주차·통행료(월 5만원)는 평균적인 기본값이며, 차량가별 페이지의 배기량은 2,500만원 이하 1,598cc, 4,000만원 이하 1,999cc, 5,500만원 이하 2,497cc, 그 이상 3,470cc로 가정했습니다. 월 유지비 = 연 합계 ÷ 12, 현금 지출은 감가상각을 뺀 값, km당 비용은 연 합계 ÷ 연 주행거리입니다. 취득세·공채·대출 이자·세차·과태료는 넣지 않았습니다.</p>
 <h2>대출 한도 (DSR)</h2>
-<p>DSR 40% = 모든 대출의 연간 원리금 상환액 ÷ 연소득 ≤ 40%. 월 상환 여력 = 연소득 × 40% ÷ 12이고, 그 여력으로 갚을 수 있는 원리금균등 원금을 한도로 봅니다. 스트레스 DSR은 실제 금리에 가산금리(수도권 주담대 1.5%p)를 더해 계산합니다.</p>
+<p>DSR 40% = 모든 대출의 연간 원리금 상환액 ÷ 연소득 ≤ 40%. 월 상환 여력 = 연소득 × 40% ÷ 12이고, 그 여력으로 갚을 수 있는 원리금균등 원금을 한도로 봅니다. 스트레스 DSR은 실제 금리에 가산금리(변동금리 주택담보대출 기준 수도권·규제지역 3.0%p, 지방 0.75%p)를 더해 계산합니다(<a href="${L.STRESS.url}" target="_blank" rel="noopener">금융위원회 ${L.STRESS.checked} 발표</a>).</p>
 <h2>연봉 순위</h2>
 <p>국세청 ${RK.STAT.year}년 귀속 근로소득 연말정산 통계의 공식 요약값(신고 ${num(RK.STAT.workers)}명, 중위 ${won(RK.STAT.median)}, 평균 ${won(RK.STAT.mean)}, 1억원 초과 ${pct(RK.STAT.over100m)})에 맞춘 로그정규 분포로 상위 비율을 추정합니다. 세 값을 모두 재현하는 분포이지만 백분위 원자료 그대로는 아니므로 ±몇 %p의 오차가 있을 수 있습니다. 근로소득 연말정산 대상자 기준이라 자영업자·일용직은 포함되지 않습니다. 국세청은 2025년 12월 31일 <a href="${SOURCES.ntsPercentile}" target="_blank" rel="noopener">2024년 귀속 근로소득 백분위 자료</a>(신고 21,078,535명, 평균 총급여 약 4,475만원)를 공개했으나 중위값과 1억원 초과 인원의 공식 요약값은 아직 확인하지 못해, 이 표는 ${RK.STAT.year}년 귀속 요약값으로 두고 확인되는 대로 갱신합니다(${SOURCE_CHECKED} 확인).</p>
 <h2>최저임금</h2>
@@ -1193,7 +1190,7 @@ ${crumb([['/', '홈'], [null, '개인정보처리방침']])}
 </div>`;
   write('/privacy/', shell({ url: '/privacy/', title: '개인정보처리방침 — 돈표', desc: '돈표 개인정보처리방침', body: privacy, noindex: true }));
 
-  fs.writeFileSync(path.join(OUT, '404.html'), shell({ url: '/404.html', title: '페이지를 찾을 수 없어요 — 돈표', desc: '없는 페이지', noindex: true, body: `<h1 class="title" style="margin-top:40px">그런 페이지가 없어요</h1><p class="meta">주소가 바뀌었거나 아직 계산해 두지 않은 금액입니다.</p>${section('바로 가기', null, list([{ href: '/salary/', title: '연봉 실수령액표' }, { href: '/loan/', title: '대출 상환액 사전' }, { href: '/retire/', title: '퇴직금 계산표' }, { href: '/hourly/', title: '알바 월급 계산기' }]))}` }));
+  fs.writeFileSync(path.join(OUT, '404.html'), shell({ url: '/404.html', title: '페이지를 찾을 수 없어요 — 돈표', desc: '없는 페이지', noindex: true, body: `<h1 class="title" style="margin-top:40px">그런 페이지가 없어요</h1><p class="meta">주소가 바뀌었거나 아직 계산해 두지 않은 금액입니다.</p>${section('바로 가기', null, list([{ href: '/salary/', title: '연봉 실수령액표' }, { href: '/loan/', title: '대출 이자·상환 계산기' }, { href: '/retire/', title: '퇴직금 계산표' }, { href: '/hourly/', title: '알바 월급 계산기' }]))}` }));
 }
 
 /* ---------- 실업급여 ---------- */
@@ -1372,7 +1369,7 @@ function dsrPage(m) {
   const title = `연봉 ${manwon(annual)} 대출 한도 — DSR 40%면 최대 ${manwon(base.principal)} (30년·4.5%)`;
   const desc = `연봉 ${manwon(annual)}의 DSR 40% 한도는 월 상환 여력 ${won(cap)}, 30년·연 4.5% 원리금균등이면 약 ${manwon(base.principal)}입니다. 금리·기간별 한도, 스트레스 금리 가산, 부부 합산, 기존 대출이 있을 때를 정리했습니다.`;
   const rows = DSR_TERMS.map((y) => ({ cls: y === 30 ? 'on' : '', cells: [`${y}년`].concat(DSR_RATES.map((r) => num(L.loanForPayment(cap, r, y * 12)))) }));
-  const stressed = L.loanForPayment(cap, 0.06, 360);
+  const stressed = L.loanForPayment(cap, 0.045 + L.STRESS.metro, 360), stressLocal = L.loanForPayment(cap, 0.045 + L.STRESS.local, 360);
   const spouse = [2000, 3000, 4000, 5000, 6000, 8000].filter((s) => SALARIES.includes(m + s)).map((s) => { const t = m + s; return { label: `+배우자 ${short(s * 10000)}`, value: L.dsrLimit(t * 10000, 0.045, 360).principal, href: dsrUrl(t) }; });
   const existing = [300000, 500000, 1000000].filter((x) => x < cap).map((x) => ({ cells: [`월 ${manwon(x)} 상환 중`, num(cap - x), num(L.loanForPayment(cap - x, 0.045, 360))] }));
   const p = netPay({ annual, nontax: NT });
@@ -1381,10 +1378,10 @@ function dsrPage(m) {
 ${crumb([['/dsr/', '대출 한도'], [null, `연봉 ${manwon(annual)}`]])}
 <h1 class="title">연봉 ${manwon(annual)} 대출 한도 (DSR 40%)</h1>
 <p class="meta">연간 원리금 상환액이 연봉의 40%를 넘지 않는 원금 · 다른 대출이 없다고 가정</p>
-${lead(`연봉 ${manwon(annual)}이면 DSR 40% 기준 매달 ${won(cap)}까지 갚을 수 있고, 30년·연 4.5% 원리금균등으로 ${manwon(Math.floor(base.principal / 10000) * 10000)}까지 빌릴 수 있습니다. 스트레스 금리 1.5%p를 얹어 6%로 계산하면 ${manwon(Math.floor(stressed / 10000) * 10000)}으로 줄고, 배우자 연봉을 합치면 그만큼 늘어납니다.`)}
+${lead(`연봉 ${manwon(annual)}이면 DSR 40% 기준 매달 ${won(cap)}까지 갚을 수 있고, 30년·연 4.5% 원리금균등으로 ${manwon(Math.floor(base.principal / 10000) * 10000)}까지 빌릴 수 있습니다. 수도권·규제지역 변동금리 주택담보대출은 스트레스 금리 3.0%p를 얹어 7.5%로 계산해 ${manwon(Math.floor(stressed / 10000) * 10000)}으로 줄고, 배우자 연봉을 합치면 그만큼 늘어납니다.`)}
 ${hero({ label: '최대 대출 (30년 · 연 4.5% · 원리금균등)', value: base.principal, sub: `월 상환 여력 ${won(cap)} = 연봉 × 40% ÷ 12 · 월 실수령 ${won(p.net)}의 ${pct(cap / p.net, 0)}` })}
 ${section('기간 × 금리', '원리금균등 최대 원금(원)', table(['기간'].concat(DSR_RATES.map(fmtRate)), rows))}
-${section('스트레스 금리를 얹으면', '수도권 주택담보대출은 실제 금리에 1.5%p를 더해 DSR을 계산합니다(2025년 7월 3단계). 4.5% 대출이면 6%로 계산해 한도가 줄어듭니다', `<div class="tiles"><div class="tile"><small>4.5% 기준 한도</small><span class="num">${manwon(Math.floor(base.principal / 10000) * 10000)}</span></div><div class="tile"><small>6.0%로 계산한 한도</small><span class="num">${manwon(Math.floor(stressed / 10000) * 10000)}</span></div><div class="tile"><small>줄어드는 금액</small><span class="num">${manwon(Math.floor((base.principal - stressed) / 10000) * 10000)}</span></div></div>`)}
+${section('스트레스 금리를 얹으면', `변동금리 주택담보대출은 한도를 정할 때 금리를 더합니다. 수도권·규제지역 3.0%p, 지방 0.75%p (<a href="${L.STRESS.url}" target="_blank" rel="noopener">금융위원회 ${L.STRESS.checked} 발표</a>). 지방 금리는 2027년 6월까지 그대로이고, 수도권·규제지역의 2027년 상반기 금리는 12월 말 은행연합회가 고시합니다. 금리가 오래 고정될수록 덜 얹습니다`, tiles([{ label: '4.5% 그대로', value: manwon(Math.floor(base.principal / 10000) * 10000) }, { label: '지방 (5.25%로)', value: manwon(Math.floor(stressLocal / 10000) * 10000) }, { label: '수도권·규제지역 (7.5%로)', value: manwon(Math.floor(stressed / 10000) * 10000) }]).replace('class="tiles', 'class="jan-kr tiles'))}
 ${ad()}
 ${spouse.length ? section('부부 합산이면', '두 사람 연봉을 더한 소득으로 계산 (30년 · 4.5%)', chips(spouse)) : ''}
 ${existing.length ? section('이미 갚는 대출이 있으면', '기존 원리금을 뺀 여력으로 계산', table(['기존 대출', '남는 월 여력', '추가 한도 (30년·4.5%)'], existing)) : ''}
@@ -1401,10 +1398,11 @@ function dsrIndex() {
   const rows = SALARIES.map((m) => { const a = m * 10000; return { cells: [`<a href="${dsrUrl(m)}">연봉 ${manwon(a)}</a>`, num(Math.floor(a * 0.4 / 12)), num(L.dsrLimit(a, 0.035, 360).principal), num(L.dsrLimit(a, 0.045, 360).principal), num(L.dsrLimit(a, 0.055, 360).principal)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '대출 한도']])}
-<h1 class="title">연봉별 대출 한도표 (DSR 40%)</h1>
-<p class="meta">30년 원리금균등 기준 최대 원금 · 다른 대출이 없을 때 · 연봉을 누르면 기간·금리별 표와 부부 합산</p>
-${section('연봉 × 금리', '원', table(['연봉', '월 상환 여력', '3.5%', '4.5%', '5.5%'], rows))}`;
-  write('/dsr/', shell({ url: '/dsr/', title: '연봉별 대출 한도표 — DSR 40% 기준 최대 대출 원금', desc: '연봉 2,000만원부터 3억원까지 DSR 40% 기준 월 상환 여력과 30년 원리금균등 최대 대출 원금을 금리별로 정리했습니다.', body, nav: 'loan' }));
+<h1 class="title">대출 한도 계산기 (DSR)</h1>
+${dsrCalc()}
+${section('이어서 계산하기', null, list([{ href: '/loan/', title: '대출 이자·상환 계산기', sub: '매달 얼마씩, 이자는 모두 얼마' }, { href: '/ltv/', title: '집값으로 보는 한도 (LTV)', sub: '규제지역·수도권·지방' }]))}
+${section('연봉별 대출 한도표 (DSR 40%)', '30년 원리금균등 · 다른 대출이 없고 스트레스 금리를 얹지 않았을 때(원) · 연봉을 누르면 기간·금리별 표와 부부 합산', table(['연봉', '월 상환 여력', '3.5%', '4.5%', '5.5%'], rows))}`;
+  write('/dsr/', shell({ url: '/dsr/', title: '대출 한도 계산기 — 연봉으로 얼마까지, DSR 40%·스트레스 금리', desc: '연봉과 다른 대출, 금리, 기간을 넣으면 DSR 40%로 빌릴 수 있는 돈과 매달 갚는 돈이 나옵니다. 수도권·지방 스트레스 금리를 얹은 한도와 연봉 2,000만원부터 3억원까지 한도표도 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 연봉 순위 ---------- */
@@ -1439,14 +1437,17 @@ function minWagePage(year) {
   const hoursRows = [15, 20, 25, 30, 35, 40].map((h) => { const hol = Math.round(w * Math.min(h, 40) / 40 * 8); const wk = w * h + hol; const label = isCur ? `<a href="${hourlyUrl(w, h)}">주 ${h}시간</a>` : `주 ${h}시간`; return { cells: [label, num(hol), num(wk), num(Math.round(wk * WEEKS_PER_MONTH))] }; });
   const title = future ? `${year}년 최저임금 확정 — 시급 ${num(w)}원(${pct(w / prev - 1)} 인상), 월급 ${won(monthly)}, 실수령 약 ${won(p.net)}` : `${year}년 최저임금 — 시급 ${num(w)}원, 월급 ${won(monthly)}, 연봉 ${manwon(annual)}`;
   const desc = `${year}년 최저임금은 시급 ${num(w)}원${future ? `으로 확정됐습니다(${year - 1}년 ${num(prev)}원에서 ${num(w - prev)}원 인상)` : '입니다'}. 월급 ${won(monthly)}(209시간), 연봉 ${won(annual)}이고 4대보험과 세금을 뺀 월 실수령은 약 ${won(p.net)}입니다. 주 근무시간별 월급과 연도별 인상 내역을 정리했습니다.`;
+  const metaTop = `<p class="meta">${prev ? `${year - 1}년 ${num(prev)}원에서 ${pct(w / prev - 1)} 인상 · ` : ''}월급은 주 40시간 + 주휴 8시간 = 209시간 기준${future ? ` · 실수령은 ${year}년 요율(국민연금 ${pct(RATES[year].pension * 2, 0)}·건강보험 동결)로 계산` : year !== YEAR ? ` · 실수령은 ${YEAR}년 요율로 계산` : ''}</p>`;
+  const leadTop = lead(`${year}년 최저임금 시급 ${num(w)}원으로 주 40시간 일하면 주휴수당을 포함해 월급 ${won(monthly)}, 연봉 ${won(annual)}입니다. 4대보험과 소득세를 빼면 손에 ${won(p.net)} 정도가 남고, 주 15시간 미만 근무는 주휴수당이 없어 그만큼 적습니다.`);
+  const heroTop = hero({ label: '최저임금 월급 (세전)', value: monthly, sub: `시급 ${num(w)}원 × 209시간 · 연봉 ${won(annual)} · 4대보험·세금 빼면 약 ${won(p.net)}` });
   const body = `
 ${crumb([['/', '홈'], [null, `${year}년 최저임금`]])}
 <h1 class="title">${year}년 최저임금 — 시급 ${num(w)}원</h1>
+${year === YEAR ? minWageCalc([[YEAR, w]].concat(NY_ON && MIN_WAGE_HISTORY[NY] ? [[NY, MIN_WAGE_HISTORY[NY]]] : []), NT) : ''}
 ${year === YEAR && MIN_WAGE_HISTORY[YEAR + 1] ? `<div class="callout"><b>${YEAR + 1}년 최저임금 확정</b>: 시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원(${pct(MIN_WAGE_HISTORY[YEAR + 1] / w - 1)} 인상), 월급 ${won(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}. <a href="/minimum-wage/${YEAR + 1}/">${YEAR + 1}년 최저임금 월급·실수령 →</a></div>` : ''}
-<p class="meta">${prev ? `${year - 1}년 ${num(prev)}원에서 ${pct(w / prev - 1)} 인상 · ` : ''}월급은 주 40시간 + 주휴 8시간 = 209시간 기준${future ? ` · 실수령은 ${year}년 요율(국민연금 ${pct(RATES[year].pension * 2, 0)}·건강보험 동결)로 계산` : year !== YEAR ? ` · 실수령은 ${YEAR}년 요율로 계산` : ''}</p>
-${lead(`${year}년 최저임금 시급 ${num(w)}원으로 주 40시간 일하면 주휴수당을 포함해 월급 ${won(monthly)}, 연봉 ${won(annual)}입니다. 4대보험과 소득세를 빼면 손에 ${won(p.net)} 정도가 남고, 주 15시간 미만 근무는 주휴수당이 없어 그만큼 적습니다.`)}
-${hero({ label: '최저임금 월급 (세전)', value: monthly, sub: `시급 ${num(w)}원 × 209시간 · 연봉 ${won(annual)} · 4대보험·세금 빼면 약 ${won(p.net)}` })}
+${year === YEAR ? '' : metaTop + leadTop + heroTop}
 ${tiles([{ label: '시급', value: w }, { label: '일급 (8시간)', value: daily }, { label: '주급 (40시간 + 주휴)', value: weekly }])}
+${year === YEAR ? leadTop + metaTop : ''}
 ${future ? section('어떻게 정해졌나', null, `<div class="doc">
 <p>최저임금위원회가 ${year - 1}년 7월 14일 제14차 전원회의에서 사용자위원안 시급 <b>${num(w)}원</b>을 의결했습니다(재적 27명 투표: 근로자위원안 11표, 사용자위원안 15표, 무효 1표). ${year - 1}년 ${num(prev)}원보다 ${num(w - prev)}원, ${pct(w / prev - 1)} 오른 값이고 업종 구분 없이 모든 사업장에 똑같이 적용됩니다. 고용노동부가 8월 5일까지 고시하며 ${year}년 1월 1일부터 12월 31일까지 효력이 있습니다.</p>
 <p>영향을 받는 근로자는 고용형태별 근로실태조사 기준 약 66만 명(3.8%), 경제활동인구부가조사 기준 약 298만 명(13.3%)입니다. 월 환산액 ${won(monthly)}은 주 40시간에 주휴 8시간을 더한 209시간 기준이라, 주휴수당이 없는 주 15시간 미만 근무는 시급 × 실제 시간만 받습니다.</p>
@@ -1464,7 +1465,7 @@ ${section('이어서 계산하기', null, list([
 ]))}
 ${guideLinks(['weekly-holiday-pay', 'net-pay-steps'])}
 <p class="note">고용노동부 최저임금 고시 기준(<a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 결정현황</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">2026년 적용 최저임금 고시 보도자료</a>, 원문 대조 ${SOURCE_CHECKED}). 주휴수당·월 209시간 환산은 <a href="${SOURCES.lawLabor}" target="_blank" rel="noopener">근로기준법</a>과 고용노동부 행정해석을 따랐습니다. <a href="/method/">계산 기준 보기</a></p>`;
-  write(url, shell({ url, title, desc, body, nav: 'hourly' }));
+  write(url, shell({ url, title, desc, body, nav: 'hourly', scripts: year === YEAR ? ['/js/engine.js', '/js/hub.js'] : [] }));
 }
 
 /* ---------- 2027년 달라지는 돈 — /2027/ 허브 + 요율표·연봉·월급 실수령액표 ----------
@@ -1907,24 +1908,38 @@ ${section('이어서 계산하기', null, list([{ href: '/installment/', title: 
 
 /* ---------- 요율표 ---------- */
 function ratesPage() {
-  const R1 = RATES[PREV];
+  const R1 = RATES[PREV], R2 = NY_ON ? RATES[NY] : null, yet = (k) => (R2.check || []).includes(k);
+  /* 비고는 항목 이름 아래에 적어 휴대폰에서도 세 칸이 한눈에 들어오게 한다 (2026-12-26) */
+  const row = (name, note, a, b, wait) => ({ cells: [`${name}${note ? `<small>${note}</small>` : ''}`, a, wait ? `${b}<small class="rt-wait">확정 전</small>` : b] });
   const rows = [
-    { cells: ['국민연금 (근로자)', pct(R1.pension, 2), pct(R0.pension, 2), `사업주도 같은 비율 · 합계 ${pct(R0.pension * 2, 1)}`] },
-    { cells: ['건강보험 (근로자)', pct(R1.health, 3), pct(R0.health, 3), `보험료율 ${pct(R0.health * 2, 2)}의 절반`] },
-    { cells: ['장기요양', pct(R1.care, 2), pct(R0.care, 2), '건강보험료에 곱함'] },
-    { cells: ['고용보험 (근로자)', pct(R1.employment, 1), pct(R0.employment, 1), '사업주는 0.9% + 고용안정 0.25~0.85%'] },
-    { cells: ['산재보험', '-', '-', '사업주 전액, 업종별 요율'] },
-    { cells: ['국민연금 기준소득 상한', num(R1.pensionMax), num(R0.pensionMax), `하한 ${num(R0.pensionMin)}원 · ${R0.pensionLimitPeriod} 적용(${YEAR}년 1~6월은 ${num(R0.pensionMinH1)}~${num(R0.pensionMaxH1)}원) · 매년 7월 조정`] },
-    { cells: ['최저임금 (시급)', num(R1.minWage), num(R0.minWage), `월급 ${num(R0.minWage * MONTH_HOURS)}원`] },
-    { cells: ['구직급여 상한 (1일)', num(U.UPPER[PREV]), num(U.UPPER[YEAR]), `하한 ${num(Math.round(R0.minWage * 0.8 * 8))}원`] },
+    row('국민연금 (근로자)', `사업주도 같은 비율 · 합계 ${pct(R0.pension * 2, 1)}`, pct(R1.pension, 2), pct(R0.pension, 2)),
+    row('건강보험 (근로자)', `보험료율 ${pct(R0.health * 2, 2)}의 절반`, pct(R1.health, 3), pct(R0.health, 3)),
+    row('장기요양', '건강보험료에 곱함', pct(R1.care, 2), pct(R0.care, 2)),
+    row('고용보험 (근로자)', '사업주는 0.9% + 고용안정 0.25~0.85%', pct(R1.employment, 1), pct(R0.employment, 1)),
+    row('산재보험', '사업주 전액, 업종별 요율', '-', '-'),
+    row('국민연금 기준소득 상한', `하한 ${num(R0.pensionMin)}원 · ${R0.pensionLimitPeriod} 적용${R0.pensionMinH1 ? `(${YEAR}년 1~6월은 ${num(R0.pensionMinH1)}~${num(R0.pensionMaxH1)}원)` : ''} · 매년 7월 조정`, num(R1.pensionMax), num(R0.pensionMax)),
+    row('최저임금 (시급)', `월급 ${num(R0.minWage * MONTH_HOURS)}원`, num(R1.minWage), num(R0.minWage)),
+    row('구직급여 상한 (1일)', `하한 ${num(Math.round(R0.minWage * 0.8 * 8))}원`, num(U.UPPER[PREV]), num(U.UPPER[YEAR])),
   ];
+  const cut = (y) => netPay({ monthly: 3000000, year: y }).deductions;
+  const next = R2 ? [
+    row('국민연금', `합계 ${(R0.pension * 200).toFixed(1)} → ${pct(R2.pension * 2, 1)}`, pct(R0.pension, 2), pct(R2.pension, 2)),
+    row('건강보험', R2.health === R0.health ? '동결' : '', pct(R0.health, 3), pct(R2.health, 3)),
+    row('장기요양', '건강보험료에 곱함', pct(R0.care, 2), pct(R2.care, 2), yet('care')),
+    row('고용보험', yet('employment') ? '정부안은 1.0%' : '', pct(R0.employment, 1), pct(R2.employment, 1), yet('employment')),
+    row('최저임금 (시급)', `월급 ${num(R0.minWage * MONTH_HOURS)} → ${num(R2.minWage * MONTH_HOURS)}원`, num(R0.minWage), num(R2.minWage)),
+    row('국민연금 기준소득 상한', yet('pensionMax') ? `${NY}년 7월에 다시 정해요` : '', num(R0.pensionMax), num(R2.pensionMax), yet('pensionMax')),
+    row('구직급여 상한 (1일)', '', num(U.UPPER[YEAR]), U.UPPER[NY] ? num(U.UPPER[NY]) : '<small class="rt-wait">확정 전</small>'),
+    row('월급 300만원이면 떼는 돈', '식대 비과세 없음 · 세금까지', num(cut(YEAR)), `<b>${num(cut(NY))}</b>`),
+  ] : [];
   const sched = Object.keys(PENSION_SCHEDULE).map(Number).sort().map((y) => ({ cls: y === YEAR ? 'on' : '', cells: [`${y}년`, pct(PENSION_SCHEDULE[y], 2), pct(PENSION_SCHEDULE[y] * 2, 1), num(Math.floor(3000000 * PENSION_SCHEDULE[y] / 10) * 10)] }));
   const ex = netPay({ monthly: 3000000 });
   const body = `
 ${crumb([['/', '홈'], [null, `${YEAR}년 4대보험 요율표`]])}
 <h1 class="title">${YEAR}년 4대보험 요율표</h1>
-<p class="meta">근로자 부담 기준 · ${PREV}년과 비교 · 매년 1월(요율)·7월(국민연금 상하한) 갱신</p>
-${section(`${PREV}년 → ${YEAR}년`, null, table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], rows))}
+${R2 ? `<div class="rt">${section(`${YEAR}년 → ${NY}년`, '월급에서 떼는 비율(근로자 몫)', table(['항목', `${YEAR}년`, `${NY}년`], next))}</div>` : ''}
+<div class="rt">${section(`${PREV}년 → ${YEAR}년`, null, table(['항목', `${PREV}년`, `${YEAR}년`], rows))}</div>
+<p class="meta">근로자 부담 기준 · 매년 1월(요율)·7월(국민연금 상하한) 갱신</p>
 ${section('국민연금 인상 일정', '2025년 3월 개정 국민연금법에 따라 보험료율 9% → 13%, 매년 0.5%p', table(['연도', '근로자', '합계', '월급 300만원이면'], sched))}
 ${ad()}
 ${section('월급 300만원의 공제 예시', `비과세 없음 · 본인 1인 · ${YEAR}년`, ledger('공제 내역', '월 기준 · 원', [
@@ -1981,7 +1996,7 @@ function guideContext() {
 
 const KIND_LINKS = {
   salary: [{ href: '/salary/', title: '연봉 실수령액표' }, { href: '/monthly/', title: '월급 실수령액표' }, { href: '/rates/', title: '4대보험 요율표' }],
-  loan: [{ href: '/loan/', title: '대출 상환액 사전' }, { href: '/dsr/', title: 'DSR 대출 한도표' }],
+  loan: [{ href: '/loan/', title: '대출 이자·상환 계산기' }, { href: '/dsr/', title: '대출 한도 계산기' }],
   retire: [{ href: '/retire/', title: '퇴직금 계산표' }],
   unemployment: [{ href: '/unemployment/', title: '실업급여 계산표' }],
   hourly: [{ href: '/hourly/', title: '알바 월급표' }, { href: '/minimum-wage/', title: '최저임금' }],
@@ -1995,6 +2010,8 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/ltv/">집값 대출 한도(LTV)</a>를 바로잡았습니다. 2026년 7월부터 규제지역이 된 화성 동탄·용인 기흥·구리를 더하고, 수도권 생애최초를 80%에서 70%로 고쳤습니다.' },
+  { date: '2026-12-26', text: '<a href="/loan/">대출 이자·상환</a>, <a href="/dsr/">대출 한도</a>, <a href="/bokbi/">복비</a> 계산기를 열었습니다. <a href="/salary/">연봉</a>·<a href="/monthly/">월급</a>·<a href="/minimum-wage/">최저임금</a>·<a href="/annual/">연차</a> 페이지는 넣는 칸과 답을 맨 위로 올렸고, <a href="/rates/">4대보험 요율표</a>에 2026년과 2027년을 나란히 실었습니다. <b>바로잡음</b>: 대출 한도에 얹는 스트레스 금리를 수도권·규제지역 1.5%p에서 지금 기준인 3.0%p로 고쳤습니다.' },
   { date: '2026-12-26', text: '<a href="/hourly/">알바 월급 계산기</a>를 열었습니다. 시급과 하루 시간, 일주일에 며칠만 넣으면 주휴수당과 4대보험이나 3.3%를 뗀 금액이 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/vat/">부가세 계산기</a>를 열었습니다. 공급가액이나 합계 한 칸만 넣으면 나머지가 나오고, 간이과세자와 일반과세자의 한 해 세금도 견줍니다. <a href="/prorate/">중도 입사·퇴사 월급</a> 계산기는 그달 날짜, 30일, 유급일, 209시간으로 나눈 금액을 나란히 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/youth-savings/">청년미래적금</a> 계산기를 열었습니다. 2027년에 바뀌는 조건으로 3년 뒤 받는 돈을 보여 주고 보통 적금과 견줍니다. <a href="/army-savings/">장병내일준비적금</a>과 <a href="/installment/">카드 할부 수수료</a> 계산기도 더했습니다. 연봉 페이지에서 고른 부양가족과 식대는 이제 주소에 남지 않습니다. 모든 계산기의 금액 칸에 ‘8억’, ‘1억 2천’처럼 적어도 됩니다.' },
@@ -2097,7 +2114,7 @@ ${section('어떻게 되나', null, `<div class="callout">① 내 연봉을 넣�
 <div id="cp-result" hidden>
 <div id="cp-result-body"></div>
 <div class="ledger" style="margin-top:16px"><div class="lg-head"><h2>이 결과를 상대에게 보내기</h2><span>둘이 같은 화면</span></div><input id="cp-result-link" class="copybox" readonly onclick="this.select()"><div class="btn-row"><button class="btn" type="button" id="cp-result-share">공유하기</button><button class="btn btn-share" type="button" id="cp-result-copy">링크 복사</button></div></div>
-${section('이어서 계산하기', null, list([{ href: '/dsr/', title: '연봉별 대출 한도표', sub: '혼자일 때 기간·금리별 한도' }, { href: '/loan/', title: '대출 상환액 사전', sub: '한도만큼 빌리면 매달 얼마' }, { href: '/jeonse/', title: '전세 vs 월세', sub: '보증금별 전세대출 이자와 월세' }]))}
+${section('이어서 계산하기', null, list([{ href: '/dsr/', title: '연봉별 대출 한도표', sub: '혼자일 때 기간·금리별 한도' }, { href: '/loan/', title: '대출 이자·상환 계산기', sub: '한도만큼 빌리면 매달 얼마' }, { href: '/jeonse/', title: '전세 vs 월세', sub: '보증금별 전세대출 이자와 월세' }]))}
 <p style="margin-top:14px"><a href="/couple/" onclick="location.hash='';location.reload();return false;">내 정보로 새 링크 만들기 →</a></p>
 </div>
 <div class="toast" id="cp-toast" hidden>링크를 복사했어요</div>
@@ -2789,23 +2806,22 @@ ${section('알아두면 좋은 것', null, `<div class="doc">
 <p><b>지급 시점은 잔금일.</b> 중개보수는 거래가 완성된 때(보통 잔금·입주일)에 지급합니다. 계약금만 낸 상태에서 계약이 깨지면 중개사 책임이 없는 한 보수 청구권은 남지만, 실무에서는 협의로 정리하는 경우가 많습니다.</p>
 <p><b>갱신 계약은 복비가 없습니다.</b> 같은 집주인과 같은 집을 계약갱신하면 중개사가 관여하지 않는 한 복비를 낼 이유가 없습니다. 중개사가 서류만 봐 주는 경우 소액을 협의합니다.</p>
 </div>`)}
-${section('이어서 계산하기', null, list([{ href: acqUrl(nearest(ACQ, m)), title: `${manwon(nearest(ACQ, m) * 10000)} 취득세`, sub: '집을 살 때 같이 드는 세금' }, { href: jeonseUrl(nearest(JEONSE, m)), title: `전세 ${manwon(nearest(JEONSE, m) * 10000)} 대출 이자`, sub: '전세대출 이자 vs 월세' }, { href: '/loan/', title: '대출 상환액 사전', sub: '매매 자금 대출의 월 상환액' }]))}
+${section('이어서 계산하기', null, list([{ href: acqUrl(nearest(ACQ, m)), title: `${manwon(nearest(ACQ, m) * 10000)} 취득세`, sub: '집을 살 때 같이 드는 세금' }, { href: jeonseUrl(nearest(JEONSE, m)), title: `전세 ${manwon(nearest(JEONSE, m) * 10000)} 대출 이자`, sub: '전세대출 이자 vs 월세' }, { href: '/loan/', title: '대출 이자·상환 계산기', sub: '매매 자금 대출의 월 상환액' }]))}
 ${BOKBI_NOTE}`;
   write(url, shell({ url, title, desc, body, nav: 'loan' }));
 }
 
 function bokbiIndex() {
-  const rows = BOKBI.map((m) => { const P = m * 10000, s = RE.brokerage(P), r = RE.brokerage(P, 'rent'); return { cells: [`<a href="${bokbiUrl(m)}">${manwon(P)}</a>`, pct(s.rate, 1), num(s.fee), pct(r.rate, 1), num(r.fee)] }; });
+  const rows = BOKBI.map((m) => { const P = m * 10000, s = RE.brokerage(P), r = RE.brokerage(P, 'rent'); return { cells: [`<a href="${bokbiUrl(m)}">${manwon(P)}</a>`, `${num(s.fee)}<small>${pct(s.rate, 1)}</small>`, `${num(r.fee)}<small>${pct(r.rate, 1)}</small>`] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '복비']])}
-<h1 class="title">부동산 복비 계산표 — 매매·전세·월세 중개보수</h1>
-<p class="meta">${YEAR}년 주택 중개보수 상한요율 · 부가세 별도 · 금액을 누르면 월세 환산과 오피스텔 요율까지</p>
-${lead(`복비(중개보수)는 거래금액에 상한요율을 곱한 금액 안에서 협의합니다. 5억원 매매는 0.4%로 최대 ${won(RE.brokerage(500000000).fee)}, 2억원 전세는 0.3%로 ${won(RE.brokerage(200000000, 'rent').fee)}입니다. 9억원부터는 매매 요율이 0.5%, 12억원부터 0.6%, 15억원부터 0.7%로 올라갑니다.`)}
-${section('금액별 복비 상한', '원 · 매도인·매수인(임대인·임차인) 각각', table(['거래금액', '매매 요율', '매매 복비', '전세 요율', '전세 복비'], rows))}
+<h1 class="title">부동산 복비 계산기</h1>
+${bokbiCalc()}
+<div class="rt">${section('금액별 복비 상한', '원 · 매도인·매수인(임대인·임차인) 각각', table(['거래금액', '매매', '전세'], rows))}</div>
 ${ad()}
-${section('매매·교환 요율표', '주택 (아파트·빌라·단독)', brTable(RE.BROKER_SALE))}
-${section('임대차 요율표', '전세·월세 (월세는 보증금 + 월세 × 100, 5,000만원 미만이면 × 70)', brTable(RE.BROKER_RENT))}
-${section('오피스텔과 그 밖의 부동산', null, table(['대상', '매매', '임대차'], [{ cells: ['주거용 오피스텔 (85㎡ 이하, 부엌·화장실 구비)', pct(RE.OFFICETEL.sale, 1), pct(RE.OFFICETEL.rent, 1)] }, { cells: ['상가·사무실·토지·그 외', `${pct(RE.OTHER_RATE, 1)} 이내 협의`, `${pct(RE.OTHER_RATE, 1)} 이내 협의`] }]))}
+<div class="rt">${section('매매·교환 요율표', '주택 (아파트·빌라·단독)', brTable(RE.BROKER_SALE))}
+${section('임대차 요율표', '전세·월세 (월세는 보증금 + 월세 × 100, 5,000만원 미만이면 × 70)', brTable(RE.BROKER_RENT))}</div>
+<div class="rt">${section('오피스텔과 그 밖의 부동산', null, table(['대상', '매매', '임대차'], [{ cells: ['주거용 오피스텔 (85㎡ 이하, 부엌·화장실 구비)', pct(RE.OFFICETEL.sale, 1), pct(RE.OFFICETEL.rent, 1)] }, { cells: ['상가·사무실·토지·그 외', `${pct(RE.OTHER_RATE, 1)} 이내 협의`, `${pct(RE.OTHER_RATE, 1)} 이내 협의`] }]))}</div>
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>반값 복비, 무료 복비는 어떻게 가능한가요?</b> 법정 요율이 상한이기 때문입니다. 온라인 중개 플랫폼이나 직거래 보조 서비스는 낮은 요율을 내세우고, 동네 중개사도 협의하면 깎아 주는 경우가 많습니다.</p>
 <p><b>월세 복비는 왜 이렇게 계산하나요?</b> 월세는 보증금이 작아 요율만 곱하면 복비가 너무 적어지므로, 월세 × 100을 보증금에 더해 전세처럼 환산합니다. 그 값이 5,000만원 미만이면 × 70으로 다시 계산해 소액 임대차를 배려합니다.</p>
@@ -2813,7 +2829,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/pyeong/', title: '평수 계산기', sub: '㎡를 평으로, 평당 가격까지' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '집 살 때 함께 내는 세금' }, { href: '/vat/', title: '부가세 계산', sub: '포함·별도 금액 나누기' }]))}
 ${BOKBI_NOTE}`;
-  write('/bokbi/', shell({ url: '/bokbi/', title: `부동산 복비 계산표 — 매매·전세·월세 중개보수 상한 (${YEAR}년)`, desc: '3,000만원부터 30억원까지 주택 매매·전세 중개보수(복비) 상한을 요율표와 함께 계산했습니다. 월세 환산, 오피스텔, 부가세, 협의 요령까지.', body, nav: 'loan' }));
+  write('/bokbi/', shell({ url: '/bokbi/', title: `부동산 복비 계산기 — 매매·전세·월세 중개보수 상한 (${YEAR}년)`, desc: '매매·전세·월세를 고르고 금액만 넣으면 복비 상한과 부가세까지 나옵니다. 주택·오피스텔·상가 요율, 월세 환산, 3,000만원부터 30억원까지 금액별 표도 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 주택 취득세 ---------- */
@@ -2850,7 +2866,7 @@ ${section('알아두면 좋은 것', null, `<div class="doc">
 <p><b>일시적 2주택.</b> 이사 때문에 잠깐 2주택이 되는 경우 종전 주택을 3년 안에 팔면 1주택 세율로 냅니다. 처분 기한을 넘기면 중과세율과의 차액에 가산세가 붙습니다.</p>
 <p><b>증여·상속 취득은 다릅니다.</b> 무상 취득은 3.5%(증여, 조정대상지역 3억원 이상 다주택자 12%), 상속 2.8%가 기준이고 취득가액은 시가인정액입니다.</p>
 </div>`)}
-${section('이어서 계산하기', null, list([{ href: bokbiUrl(nearest(BOKBI, m)), title: `${manwon(nearest(BOKBI, m) * 10000)} 복비`, sub: '집 살 때 같이 드는 중개보수' }, { href: '/gift-tax/child/', title: '부모 지원금 증여세', sub: '집 살 돈을 보태 받을 때' }, { href: '/loan/', title: '대출 상환액 사전', sub: '주택담보대출 월 상환액' }, { href: '/dsr/', title: '연봉별 대출 한도', sub: 'DSR 40%로 얼마까지' }]))}
+${section('이어서 계산하기', null, list([{ href: bokbiUrl(nearest(BOKBI, m)), title: `${manwon(nearest(BOKBI, m) * 10000)} 복비`, sub: '집 살 때 같이 드는 중개보수' }, { href: '/gift-tax/child/', title: '부모 지원금 증여세', sub: '집 살 돈을 보태 받을 때' }, { href: '/loan/', title: '대출 이자·상환 계산기', sub: '주택담보대출 월 상환액' }, { href: '/dsr/', title: '연봉별 대출 한도', sub: 'DSR 40%로 얼마까지' }]))}
 ${ACQ_NOTE}`;
   write(url, shell({ url, title, desc, body, nav: 'loan' }));
 }
@@ -3216,27 +3232,27 @@ function ltvPage(m) {
   const title = `${manwon(P)} 집 LTV 대출 한도는? 규제지역 ${manwon(reg.limit)} · 비규제 ${manwon(met.limit)} (${LV.LTV_ASOF})`;
   const desc = `${manwon(P)}짜리 집을 살 때 주택담보대출 한도는 규제지역(서울 등) LTV 40%로 ${manwon(reg.limit)}${reg.capped ? `(${manwon(reg.cap)} 한도)` : ''}, 수도권 비규제 ${manwon(met.limit)}, 지방 ${manwon(oth.limit)}, 생애최초는 규제지역 ${manwon(regF.limit)}·지방 ${manwon(othF.limit)}입니다. 연봉별 DSR 한도와 필요 현금까지.`;
   const acq = RE.acquisitionTax(P), br = RE.brokerage(P);
-  const dsrRows = [3000, 4000, 5000, 7000, 10000, 15000, 20000].map((s) => { const d = L.dsrLimit(s * 10000, 0.045, 360).principal, ds = L.loanForPayment(L.dsrLimit(s * 10000, 0.045, 360).monthlyCap, 0.06, 360); const real = Math.min(reg.limit, ds); return { cells: [`<a href="${dsrUrl(nearest(SALARIES, s))}">연봉 ${manwon(s * 10000)}</a>`, num(d), num(ds), num(real), real < reg.limit ? 'DSR' : 'LTV'] }; });
+  const dsrRows = [3000, 4000, 5000, 7000, 10000, 15000, 20000].map((s) => { const d = L.dsrLimit(s * 10000, 0.045, 360).principal, ds = L.loanForPayment(L.dsrLimit(s * 10000, 0.045, 360).monthlyCap, 0.045 + L.STRESS.metro, 360); const real = Math.min(reg.limit, ds); return { cells: [`<a href="${dsrUrl(nearest(SALARIES, s))}">연봉 ${manwon(s * 10000)}</a>`, num(d), num(ds), num(real), real < reg.limit ? 'DSR' : 'LTV'] }; });
   const body = `
 ${crumb([['/ltv/', 'LTV 한도'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 집, 주택담보대출은 얼마까지</h1>
 <p class="meta">LTV(담보인정비율) 기준 · ${LV.LTV_ASOF} · 무주택자 기준, 1주택자는 기존 집 처분 조건</p>
-${lead(`${manwon(P)}짜리 집을 담보로 빌릴 수 있는 돈은 지역에 따라 다릅니다. 서울 전역과 경기 12곳 같은 규제지역은 LTV 40%로 ${manwon(reg.raw)}${reg.capped ? `이지만 한도 ${manwon(reg.cap)}에 걸려 ${manwon(reg.limit)}` : ''}, 수도권 비규제지역은 70%로 ${manwon(met.raw)}${met.capped ? `이지만 6억원 한도에 걸려 ${manwon(met.limit)}` : ''}, 지방은 ${manwon(oth.limit)}입니다. 생애최초라면 규제지역 ${manwon(regF.limit)}, 지방 ${manwon(othF.limit)}까지 올라갑니다. 다만 연봉이 낮으면 DSR이 먼저 걸리니 아래 표를 함께 보세요.`)}
+${lead(`${manwon(P)}짜리 집을 담보로 빌릴 수 있는 돈은 지역에 따라 다릅니다. 서울 전역과 경기 15곳 같은 규제지역은 LTV 40%로 ${manwon(reg.raw)}${reg.capped ? `이지만 한도 ${manwon(reg.cap)}에 걸려 ${manwon(reg.limit)}` : ''}, 수도권 비규제지역은 70%로 ${manwon(met.raw)}${met.capped ? `이지만 6억원 한도에 걸려 ${manwon(met.limit)}` : ''}, 지방은 ${manwon(oth.limit)}입니다. 생애최초라면 규제지역 ${manwon(regF.limit)}, 지방 ${manwon(othF.limit)}까지 올라갑니다. 다만 연봉이 낮으면 DSR이 먼저 걸리니 아래 표를 함께 보세요.`)}
 ${hero({ label: '규제지역 LTV 한도 (무주택 · 40%)', value: reg.limit, sub: `${reg.capped ? `40%면 ${manwon(reg.raw)}이지만 ${manwon(reg.cap)} 한도 적용 · ` : ''}나머지 ${manwon(reg.cash)}은 현금 · 생애최초 ${manwon(regF.limit)}` })}
 ${section('지역·조건별 한도', `집값 ${manwon(P)}`, table(['지역', 'LTV', '한도', '생애최초 LTV', '생애최초 한도'], [
   { cls: 'on', cells: [LV.REGIONS.regulated.label, pct(reg.ratio, 0), num(reg.limit) + (reg.capped ? ' (한도)' : ''), pct(regF.ratio, 0), num(regF.limit) + (regF.capped ? ' (한도)' : '')] },
   { cells: [LV.REGIONS.metro.label, pct(met.ratio, 0), num(met.limit) + (met.capped ? ' (한도)' : ''), pct(metF.ratio, 0), num(metF.limit) + (metF.capped ? ' (한도)' : '')] },
   { cells: [LV.REGIONS.other.label, pct(oth.ratio, 0), num(oth.limit), pct(othF.ratio, 0), num(othF.limit)] },
 ]))}
-${section('연봉이 정하는 한도 (DSR)', `규제지역 한도 ${manwon(reg.limit)}과 연봉별 DSR 40% 한도 중 작은 쪽이 실제 한도 · 30년 원리금균등`, table(['연봉', 'DSR 한도 (4.5%)', '스트레스 6% 적용', '실제 한도', '걸리는 쪽'], dsrRows))}
+${section('연봉이 정하는 한도 (DSR)', `규제지역 한도 ${manwon(reg.limit)}과 연봉별 DSR 40% 한도 중 작은 쪽이 실제 한도 · 30년 원리금균등`, table(['연봉', 'DSR 한도 (4.5%)', '스트레스 7.5% 적용', '실제 한도', '걸리는 쪽'], dsrRows))}
 ${section('현금은 얼마나 필요한가', `규제지역 무주택 기준 · 취득세·복비 포함`, tiles([{ label: '집값 − 대출', value: reg.cash }, { label: '취득세 (1주택 85㎡ 이하)', value: acq.total }, { label: '복비 (부가세 포함)', value: br.total }]) + `<p class="sub" style="margin-top:8px">합계 약 <b class="num">${num(reg.cash + acq.total + br.total)}</b>원, 등기비용·이사비는 별도</p>`)}
 ${section('집값이 바뀌면', '규제지역 무주택 한도', chips(neighbors(LTV_P, m, 3).map((x) => ({ label: short(x * 10000), value: LV.ltvLimit(x * 10000).limit, href: ltvUrl(x), on: x === m }))))}
 ${ad()}
 ${section('알아두면 좋은 것', null, `<div class="doc">
-<p><b>규제지역은 어디인가요?</b> ${LV.LTV_ASOF}로 서울 25개 구 전역과 경기 과천·광명·성남(분당·수정·중원)·수원(영통·장안·팔달)·안양 동안·용인 수지·의왕·하남이 조정대상지역·투기과열지구로 묶였습니다. 여기서는 LTV 40%, 15억 초과 4억원·25억 초과 2억원 한도, 6개월 안 전입 의무가 적용됩니다.</p>
+<p><b>규제지역은 어디인가요?</b> ${LV.LTV_ASOF} 기준으로 서울 25개 구 전역과 경기 과천·광명·성남(분당·수정·중원)·수원(영통·장안·팔달)·안양 동안·용인(수지·기흥)·의왕·하남·화성 동탄·구리가 조정대상지역·투기과열지구로 묶였습니다. 동탄·기흥·구리는 <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148967354" target="_blank" rel="noopener">2026년 7월 1일에 더해진 곳</a>이에요. 여기서는 LTV 40%, 15억 초과 4억원·25억 초과 2억원 한도, 6개월 안 전입 의무가 적용됩니다.</p>
 <p><b>1주택자는 기존 집을 팔아야.</b> 규제지역에서 1주택자가 새 집 담보대출을 받으려면 6개월 안에 기존 집을 처분해야 하고, 2주택 이상은 담보대출이 나오지 않습니다.</p>
 <p><b>방공제도 따져 보세요.</b> 은행은 세입자 최우선변제금(서울 5,500만원, 경기 과밀억제권역 4,800만원 등)을 한도에서 뺍니다. 보증보험(MCI·MCG)에 가입하면 빼지 않습니다.</p>
-<p><b>생애최초 조건.</b> 본인과 배우자 모두 집을 가진 적이 없어야 하고, 규제지역 70%·비규제 80%가 적용되지만 6억원 한도와 DSR은 그대로입니다.</p>
+<p><b>생애최초 조건.</b> 본인과 배우자 모두 집을 가진 적이 없어야 하고, 수도권·규제지역 70%, 지방 80%가 적용되지만 6억원 한도와 DSR은 그대로입니다.</p>
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/dsr/', title: '연봉별 DSR 한도표', sub: '내 연봉으로는 얼마까지' }, { href: loanUrl(nearest(LOAN_AMOUNTS, Math.round(reg.limit / 10000)), 30, 0.045), title: `대출 ${manwon(nearest(LOAN_AMOUNTS, Math.round(reg.limit / 10000)) * 10000)} 30년 상환표`, sub: '한도만큼 빌리면 매달 얼마' }, { href: '/couple/', title: '둘이 합쳐 얼마까지', sub: '부부 합산 DSR' }, { href: acqUrl(nearest(ACQ, m)), title: `${manwon(nearest(ACQ, m) * 10000)} 취득세`, sub: '살 때 드는 세금' }]))}
 ${LTV_NOTE}`;
@@ -4109,10 +4125,8 @@ function annualIndex() {
   const gridRows = ANNUAL_PAYS.map((m) => ({ cells: [`<a href="${annualPayUrl(m)}">${manwon(m * 10000)}</a>`, num(AN.annualPay(m * 10000, 1).daily), num(AN.annualPay(m * 10000, 5).total), num(AN.annualPay(m * 10000, 10).total), num(AN.annualPay(m * 10000, 15).total), num(AN.annualPay(m * 10000, 25).total)] }));
   const body = `
 ${crumb([['/', '홈'], [null, '연차·연차수당']])}
-<h1 class="title">연차휴가·연차수당 계산기 — 입사일과 통상임금으로 올해 연차</h1>
-<p class="meta">근로기준법 제60조·제61조 · 입사일 기준과 회계연도 기준을 함께 계산 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
-${lead(`연차 유급휴가는 1년 미만이면 한 달 개근에 1일씩 최대 11일, 1년 이상이면 15일이 생기고 3년째부터 2년마다 1일씩 늘어 최대 25일입니다. 쓰지 않고 남은 연차는 1일 통상임금(월 통상임금 ÷ 209시간 × 8시간)을 곱한 연차수당으로 받습니다. 월 통상임금 300만원이면 하루 ${won(a15.daily)}이라 15일을 남기면 ${won(a15.total)}입니다. 입사일과 월 통상임금, 남은 일수를 넣으면 입사일 기준과 회계연도 기준을 함께 계산합니다.`)}
-<form class="quick ye-form" id="an-form">
+<h1 class="title">연차휴가·연차수당 계산기</h1>
+<div class="tx"><form class="quick ye-form" id="an-form">
 <div class="ye-grid">
 <label class="ye-f"><span>입사일</span><input id="an-hire" type="date" value="${PREV}-03-02"></label>
 <label class="ye-f"><span>월 통상임금 (만원)</span><input id="an-wage" type="text" inputmode="numeric" value="300"></label>
@@ -4121,9 +4135,12 @@ ${lead(`연차 유급휴가는 1년 미만이면 한 달 개근에 1일씩 최�
 </form>
 <div class="hero"><div class="hero-label">미사용 연차수당</div><div class="hero-num"><span class="num" id="an-total">0</span><span class="unit">원</span></div><div class="hero-sub" id="an-sub">계산 중</div></div>
 <div class="tiles"><div class="tile"><small>올해 연차 (입사일 기준)</small><span class="num" id="an-days">0</span></div><div class="tile"><small>회계연도(1/1) 기준</small><span class="num" id="an-fiscal">0</span></div><div class="tile"><small>1일 통상임금</small><span class="num" id="an-daily">0</span></div></div>
+</div>
 <div id="an-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 일</span></div><div id="an-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="an-link" href="${annualUrl(1)}">근속별 연차 표로 →</a></p>
+${lead(`연차 유급휴가는 1년 미만이면 한 달 개근에 1일씩 최대 11일, 1년 이상이면 15일이 생기고 3년째부터 2년마다 1일씩 늘어 최대 25일입니다. 쓰지 않고 남은 연차는 1일 통상임금(월 통상임금 ÷ 209시간 × 8시간)을 곱한 연차수당으로 받습니다. 월 통상임금 300만원이면 하루 ${won(a15.daily)}이라 15일을 남기면 ${won(a15.total)}입니다. 입사일과 월 통상임금, 남은 일수를 넣으면 입사일 기준과 회계연도 기준을 함께 계산합니다.`)}
+<p class="meta">근로기준법 제60조·제61조 · 입사일 기준과 회계연도 기준을 함께 계산 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
 ${section('근속연수별 연차 일수', '근로기준법 제60조 · 1년 이상 15일, 3년째부터 2년마다 1일, 한도 25일 · 수당은 월 통상임금 300만원 기준', table(['근속', '연차', '가산', '수당 (월 300만)'], annualLadderRows(null)))}
 ${ad()}
 ${section('월 통상임금별 연차수당', '1일 통상임금 = 월 통상임금 ÷ 209시간 × 8시간 · 원 · 금액을 누르면 일수별 표', table(['월 통상임금', '1일', '5일', '10일', '15일', '25일'], gridRows))}

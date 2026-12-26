@@ -37,7 +37,7 @@ export function prorateText(r, pay) {
   return {
     label: `${who} 받는 월급 (세전)`,
     sub: r.full ? '한 달을 다 채워서 월급 그대로예요' : `월급 ${n(pay)}원 × ${r.worked}일 ÷ ${r.days}일 · ${r.m}월은 ${r.days}일까지예요`,
-    rows: [['그달 날짜로', `${r.worked}일 ÷ ${r.days}일`, r.calendar], ['30일로', `${r.worked}일 ÷ 30일`, r.thirty],
+    rows: [['그달 날짜로', `${r.worked}일 ÷ ${r.days}일`, r.calendar], ['30일로', r.full ? '한 달 치 그대로' : `${r.worked}일 ÷ 30일`, r.thirty],
       ['유급일로', `${r.paidWorked}일 ÷ ${r.paid}일`, r.byPaid], ['209시간으로', `${r.paidWorked * 8}시간 ÷ 209시간`, r.byHours]],
   };
 }
@@ -45,7 +45,7 @@ export function netText(x) {
   const w = (v) => v ? '−' + v.toLocaleString('ko-KR') : '0', out = x.tax === null;
   return {
     label: out ? '세금 정산 전 손에 쥐는 돈' : '손에 쥐는 돈',
-    why: out ? '퇴사한 달에도 국민연금과 건강보험은 한 달 치를 냅니다. 소득세는 그해 받은 월급으로 정산해서 더 떼거나 돌려받아요.'
+    why: out && x.net < 0 ? '그달 월급보다 한 달 치 보험료가 많아서 모자란 만큼 회사가 따로 달라고 할 수 있어요.' : out ? '퇴사한 달에도 국민연금과 건강보험은 한 달 치를 냅니다. 소득세는 그해 받은 월급으로 정산해서 더 떼거나 돌려받아요.'
       : x.social ? '1일에 입사하면 그달부터 국민연금과 건강보험을 냅니다.' : '2일 이후에 입사하면 국민연금과 건강보험은 다음 달부터 내요.',
     lines: [['국민연금', w(x.pension)], ['건강보험·장기요양', w(x.health)], ['고용보험', w(x.employment)], ['소득세·지방소득세', out ? '정산' : w(x.tax)]],
   };

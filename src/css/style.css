@@ -624,3 +624,43 @@ details.fold .ledger .lg-head { display: none; }
 .hw-five small { color: var(--muted); font-size: 12.5px; }
 #hw-form .pr-seg { margin-top: 14px; }
 #hw-night-l { margin-top: 6px; }
+/* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금, 연봉·월급 (2026-12-26) */
+.hb { margin-top: 12px; }
+.hb .quick, .quick.hb-pay { margin-top: 12px; gap: 10px; }
+.hb .hero, .hb-pay .hero { margin-top: 12px; padding: 16px 18px; gap: 4px; }
+.hb .quick-add button { padding: 0 12px; }
+.hb-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hb .ye-f .ev-in { min-width: 0; }
+.hb .ye-f .ev-in + .num-bad { font-weight: 400; }
+.hb-lab { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: -6px; }
+.hb-lab small { font-weight: 400; font-size: 12.5px; }
+.hb-bk:has(#hb-monthly-l[hidden]) { grid-template-columns: minmax(0, 1fr); }
+.hb-cut { margin-top: 10px; font-size: 14px; color: var(--green); font-weight: 700; }
+.hb .lg-row.on .lbl span, .hb .lg-row.on .num { color: var(--green); font-weight: 700; }
+.hb .lg-row .num { white-space: nowrap; }
+.hb .lg-row .lbl small { font-size: 12.5px; color: var(--muted); }
+.hb-pic { margin-top: 14px; padding: 14px 16px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.hb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
+.hb-key b { flex: 1 0 auto; font-size: 15px; color: var(--ink); }
+.hb-key i { display: inline-block; width: 11px; height: 11px; margin-right: 5px; border-radius: 3px; }
+.hb-key em { font-style: normal; font-weight: 700; color: var(--ink); }
+.hb-pic svg { display: block; width: 100%; max-width: 440px; margin: 0 auto; }
+.hb-pic .lp { fill: var(--green); }
+.hb-pic .li { fill: var(--gold-soft); }
+.hb-pic path { stroke: var(--line); }
+.hb-pic text { font: 400 10.5px var(--sans); fill: var(--muted); }
+.hb-key .s1 { background: var(--gold-soft); }
+.hb-cmp { margin-top: 14px; }
+.hb-cmp td, .rt td { padding: 9px 4px; line-height: 1.4; }
+.hb-cmp td small, .rt td small { display: block; font-family: var(--sans); font-size: 12px; font-weight: 400; color: var(--muted); white-space: normal; }
+.rt td:first-child { white-space: normal; color: var(--ink); font-size: 14px; }
+.rt td { font-size: 13.5px; }
+.rt td:first-child small { overflow-wrap: anywhere; }
+.rt td small.rt-wait { color: #7A5C16; }
+.hb-pay .quick-in { padding: 0 4px 2px; }
+.hb-pay .hb-why { font-size: 13px; line-height: 1.6; color: var(--muted); margin-top: 10px; }
+.hb-pay .hb-why b { color: var(--ink); }
+.hb-pay .quick-add button { flex: 1 0 auto; padding: 0 8px; }
+[data-calc="dsr"] .pr-seg label:last-child { flex: 1.5; }
+.hb-pay .btn { width: 100%; }
+.title + .hb, .title + .hb-pay { margin-top: 10px; }

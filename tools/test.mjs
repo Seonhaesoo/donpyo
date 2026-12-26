@@ -300,6 +300,7 @@ ok(LV.ltvLimit(2000000000, 'regulated').limit === 400000000 && LV.ltvLimit(20000
 ok(LV.ltvLimit(3000000000, 'regulated').limit === 200000000, '30억 규제지역 — 2억 한도');
 ok(LV.ltvLimit(1000000000, 'metro').limit === 600000000, '10억 수도권 비규제 — 70%지만 6억 한도');
 ok(LV.ltvLimit(500000000, 'other', { firstHome: true }).limit === 400000000, '5억 지방 생애최초 80%');
+ok(LV.ltvLimit(500000000, 'metro', { firstHome: true }).limit === 350000000, '5억 수도권 비규제 생애최초 70% (2025-06-28부터)');
 ok(LV.ltvLimit(1000000000, 'regulated', { firstHome: true }).limit === 600000000, '10억 규제지역 생애최초 70% → 6억 한도');
 
 /* 청약 가점 — 주택공급에 관한 규칙 별표 1 */
@@ -790,6 +791,32 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(d.over === 10 && d.overPay === 50000 && d.latePay === 50000 && d.holiday === 80000 && d.weekly === 680000 && e.over === 8 && e.overPay === 40000, '알바 연장·야간 50%');
   ok(H({ wage: 0, day: 5, days: 5 }) === null && H({ wage: 1, day: 25, days: 1 }) === null && H({ wage: 10000, day: 3, days: 5 }).holiday === 30000, '알바 — 틀린 값, 주 15시간은 받음');
   vmh.runInNewContext(mbh(200000), ch); ok(JSON.stringify(ch.window.Donpyo.partTime({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })) === JSON.stringify(H({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })), '알바 — 브라우저와 같은 값');
+}
+
+/* 허브 계산기(engine/hubview.mjs, 2026-12-26) — 대출 상환 · 대출 한도 · 복비 · 최저임금 월급 */
+{
+  const LN = await import('../engine/loan.mjs'), BR = await import('../engine/realty.mjs'), V = await import('../engine/hubview.mjs'), vmx = await import('node:vm'), { makeBundle: mbx } = await import('./bundle.mjs'), cx = { window: {} };
+  const sum = (a, k) => a.reduce((s, r) => s + r[k], 0), P = 300000000;
+  for (const m of ['annuity', 'equal', 'bullet']) { const a = LN.loanPlan(P, 0.045, 360, m), b = LN.summary(P, 0.045, 360, m); ok(a.totalInterest === b.totalInterest && a.first === b.first && sum(a.years, 'principal') === P && sum(a.years, 'interest') === a.totalInterest && a.years.length === 30, `상환 계획 ${m} — 상환표와 같은 값`); }
+  const g = LN.loanPlan(P, 0.045, 360, 'annuity', 24);
+  ok(g.gracePay === 1125000 && g.first === LN.annuityPayment(P, 0.045, 336) && g.years[0].principal === 0 && g.years.length === 30 && g.totalInterest === 24 * 1125000 + LN.summary(P, 0.045, 336).totalInterest, '거치 2년 — 이자만, 나머지 28년에 나눠 갚음');
+  const b0 = LN.borrowLimit({ income: 50000000, rate: 0.045, months: 360 }), b1 = LN.borrowLimit({ income: 50000000, other: 6000000, rate: 0.045, months: 360, stress: LN.STRESS.metro });
+  ok(b0.principal === LN.dsrLimit(50000000, 0.045, 360).principal && b1.room === 1166666 && b1.principal === LN.loanForPayment(1166666, 0.075, 360) && b1.monthly === LN.annuityPayment(b1.principal, 0.045, 360), '대출 한도 — 표와 같은 값, 다른 대출과 스트레스 3.0%p');
+  ok(LN.STRESS.metro === 0.03 && LN.STRESS.local === 0.0075 && LN.borrowLimit({ income: 50000000, other: 20000000, rate: 0.045, months: 360 }).over, '스트레스 금리(금융위 2026.12.10), 40%를 다 쓰면 0');
+  const f = (o) => BR.brokerFee(o);
+  ok(f({ price: 500000000 }).fee === 2000000 && f({ price: 190000000 }).fee === 800000 && f({ deal: 'jeonse', price: 200000000 }).fee === 600000 && f({ deal: 'jeonse', type: 'officetel', price: 200000000 }).fee === 800000 && f({ type: 'other', price: 100000000 }).total === 990000, '복비 — 매매·한도·전세·오피스텔·상가');
+  const w1 = f({ deal: 'wolse', price: 10000000, monthly: 400000 }), w2 = f({ deal: 'wolse', price: 10000000, monthly: 390000 }), w3 = f({ deal: 'wolse', price: 0, monthly: 500000 });
+  ok(w1.base === 50000000 && w1.times === 100 && w1.fee === 200000 && w2.base === 37300000 && w2.times === 70 && w2.fee === 186500 && w3.base === 50000000 && w3.times === 100, '월세 복비 — ×100, 5,000만원 미만은 ×70');
+  let off = 0; for (let m = 100; m <= 300000; m += 100) for (const deal of ['sale', 'jeonse']) { const r = f({ deal, price: m * 10000 }), exact = m * 10 * Math.round(r.rate * 1000), want = r.cap ? Math.min(r.cap, exact) : exact; if (r.fee !== want) off++; }
+  ok(off === 0, `복비 — 소수 계산으로 1원 빠지는 금액 없음(${off})`);
+  const lv = (o) => V.loanView({ amount: P, rate: 4.5, years: 30, ...o }), dv = (o) => V.dsrView({ income: 50000000, rate: 4.5, years: 30, ...o });
+  ok(lv({}).value === LN.annuityPayment(P, 0.045, 360) && lv({ mode: 'bullet' }).value === 1125000 && lv({ rate: 0, years: 1 }).value === 25000000 && lv({ years: 0.5 }).svg.includes('rect'), '상환 계산기 첫 숫자');
+  ok([{ amount: 0 }, { rate: null }, { rate: 45 }, { rate: -1 }, { years: null }, { years: 0 }, { years: 51 }, { years: 2, grace: 2 }, { amount: 3e12 }].every((o) => lv(o).ask) && [{ income: 0 }, { income: 5000 }, { rate: null }, { years: 0 }].every((o) => dv(o).ask), '대출 — 비었거나 이상한 값이면 물어봄');
+  ok([{ deal: 'wolse', price: 1e7 }, { price: 0 }, { deal: 'jeonse' }, { price: 5e12 }].every((o) => V.bokbiView(o).ask) && !V.bokbiView({ deal: 'wolse', price: 0, monthly: 500000 }).ask, '복비 — 빈 칸, 보증금 없는 월세');
+  const mw = (o) => V.minWageView({ year: 2026, wage: 10320, nontax: 200000, ...o });
+  ok(mw({ hours: 40 }).monthly === 2156880 && mw({ hours: 20 }).monthly === 1076229 && mw({ hours: 10 }).net === mw({ hours: 10 }).monthly, '최저임금 월급 — 209시간, 주 20·10시간');
+  vmx.runInNewContext(mbx(200000), cx); const W = cx.window.Donpyo, J = JSON.stringify;
+  ok(J(W.loanView({ amount: P, rate: 4.5, years: 30, grace: 1, mode: 'equal' })) === J(lv({ grace: 1, mode: 'equal' })) && J(W.dsrView({ income: 5e7, rate: 4.5, years: 30, stress: 'metro' })) === J(dv({ stress: 'metro' })) && J(W.bokbiView({ price: 9e8 })) === J(V.bokbiView({ price: 9e8 })) && J(W.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })) === J(V.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })), '허브 계산기 — 브라우저와 같은 값');
 }
 
 console.log(`test: ${pass} pass, ${fail} fail`);

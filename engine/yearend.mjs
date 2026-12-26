@@ -66,7 +66,7 @@ export function childCredit(children) {
   return 550000 + (children - 2) * 400000;
 }
 
-/* in: { gross(총급여, 비과세 제외), dependents(본인 포함), children(8~20세), pension·health·employment(연간 근로자 보험료),
+/* in: { gross(총급여, 비과세 제외), dependents(본인 포함), children(자녀세액공제 대상 — 2026년 귀속은 9세 이상·2017년생 제외, 곧 2006~2016년생), pension·health·employment(연간 근로자 보험료),
  *       creditCard, checkCard, medical, insurance, education, rent, renter(boolean), pensionAccount, prepaid(연간 기납부 소득세, 지방세 제외),
  *       cardKids(20세 이하 자녀 수 — 카드 한도, 없으면 children), housingSaving(주택청약 납입액), homeless(무주택 세대주·배우자, 없으면 renter), donation(기부금) } */
 export function yearEnd(i) {

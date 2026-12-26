@@ -14,6 +14,7 @@
     if (old && typeof old === 'object') {
       fields.forEach(function (el) { var v = old[el.id]; if (el.type === 'checkbox') { if (typeof v === 'boolean') el.checked = v; } else if (typeof v === 'string') el.value = v.replace(/[^0-9,.]/g, '').slice(0, 12); });
       keep.checked = true;
+      if (fields.some(function (el) { return $('ye-more').contains(el) && (el.type === 'checkbox' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue); })) $('ye-more').open = true;
     }
   } catch (e) { /* 저장을 막아 둔 브라우저 */ }
   function remember() {
@@ -26,11 +27,47 @@
   if (q.get('a')) $('ye-annual').value = q.get('a');
   if (q.get('d')) $('ye-dep').value = q.get('d');
 
+  /* 접어 둔 칸에서 지금 무엇을 넣은 것으로 보는지 한 줄로 */
+  function moreNote() {
+    var on = [['ye-med', '의료비'], ['ye-ins', '보험료'], ['ye-edu', '교육비'], ['ye-rent', '월세'], ['ye-pa', '연금'], ['ye-house', '청약'], ['ye-don', '기부금']].filter(function (x) { return val(x[0]) > 0; });
+    var card = val('ye-credit') + val('ye-check');
+    return '지금은 카드 ' + (card ? manwon(card * 10000) : '0원') + (on.length ? '·' + on[0][1] + (on.length > 1 ? ' 외 ' + (on.length - 1) : '') : '') + ' 반영';
+  }
+
+  /* 세금을 많이 줄이는 순서 — 지금 입력값에서 한 가지만 바꿔 다시 계산한 차이(지방소득세 포함). 해가 바뀌면 올해 안에 해야 하는 것은 뺀다 */
+  var yearEndAt = Date.UTC(D.YEAR, 11, 31, 15);   /* 한국시간 다음 해 1월 1일 0시 */
+  function best(input, r) {
+    var left = Math.ceil((yearEndAt - Date.now()) / 86400000), open = left > 0;
+    var save = function (o) { return r.total - D.yearEnd(Object.assign({}, input, o)).total; };
+    /* 한도까지 넣지 않아도 되는 때가 있어, 줄어드는 세금이 더 늘지 않는 가장 적은 납입액(10만원 단위)을 찾는다 */
+    var least = function (room, o) { var top = save(o(room)), n = 100000; while (n < room && save(o(n)) < top - 100) n += 100000; return { pay: Math.min(n, room), gain: top }; };
+    var list = [], add = function (title, gain, due, sub) { if (gain >= 1000) list.push({ title: title, gain: gain, due: due, sub: sub }); };
+    if (open) {
+      if (input.pensionAccount < 9000000) {
+        var p = least(9000000 - input.pensionAccount, function (n) { return { pensionAccount: input.pensionAccount + n }; });
+        add('연금저축·IRP 넣기', p.gain, '12월 31일까지', manwon(p.pay) + ' 넣었을 때 · 연금저축은 600만원까지, 나머지는 IRP · 중간에 빼면 다시 내요');
+      }
+      if (input.gross <= 70000000 && input.housingSaving < 3000000) {
+        var h = least(3000000 - input.housingSaving, function (n) { return { homeless: true, housingSaving: input.housingSaving + n }; });
+        add('주택청약 넣기', h.gain, '12월 31일까지', manwon(h.pay) + ' 넣었을 때 · 무주택 세대주만');
+      }
+    }
+    if (!input.rent && input.gross <= 80000000) add('월세 공제', save({ renter: true, homeless: input.homeless, rent: 6000000 }), '1월 · 임대차계약서와 이체 내역', '월 50만원씩 1년 냈을 때 · 무주택 세대주');
+    add('부모님 한 분 올리기', save({ dependents: input.dependents + 1 }), '1월 · 가족관계증명서', (D.YEAR - 60) + '년 이전 출생, 연 소득 100만원 이하 · 따로 살아도 부양하면 돼요');
+    if (input.medical > 0) add('안경·렌즈 영수증', save({ medical: input.medical + 500000 }), '1월 · 안경점 영수증', '50만원어치 샀을 때');
+    list.sort(function (a, b) { return b.gain - a.gain; });
+    $('ye-best').hidden = !input.gross;
+    $('ye-best-d').textContent = open ? '올해 ' + left + '일 남음' : '1월에 챙길 서류';
+    $('ye-best-list').innerHTML = list.map(function (x, i) { return '<li><i>' + (i + 1) + '</i><b>' + x.title + '</b><span class="num">−' + won(x.gain) + '</span><small><em>' + x.due + '</em><br>' + x.sub + '</small></li>'; }).join('');
+    $('ye-best-note').textContent = list.length ? '해당하는 것만 보세요. 하나씩만 했을 때 금액이라 여러 개를 하면 합보다 적을 수 있고, 다 해도 결정세액 ' + won(r.total) + '까지만 줄어요.' : r.total > 0 ? '지금 넣은 값에서는 더 줄일 큰 항목이 없어요.' : '낼 세금이 이미 0원이라 공제를 더 챙겨도 달라지지 않아요.';
+  }
+
   function calc() {
     var annual = val('ye-annual') * 10000;
     /* 원 단위로 넣은 것 같으면 계산하지 않고 안내만 한다 */
     var hint = D.unitHint(val('ye-annual'), 1000000, 4200) || D.unitHint(Math.max.apply(null, ['ye-prepaid', 'ye-credit', 'ye-check', 'ye-med', 'ye-ins', 'ye-edu', 'ye-rent', 'ye-pa', 'ye-house', 'ye-don'].map(val)), 1000000, 300);
-    if (hint) { $('ye-result-label').textContent = '금액을 확인해 주세요'; $('ye-result').textContent = '0'; $('ye-result-sub').textContent = hint; $('ye-rows').innerHTML = $('ye-tips').innerHTML = ''; return; }
+    if (hint) { $('ye-result-label').textContent = '금액을 확인해 주세요'; $('ye-result').textContent = '0'; $('ye-result-sub').textContent = hint; $('ye-rows').innerHTML = $('ye-tips').innerHTML = ''; $('ye-best').hidden = true; return; }
+    $('ye-more-note').textContent = moreNote();
     var mealFree = $('ye-meal').checked ? 2400000 : 0;
     var gross = Math.max(0, annual - mealFree);
     var dep = Math.max(1, val('ye-dep')), kids = val('ye-kids');
@@ -70,13 +107,9 @@
     var used = val('ye-credit') * 10000 + val('ye-check') * 10000;
     if (used < th) tips.push('신용카드 등 사용액이 총급여의 25%(' + won(th) + ')에 못 미쳐 카드 공제가 0원입니다. 이 문턱을 넘긴 뒤부터는 체크카드·현금영수증(30%)이 신용카드(15%)보다 두 배 유리합니다.');
     if (used >= th && r.card >= D.cardCap(gross, kids + young)) tips.push('카드 공제가 한도(' + won(D.cardCap(gross, kids + young)) + ')에 닿았습니다. 남은 기간에는 신용카드·체크카드 어느 쪽을 써도 기본 공제는 더 늘지 않습니다(전통시장·대중교통 등은 별도 추가 한도 — 이 계산기는 미반영).');
-    if (val('ye-pa') * 10000 < 9000000) {
-      var more = D.yearEnd(Object.assign({}, input, { pensionAccount: 9000000 }));
-      var gain = r.total - more.total;                       /* 지방소득세까지, 낼 세금이 그만큼 있을 때만 줄어든다 */
-      tips.push('연금저축·IRP를 12월 31일까지 연 900만원(연금저축은 600만원까지)으로 채우면 ' + (gross <= 55000000 ? '15%' : '12%') + ' 세액공제입니다. 지금보다 ' + manwon(9000000 - val('ye-pa') * 10000) + ' 더 넣으면 이 입력값 기준 세금이 ' + won(gain) + ' 줄어듭니다(지방소득세 포함' + (gain + 100 < Math.round((9000000 - val('ye-pa') * 10000) * (gross <= 55000000 ? 0.165 : 0.132)) ? ' · 결정세액이 바닥나 다 받지 못하는 부분이 있습니다' : '') + ').');
-    }
+    if (dep < 1 + kids + young) tips.unshift('부양가족 수에 본인과 자녀를 모두 넣어 주세요. 자녀가 ' + (kids + young) + '명이면 적어도 ' + (1 + kids + young) + '명입니다.');
+    best(input, r);
     if (!$('ye-renter').checked && (val('ye-rent') > 0 || val('ye-house') > 0)) tips.push('월세 세액공제와 주택청약 소득공제는 무주택 세대주(요건을 채운 배우자 포함)만 받습니다. 조건이 맞으면 체크하세요.');
-    if ($('ye-renter').checked && gross <= 70000000 && val('ye-house') * 10000 < 3000000) tips.push('주택청약종합저축은 올해 납입액 300만원까지 40%(최대 120만원)를 소득에서 뺍니다. 공제를 받으려면 내년 2월 말까지 가입 은행에 무주택 확인서를 내야 합니다.');
     if (val('ye-med') * 10000 > 0 && val('ye-med') * 10000 <= gross * 0.03) tips.push('의료비는 총급여의 3%(' + won(Math.round(gross * 0.03)) + ')를 넘는 부분만 공제됩니다. 지금은 문턱 아래입니다.');
     if (r.usedStandard) tips.push('항목별 공제가 적어 표준세액공제 13만원이 더 유리한 것으로 계산했습니다.');
     if (!gross) tips = [];   /* 연봉을 넣기 전에는 한도·문턱을 말할 수 없다 */
@@ -86,4 +119,37 @@
   $('ye-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });
   fields.concat(keep).forEach(function (el) { el.addEventListener('change', remember); if (el.type !== 'checkbox') el.addEventListener('input', function () { if (keep.checked) remember(); }); });
   calc();
+
+  /* 맞벌이 — 자녀와 부모님을 나누는 모든 경우를 계산해 부부 세금 합계가 가장 적은 쪽을 찾는다 */
+  var cf = $('yc-form');
+  if (!cf) return;
+  function person(annual) {
+    var gross = Math.max(0, annual - 2400000), ins = D.insurance(Math.round(gross / 12)), memo = {};
+    return { gross: gross, tax: function (k, y, p) {
+      var key = k + '.' + y + '.' + p;
+      if (!(key in memo)) memo[key] = D.yearEnd({ gross: gross, dependents: 1 + k + y + p, children: k, cardKids: k + y, pension: ins.pension * 12, health: (ins.health + ins.care) * 12, employment: ins.employment * 12 }).total;
+      return memo[key];
+    } };
+  }
+  function couple() {
+    var A = val('yc-a'), B = val('yc-b'), K = Math.min(9, val('yc-kids')), Y = Math.min(9, val('yc-kids0')), P = Math.min(9, val('yc-par'));
+    var stop = D.unitHint(Math.max(A, B), 1000000, 4200) || (!A || !B ? '두 사람 연봉을 모두 넣어 주세요' : !(K + Y + P) ? '올릴 자녀나 부모님 수를 넣어 주세요' : '');
+    $('yc-num').hidden = !!stop; $('yc-rows').hidden = !!stop;
+    if (stop) { $('yc-label').textContent = '맞벌이 비교'; $('yc-sub').textContent = stop; return; }
+    var a = person(A * 10000), b = person(B * 10000);
+    var sum = function (k, y, p) { return a.tax(k, y, p) + b.tax(K - k, Y - y, P - p); };
+    var allA = sum(K, Y, P), allB = sum(0, 0, 0), top = Math.min(allA, allB), mix = null;
+    for (var k = 0; k <= K; k++) for (var y = 0; y <= Y; y++) for (var p = 0; p <= P; p++) { var s = sum(k, y, p); if (s < top - 1000 && (!mix || s < mix.s)) mix = { s: s, k: k, y: y, p: p }; }
+    var who = function (k, p) { return [k ? '자녀 ' + k : '', p ? '부모님 ' + p : ''].filter(Boolean).join('·') || '없음'; };
+    var low = mix ? mix.s : top, gap = Math.max(allA, allB) - low, same = gap < 1000;
+    $('yc-label').textContent = same ? '누가 올려도 비슷해요' : mix ? '나눠 올리는 게 가장 유리해요' : allA < allB ? '내가 모두 올리는 게 유리해요' : '배우자가 모두 올리는 게 유리해요';
+    $('yc-result').textContent = num(same ? 0 : gap);
+    var tiny = a.gross <= 5000000 || b.gross <= 5000000;
+    $('yc-sub').textContent = (same ? '부부 세금 합계 차이가 거의 없어요' : '가장 불리하게 올렸을 때보다 부부가 1년에 덜 내는 세금') + (tiny ? ' · 총급여 500만원 이하인 배우자는 상대가 부양가족으로 올릴 수 있어요' : '');
+    var row = function (t, sub, v) { return '<div class="lg-row' + (!same && v === low ? ' on' : '') + '"><div class="lbl"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div><span class="num">' + won(v) + '</span></div>'; };
+    $('yc-rows').innerHTML = '<div class="lg-head"><h2>부부 세금 합계</h2><span>1년</span></div>' + row('내가 모두', '', allA) + row('배우자가 모두', '', allB) + (mix ? row('나눠서', '나 ' + who(mix.k + mix.y, mix.p) + ' / 배우자 ' + who(K + Y - mix.k - mix.y, P - mix.p), mix.s) : '');
+  }
+  cf.addEventListener('input', couple);
+  cf.addEventListener('submit', function (e) { e.preventDefault(); });
+  couple();
 })();

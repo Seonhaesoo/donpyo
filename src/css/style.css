@@ -381,3 +381,29 @@ details.fold .ledger .lg-head { display: none; }
 .todo .feature-text span { display: none; }
 /* 좁은 화면에서 세 칸 금액이 두 줄로 꺾이지 않게 (2026-12-26) */
 @media (max-width: 400px) { .tiles:not(.tiles-wide) > .tile { padding: 11px 8px; } .tiles:not(.tiles-wide) > .tile .num { font-size: 12px; white-space: nowrap; } .live .tiles > .tile { padding: 12px; } .live .tiles > .tile .num { font-size: 13.5px; } }
+/* 연말정산 — 연봉만 넣고 바로 보기, 줄이는 순서, 맞벌이 비교 (2026-12-26) */
+#ye-form .ye-f input, #yc-form .ye-f input { min-height: 40px; }
+.ye-more > summary { min-height: 48px; box-sizing: border-box; }
+.ye-more-in { padding: 14px 16px 16px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 12px; }
+.ye-more-in .sub { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+#ye-form .ye-checks label { min-height: 40px; }
+.ye-keep { margin-top: 6px; }
+.ye-best ol { list-style: none; margin: 4px 0 0; padding: 0; }
+.ye-best li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.ye-best li > i { font-style: normal; font-family: var(--mono); font-weight: 600; color: var(--gold); }
+.ye-best li b { font-size: 15px; font-weight: 700; }
+.ye-best li .num { font-size: 16px; font-weight: 600; color: var(--green); white-space: nowrap; }
+.ye-best li small { grid-column: 2 / 4; font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.ye-best li small em { font-style: normal; font-weight: 700; color: var(--green); }
+.ye-best .sub { margin: 10px 0 8px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.ye-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.yc-rows .lg-row.on b, .yc-rows .lg-row.on .num { color: var(--green); font-weight: 700; }
+.yc-rows .lg-row .num { white-space: nowrap; }
+@media (min-width: 640px) { #ye-form > .quick .ye-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ye-dates { list-style: none; margin: 12px 0 0; padding: 4px 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.ye-dates li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
+.ye-dates li:last-child { border-bottom: 0; }
+.ye-dates time { font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--green); }
+.ye-dates span { display: block; font-size: 14.5px; }
+.ye-dates small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+@media (min-width: 640px) { .ye-dates li { grid-template-columns: 170px minmax(0, 1fr); } }

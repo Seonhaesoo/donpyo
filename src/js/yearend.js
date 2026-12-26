@@ -49,6 +49,7 @@
       }
       if (input.gross <= 70000000 && input.housingSaving < 3000000) {
         var h = least(3000000 - input.housingSaving, function (n) { return { homeless: true, housingSaving: input.housingSaving + n }; });
+        h.gain -= save({ homeless: true });   /* 이미 넣은 몫은 빼고, 더 넣는 돈으로 줄어드는 세금만 */
         add('주택청약 넣기', h.gain, '12월 31일까지', manwon(h.pay) + ' 넣었을 때 · 무주택 세대주만');
       }
     }

@@ -47,6 +47,13 @@ export function cardDeduction(g, credit, check, kids = 0) {
   return Math.round(Math.min(ded, cardCap(g, kids)));
 }
 
+/* 카드를 얼마나 더 써야 하나 — left: 공제가 시작될 때까지, ded: 지금 공제액, moreCheck·moreCredit: 한도를 채울 때까지 체크카드만·신용카드만 더 쓸 돈(이미 찼으면 0) */
+export function cardPlan(g, credit, check, kids = 0) {
+  const th = Math.round(g * 0.25), cap = cardCap(g, kids), ded = cardDeduction(g, credit, check, kids);
+  const more = (f) => { if (ded >= cap) return 0; let lo = 0, hi = th + cap / 0.15 + 10000; while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (f(m) >= cap) hi = m; else lo = m; } return Math.ceil(hi / 10) * 10; };
+  return { th, cap, ded, used: credit + check, left: Math.max(0, th - credit - check), moreCheck: more((x) => cardDeduction(g, credit, check + x, kids)), moreCredit: more((x) => cardDeduction(g, credit + x, check, kids)) };
+}
+
 /* 주택청약종합저축 소득공제 — 조특법 제87조제2항: 총급여 7,000만원 이하, 과세기간 중 무주택 세대의 세대주(또는 배우자), 납입액 연 300만원 한도의 40% */
 export function housingSavingDeduction(g, paid, eligible) {
   if (!eligible || g > 70000000) return 0;

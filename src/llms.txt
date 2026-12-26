@@ -23,6 +23,8 @@
 - 연말정산 환급 계산기·미리보기(2026년 귀속·2027 일정·공제 항목 체크리스트·13월의 월급 추정): https://donpyo.com/yearend/
 - 성과급·상여금 실수령액(소득세법 시행령 제146조 지급대상기간 방식·4대보험): https://donpyo.com/bonus/
 - 대출 상환 계산: https://donpyo.com/loan/
+- 공무원 봉급표·실수령액(2026년 인사혁신처 봉급표, 일반직·공안직·경찰·소방·교사·군인, 공무원연금 9%·군인연금 7%, 2027년 3.9% 인상 입법예고 예상액): https://donpyo.com/gov-pay/
+- 물가 계산기(1965년~2026년 11월, KOSIS 소비자물가지수 2025=100): https://donpyo.com/inflation/
 - 중도상환수수료 계산기(남은 기간별 수수료·0원 되는 날·지금 갚기와 기다리기 비교): https://donpyo.com/prepay-fee/
 - 평수 계산기(㎡↔평, 1평 = 400/121㎡, 전용률·평당 가격): https://donpyo.com/pyeong/
 - 퍼센트 계산기(몇 %·증감률·할인가·원래 가격·부가세): https://donpyo.com/percent/
@@ -32,7 +34,7 @@
 - 국민연금 예상 수령액: https://donpyo.com/pension/
 - 건강보험료 계산: https://donpyo.com/nhis/
 - 건강보험 피부양자 자격 판정(소득 연 2,000만원·사업소득 500만원·재산세 과세표준 5.4억/9억·형제자매 1.8억, 시행규칙 별표 1·1의2, 참고용): https://donpyo.com/nhis/dependent/
-- 자동차세·연납: https://donpyo.com/car-tax/
+- 자동차세·연납(2027년 1·3·6·9월에 한꺼번에 낼 때 아끼는 돈, 공제율 5%): https://donpyo.com/car-tax/
 - 서재(설명 글 22편): https://donpyo.com/guide/
 - 사이트맵: https://donpyo.com/sitemap.xml · 새 글 RSS: https://donpyo.com/rss.xml
 

@@ -30,6 +30,11 @@ import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
+import { buildJanuary, carPrepayBox, cardBox } from './pages-january.mjs';
+import * as GP from '../engine/govpay.mjs';
+import * as INF from '../engine/inflation.mjs';
+import { GOV } from '../data/govpay.mjs';
+import { CPI_NOW, CPI_SOURCE } from '../data/cpi.mjs';
 import * as PC from '../engine/percent.mjs';
 import * as PY from '../engine/pyeong.mjs';
 import * as PP from '../engine/prepay.mjs';
@@ -135,6 +140,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
   [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
   [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
   [/^\/(yearend\/|method\/|guide\/(yearend-refund|dependents)\/)$/, CARE_DATE],   /* 자녀세액공제 나이(9세 이상·2017년생 제외)와 2027년 일정, 줄이는 순서·맞벌이 비교 */
@@ -143,7 +149,6 @@ const PAGE_LASTMOD = [
   [/^\/gift-tax\/([a-z]+\/)?$/, YE_RESULT_DATE],      /* 2026-11-28 증여세 허브·관계별 허브에 입력 계산기 */
   [/^\/((monthly|net)\/(\d+\/)?|salary\/|updates\/)$/, SEASON_DATE],
   [/^\/(yearend|method|updates)\/$/, YE_DATE],
-  [/^\/car-tax\/$/, '2026-11-16'],                   /* 연납 시기별 표를 더한 날 */
   [/^\/nhis\/(dependent\/)?$/, DEP_DATE],
   [/^\/(method|updates)\/$/, DEP_DATE],
   [/^\/guide\/(health-insurance-guide|pension-guide)\/$/, DEP_DATE],
@@ -922,6 +927,7 @@ ${section('급여와 일', null, `<div class="dict">
 <a href="/time/"><b>내 시간으로 사는 물건</b><span>연봉 4,200만 세후 시급 <span class="num">${num(Math.round(s42.net / MONTH_HOURS))}</span>원 → 치킨 ${hoursText(CHICKEN / (s42.net / MONTH_HOURS))}</span></a>
 <a href="/negotiate/"><b>연봉 협상 근거</b><span>상위 %·나이대 평균·물가·최저임금으로 <span class="num">한 장</span> 정리</span></a>
 <a href="/tax-receipt/"><b>내 세금 영수증</b><span>연봉 4,200만 → 1년 <span class="num">${num(s42.annualDeductions)}</span>원, 회사 부담까지 더 있음</span></a>
+<a href="/gov-pay/"><b>공무원 봉급표</b><span>9급 1호봉 → 실수령 <span class="num">${num(GP.govPay({ grade: 'g9', step: 1 }).net)}</span>원쯤 · 경찰·소방·교사·군인</span></a>
 <a href="/yearend/"><b>연말정산 미리보기</b><span>카드·의료비·연금저축 넣으면 <span class="num">환급 · 추가 납부</span> 예상액</span></a>
 <a href="/bonus/"><b>성과급·상여금 실수령</b><span>월급 350만에 성과급 350만 → 손에 <span class="num">${num(BN.bonusWithholding({ monthly: 3500000, nontax: NT, bonus: 3500000, months: 12 }).net)}</span>원 · 세금은 지급대상기간 방식</span></a>
 <a href="/history/"><b>실수령 6년 변화</b><span>2020년 → ${YEAR}년, 같은 연봉의 실수령이 얼마나 줄었나</span></a>
@@ -951,7 +957,7 @@ ${section('세금·부동산', null, `<div class="dict">
 <a href="/income-tax/"><b>종합소득세</b><span>소득금액 5,000만 → <span class="num">${num(IC.incomeTax(50000000).total)}</span>원 · 3.3% 정산은 얼마</span></a>
 <a href="/property-tax/"><b>주택 재산세</b><span>공시가 5억 1주택 → 연 <span class="num">${num(PT.propertyTax(500000000).total)}</span>원 (7월·9월 반씩)</span></a>
 <a href="/jongbu/"><b>종합부동산세</b><span>공시가 20억 1주택 → <span class="num">${num(JB.jongbu(2000000000).total)}</span>원 · 12억까지는 0원</span></a>
-<a href="/car-tax/"><b>자동차세</b><span>1,598cc → 연 <span class="num">${num(CT.carTax(1598).total)}</span>원 · 1월 연납 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)} 할인</span></a>
+<a href="/car-tax/"><b>자동차세</b><span>1,598cc → 연 <span class="num">${num(CT.carTax(1598).total)}</span>원 · 1월에 한꺼번에 내면 <span class="num">${num(CT.carTax(1598).prepay)}</span>원 아껴요</span></a>
 <a href="/ltv/"><b>LTV 대출 한도</b><span>10억 집 규제지역 → <span class="num">${num(LV.ltvLimit(1000000000).limit)}</span>원 · 비규제 <span class="num">${num(LV.ltvLimit(1000000000, 'metro').limit)}</span>원</span></a>
 <a href="/deposit/"><b>예금 이자</b><span>1억 1년 3% → 세후 <span class="num">${num(DP.deposit(100000000, 12, 0.03).net)}</span>원 · 매달 받으면 <span class="num">${num(DP.deposit(100000000, 12, 0.03).monthlyNet)}</span>원</span></a>
 <a href="/subscription/"><b>청약 가점</b><span>무주택 10년·부양가족 2명·통장 15년 → <span class="num">${SB.subscriptionScore({ homelessYears: 10, family: 2, accountMonths: 180 }).total}</span>점 (84점 만점)</span></a>
@@ -961,6 +967,7 @@ ${section('세금·부동산', null, `<div class="dict">
 <a href="/eitc/"><b>근로장려금</b><span>총급여 1,500만 홑벌이 → <span class="num">${num(EI.eitc({ type: 'one', wage: 15000000 }).work)}</span>원 · 자녀 1명당 +<span class="num">${num(EI.eitc({ type: 'one', wage: 15000000, children: 1 }).perChild)}</span>원</span></a>
 </div>`)}
 ${section('가족·생활', null, `<div class="dict">
+<a href="/inflation/"><b>물가 계산기</b><span>2000년의 100만원 → 지금 <span class="num">${INF.priceText(INF.priceMove(1000000, 2000, 'now').value)}</span></span></a>
 <a href="/percent/"><b>퍼센트 계산기</b><span>몇 %·증감률·부가세 · 5만 9,000원 30% 할인 → <span class="num">${num(PC.discount(59000, 30).pay)}</span>원</span></a>
 <a href="/split/"><b>더치페이 계산기</b><span>술 안 마신 사람, 먼저 간 사람까지 누가 얼마 보낼지</span></a>
 <a href="/parental-leave/"><b>육아휴직 급여</b><span>통상임금 300만 → 12개월 <span class="num">${num(PL.parentalLeave({ wage: 3000000, months: 12 }).total)}</span>원 · 6+6은 둘이 <span class="num">${num(PL.bothTotal(3000000).total)}</span>원</span></a>
@@ -1028,7 +1035,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>종합부동산세</h2>
 <p>주택분 종부세 = (공시가격 합계 − 공제) × 공정시장가액비율 60% × 세율 − 재산세 공제 − 세액공제이고, 여기에 농어촌특별세 20%를 더합니다. 공제는 1세대 1주택 12억원, 그 밖의 개인 9억원, 법인 0원입니다. 세율은 2주택 이하 0.5~2.7%(7단계 누진), 3주택 이상은 과세표준 12억원 초과분부터 2.0~5.0%, 법인은 2.7%·5.0% 단일세율입니다. 재산세 공제는 종부세 과세표준 × 재산세 공정시장가액비율(1세대 1주택 43~45%, 그 밖 60%) × 0.4%로, 재산세가 표준세율대로 부과됐다고 보고 계산합니다(시행령 제4조의3). 1세대 1주택 세액공제는 만 60세 20%·65세 30%·70세 40%와 보유 5년 20%·10년 40%·15년 50%를 더해 80%까지입니다. 세부담상한(전년 보유세의 150%)·합산배제·부부 공동명의 특례는 반영하지 않았고, 재정경제부 2026 세제개편안 문답자료의 현행 기준 사례(공시가격 15·20·35·50억원 등)와 원 단위까지 같게 맞췄습니다. 종합부동산세법 제8~10조, 농어촌특별세법 제5조.</p>
 <h2>자동차세</h2>
-<p>비영업용 승용차 연세액 = 배기량 × cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 초과 200원), 전기·수소차는 10만원 정액. 지방교육세 30%를 더합니다. 차령 3년차부터 해마다 5%씩 최대 50%까지 경감하고, 6월과 12월에 절반씩 냅니다. 1월 연납 공제율은 행정안전부 고시(2024·2025년 5%, ${YEAR}년 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)})이며 2~12월분(11/12)에 적용합니다. 지방세법 제127조·제128조·제130조.</p>
+<p>비영업용 승용차 연세액 = 배기량 × cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 초과 200원), 전기·수소차는 10만원 정액. 지방교육세 30%를 더합니다. 차령 3년차부터 해마다 5%씩 최대 50%까지 경감하고, 6월과 12월에 절반씩 냅니다. 연납 공제율은 지방세법 시행령 제125조제6항의 5%이며 남은 기간에만 적용합니다(1월 334일/365일, 3월 275일/365일, 6월은 하반기분, 9월은 하반기분의 92일/184일). 지방세법 제127조·제128조.</p>
 <h2>LTV 대출 한도</h2>
 <p>LTV 한도 = 집값(시세) × 담보인정비율. ${LV.LTV_ASOF} 기준으로 규제지역(서울 전역과 경기 과천·광명·성남 분당·수정·중원·수원 영통·장안·팔달·안양 동안·용인 수지·의왕·하남)은 40%(생애최초 70%), 수도권 비규제지역은 70%(생애최초 80%), 지방은 70%(생애최초 80%)이고, 수도권·규제지역 주택담보대출은 6억원(규제지역 15억 초과 4억원, 25억 초과 2억원)을 넘지 못합니다. 실제 대출은 LTV·DSR·은행 심사 가운데 가장 작은 값이며 방공제(소액임차보증금)와 기존 대출에 따라 줄어듭니다. 규제는 자주 바뀌므로 대출 전 은행에 확인하세요.</p>
 <h2>청약 가점</h2>
@@ -1085,6 +1092,8 @@ ${depSourceList()}
 </ul>
 <h3>세금·부동산·생활</h3>
 <ul>
+<li>공무원 봉급 — <a href="${GOV.source}" target="_blank" rel="noopener">인사혁신처 ${GOV.year}년 공무원 봉급표</a>, <a href="https://www.law.go.kr/법령/공무원수당등에관한규정" target="_blank" rel="noopener">공무원수당 등에 관한 규정</a>, 공무원연금법 제67조(기여금 9%)·군인연금법 제42조(7%). 기여금과 건강보험료는 <a href="/gov-pay/">봉급표 페이지</a>에 적은 수당만으로 어림합니다</li>
+<li>물가 — <a href="${CPI_SOURCE}" target="_blank" rel="noopener">국가데이터처 소비자물가조사(KOSIS)</a> 소비자물가지수(2025년 = 100). 해는 연평균, 지금은 ${CPI_NOW.label} 지수</li>
 <li><a href="${SOURCES.lawIncome}" target="_blank" rel="noopener">소득세법</a> — 이자소득세(제129조), 양도소득세(제89조·제95조·제103조·제104조), 사업소득 3.3%·기타소득 8.8%(제84조·제127조·제129조·시행령 제87조), 종합소득세 기본세율(제55조)</li>
 <li><a href="${SOURCES.lawInheritGift}" target="_blank" rel="noopener">상속세 및 증여세법</a> — 증여재산공제·일괄공제·배우자상속공제·세율·세대생략 할증·신고세액공제</li>
 <li><a href="${SOURCES.lawLocalTax}" target="_blank" rel="noopener">지방세법</a> — 주택 취득세(제11조), 재산세(제110~112조), 자동차세(제127·128·130조), 지방소득세(제103조의13) · <a href="${SOURCES.lawLocalTaxSpecial}" target="_blank" rel="noopener">지방세특례제한법</a> 제36조의3(생애최초 취득세 감면) · <a href="${SOURCES.lawJongbu}" target="_blank" rel="noopener">종합부동산세법</a></li>
@@ -1956,6 +1965,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/gov-pay/">공무원 봉급표</a>를 열었습니다. 직종·급수·호봉을 고르면 한 달 실수령액이 나옵니다. <a href="/inflation/">물가 계산기</a>와 <a href="/car-tax/">자동차세 연납</a> 계산기, 연말정산의 <a href="/yearend/#card">카드 얼마나 더 써야 하나</a>도 더했습니다. <b>바로잡음</b>: 연납 할인을 11개월분으로 셈하던 것을 지방세법대로 남은 날짜(1월은 334일)로 고쳤습니다. 1,999cc 새 차면 40원쯤 줄어듭니다.' },
   { date: '2026-12-26', text: '생활에서 자주 쓰는 계산기 네 개를 더했습니다. <a href="/percent/">퍼센트</a>(증감률·할인·부가세), <a href="/pyeong/">평수</a>, <a href="/prepay-fee/">중도상환수수료</a>, <a href="/split/">더치페이</a>입니다.' },
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
@@ -2231,7 +2241,7 @@ ${crumb([['/', '홈'], [null, '연봉 협상 근거']])}
 <p class="meta">내 연봉의 위치, 물가·최저임금 인상률, 요율 인상으로 줄어든 실수령을 숫자로 정리하고 복사해 쓰는 문장까지</p>
 <form class="quick" data-quick="negotiate" data-step="100" data-min="2000" data-max="30000"><label for="q-nego">현재 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-nego" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">근거 만들기</button></div></form>
 ${section('연봉별', `물가 ${pct(cpi)} 유지선과 7% 인상 시 연봉`, table(['연봉', '상위', `물가 유지선`, '7% 인상'], rows))}
-${section('이어서 계산하기', null, list([{ href: '/percent/#change', title: '인상률 계산', sub: '작년보다 몇 % 올랐는지' }]))}`;
+${section('이어서 계산하기', null, list([{ href: '/inflation/', title: '물가 계산기', sub: '입사 때 월급이 지금 돈으로 얼마' }, { href: '/percent/#change', title: '인상률 계산', sub: '작년보다 몇 % 올랐는지' }]))}`;
   write('/negotiate/', shell({ url: '/negotiate/', title: '연봉 협상 근거 만들기 — 상위 %·나이대 평균·물가·최저임금으로 한 장 정리', desc: '현재 연봉의 통계적 위치와 물가상승률, 최저임금 인상률, 요율 인상으로 줄어든 실수령을 근거로 정리하고 협상에 쓸 문장을 만들어 줍니다.', body, nav: 'salary' }));
 }
 
@@ -2293,7 +2303,7 @@ function yearendPage() {
   const body = `
 ${crumb([['/', '홈'], [null, '연말정산 미리보기']])}
 <h1 class="title">${YEAR} 연말정산 환급 계산기 — 돌려받을까, 더 낼까</h1>
-<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 1~2월 정산 · 연봉만 넣어도 바로 나오고, 카드·의료비·월세를 더 넣으면 정확해집니다 · 추정치이며 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 1~2월 정산 · 연봉만 넣어도 바로 나오고, 카드·의료비·월세를 더 넣으면 정확해집니다 · 추정치이며 입력값은 이 기기 밖으로 나가지 않습니다 · <a href="#card">카드, 얼마나 더 써야 공제될까</a></p>
 <form id="ye-form">
 <div class="quick ye-form"><div class="ye-grid">
 ${inp('ye-annual', '연봉 (세전 · 만원)', 4200)}
@@ -2322,6 +2332,7 @@ ${inp('ye-prepaid', '올해 원천징수된 소득세 합계 (만원 · 선택)'
 </form>
 <section class="ledger ye-best" id="ye-best" hidden><div class="lg-head"><h2 id="ye-best-h">세금을 많이 줄이는 순서</h2><span id="ye-best-d"></span></div><ol id="ye-best-list"></ol><p class="sub" id="ye-best-note"></p></section>
 <div id="ye-tips"></div>
+${cardBox(section)}
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 1년</span></div><div id="ye-rows"></div></div>
 ${section('맞벌이, 부양가족은 누가 올릴까', '아이와 부모님을 누구 앞으로 올리면 부부 세금이 가장 적은지 비교합니다', `<form class="quick" id="yc-form"><div class="ye-grid ye-grid2">
 ${inp('yc-a', '내 연봉 (만원)', 5000)}
@@ -3097,7 +3108,7 @@ ${PROP_NOTE}`;
 const CARS = [998, 1000, 1197, 1248, 1368, 1498, 1591, 1598, 1600, 1798, 1969, 1991, 1998, 1999, 2000, 2199, 2359, 2497, 2500, 2999, 3000, 3342, 3470, 3778, 4000, 5000];
 const CAR_EX = { 998: '모닝·레이·캐스퍼 (경차)', 1598: '아반떼·K3·투싼 1.6 등', 1999: '쏘나타·K5·스포티지 2.0 등', 2497: '그랜저·K8 2.5 등', 3470: '그랜저·K8 3.5, G80 3.5 등', 3778: '팰리세이드 3.8 등' };
 const carTaxUrl = (cc) => `/car-tax/${cc}/`;
-const CAR_NOTE = `<p class="note">비영업용 승용차 기준입니다. 승합·화물·영업용은 정액 세율이고, 연납 공제율은 행정안전부가 해마다 고시합니다(${YEAR}년 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)}). 중고차는 최초 등록일 기준 차령으로 경감합니다. <a href="/method/">계산 기준 보기</a></p>`;
+const CAR_NOTE = `<p class="note">비영업용 승용차 기준입니다. 승합·화물·영업용은 정액 세율이고, 연납 공제율은 지방세법 시행령 제125조에 따른 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)}입니다. 중고차는 최초 등록일 기준 차령으로 경감합니다. <a href="/method/">계산 기준 보기</a></p>`;
 const carAgeRows = (cc) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((age) => { const t = CT.carTax(cc, { age, year: YEAR }); return { cls: age === 1 ? 'on' : '', cells: [age >= 12 ? '12년차 이상' : `${age}년차`, pct(t.discount, 0), num(t.tax), num(t.educ), num(t.total), num(t.prepaid)] }; });
 
 function carTaxPage(cc) {
@@ -3110,13 +3121,13 @@ ${crumb([['/car-tax/', '자동차세'], [null, `${num(cc)}cc`]])}
 <p class="meta">비영업용 승용차 · cc당 ${t.unit}원 · 지방교육세 30% 포함 · 6월·12월 절반씩 또는 1월 연납</p>
 ${lead(`배기량 ${num(cc)}cc는 cc당 ${t.unit}원 구간이라 자동차세 ${won(t.tax)}에 지방교육세 ${won(t.educ)}을 더해 1년에 ${won(t.total)}입니다. 6월과 12월에 ${won(t.half)}씩 나오고, 1월에 한 번에 내면 ${pct(t.rate, 0)}(2~12월분)를 깎아 ${won(t.prepaid)}만 냅니다. 등록 3년차부터 해마다 5%씩 줄어 5년차에는 ${won(t5.total)}, 12년차부터는 절반인 ${won(t12.total)}입니다.`)}
 ${hero({ label: '연간 자동차세 (1~2년차 · 교육세 포함)', value: t.total, sub: `자동차세 ${won(t.tax)} + 지방교육세 ${won(t.educ)} · 6월·12월 각 ${won(t.half)}` })}
-${led('계산 흐름', '원 · 1년', [[`배기량 × cc당 세액`, num(t.gross), `${num(cc)}cc × ${t.unit}원`], ['차령 경감', neg(t.gross - t.tax), '1~2년차 없음 · 3년차부터 5%씩'], ['자동차세', num(t.tax)], ['지방교육세 30%', '+' + num(t.educ)], ['합계', num(t.total)], [`1월 연납 시 (${pct(t.rate, 0)} × 11/12 공제)`, num(t.prepaid), `−${won(t.prepay)}`]])}
+${led('계산 흐름', '원 · 1년', [[`배기량 × cc당 세액`, num(t.gross), `${num(cc)}cc × ${t.unit}원`], ['차령 경감', neg(t.gross - t.tax), '1~2년차 없음 · 3년차부터 5%씩'], ['자동차세', num(t.tax)], ['지방교육세 30%', '+' + num(t.educ)], ['합계', num(t.total)], [`1월 연납 시 (${pct(t.rate, 0)} × 334일/365일 공제)`, num(t.prepaid), `−${won(t.prepay)}`]])}
 ${section('연식별 자동차세', `${num(cc)}cc · 최초 등록 후 몇 년째인지 기준`, table(['차령', '경감', '자동차세', '교육세', '합계', '연납 시'], carAgeRows(cc)))}
 ${section('언제 내나', null, tiles([{ label: '6월 (1기분)', value: t.half }, { label: '12월 (2기분)', value: t.total - t.half }, { label: '1월 연납', value: t.prepaid }]))}
 ${section('배기량이 바뀌면', '1~2년차 연간 합계', chips(neighbors(CARS, cc, 3).map((x) => ({ label: `${num(x)}cc`, value: CT.carTax(x, { year: YEAR }).total, href: carTaxUrl(x), on: x === cc }))))}
 ${ad()}
 ${section('알아두면 좋은 것', null, `<div class="doc">
-<p><b>연납 할인은 줄어드는 중.</b> 1월 연납 공제율이 2023년 7%, 2024·2025년 5%, ${YEAR}년 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)}로 낮아졌고, 다음 해 공제율은 연말 시행령 개정으로 정해집니다. 그래도 위택스에서 1월 16~31일에 신청하면 두 번 낼 것을 한 번에 끝냅니다. 3월·6월·9월 연납도 남은 기간만큼 공제됩니다.</p>
+<p><b>연납 할인은 5%.</b> 2023년 7%에서 낮아져 지금은 5%이고, 남은 기간에만 적용됩니다. 1월 16일부터 말일까지 위택스에서 내면 됩니다. 3월·6월·9월에 내면 얼마인지는 <a href="/car-tax/">연납 계산기</a>에서 볼 수 있습니다.</p>
 <p><b>중고차를 사면 일할 계산.</b> 소유권 이전일을 기준으로 전 주인과 나눠 내고, 차령은 최초 등록일부터 셉니다. 폐차·양도하면 남은 기간분은 환급됩니다.</p>
 <p><b>전기차는 13만원.</b> 배기량이 없는 전기·수소차는 자동차세 10만원 + 교육세 3만원 정액입니다. <a href="/car-tax/ev/">전기차 자동차세</a></p>
 <p><b>배기량 경계에 유의.</b> 1,600cc를 1cc라도 넘으면 cc당 140원이 200원이 되어 세금이 40% 넘게 뜁니다. 1,598cc 차와 1,999cc 차가 갈리는 지점도 여기입니다.</p>
@@ -3141,39 +3152,24 @@ ${CAR_NOTE}`;
   write(url, shell({ url, title: `전기차 자동차세 — 연 ${won(t.total)} (정액 10만원 + 교육세, ${YEAR}년)`, desc: '전기차·수소차 자동차세는 배기량과 관계없이 연 10만원에 지방교육세 3만원을 더한 13만원입니다. 휘발유차와 비교, 납부 시기, 연납.', body, nav: 'loan' }));
 }
 
-/* 2026-11-16 겨울 시즌: 연납은 1월만이 아니다 — 3·6·9월에 내면 남은 달만큼만 공제. 신청은 각 달 16일~말일(위택스·이택스·구청).
- * 공제율은 행안부 고시(시행령)라 다음 해 값은 12월 개정으로 정해진다 — 표는 저장소 값(ANNUAL_DISCOUNT)으로 계산하고 확정 전이면 그렇게 적는다 */
-function carTaxPrepaySection() {
-  const ny = YEAR + 1, rate = CT.ANNUAL_DISCOUNT[ny] ?? CT.ANNUAL_DISCOUNT[YEAR] ?? 0;
-  const months = [[1, 11, '2~12월분'], [3, 9, '4~12월분'], [6, 6, '7~12월분'], [9, 3, '10~12월분']];
-  const cc = 1999, base = CT.carTax(cc, { year: ny }).total;
-  const rows = months.map(([m, n, span]) => ({ cells: [`${m}월 16일~말일`, span, pct(rate * n / 12, 2), num(Math.floor(base * rate * n / 12)), num(base - Math.floor(base * rate * n / 12))] }));
-  return section(`${ny}년 연납 — 언제 내면 얼마 덜 내나`, `1,999cc 1~2년차 연 ${num(base)}원 기준`, table(['신청·납부 기간', '공제 대상', '실제 할인', '덜 내는 돈', '내는 돈'], rows) + `<div class="doc">
-<p><b>1월이 가장 크고, 늦을수록 줄어듭니다.</b> 공제율 ${pct(rate, 0)}를 남은 달 수만큼 나눠 적용하므로 1월은 연세액의 약 ${pct(rate * 11 / 12, 1)}, 9월은 약 ${pct(rate * 3 / 12, 2)}입니다. 6월에 이미 1기분(상반기)을 냈다면 6월·9월 연납은 남은 하반기분에만 적용됩니다.</p>
-<p><b>어디서 신청하나요?</b> 위택스(서울은 이택스)나 관할 시·군·구청 세무과에서 신청하고 그 달 말일까지 냅니다. 한 번 1월 연납을 하면 다음 해부터는 1월에 연납 고지서가 자동으로 나옵니다.</p>
-<p><b>연납한 뒤 차를 팔거나 폐차하면?</b> 소유권을 넘긴 날 이후 남은 기간의 세금은 일할 계산해 돌려받습니다(신청 또는 자동 환급 — 관할 지자체 안내 확인).</p>
-<p><b>${ny}년 공제율은 확정됐나요?</b> 공제율은 지방세법 시행령으로 정하고 해마다 연말에 바뀔 수 있습니다. 이 표는 ${ny}년에도 ${pct(rate, 0)}를 가정해 계산했습니다 — 1월 고지서나 위택스에 나온 금액이 정확합니다.</p>
-</div>`);
-}
-
 function carTaxIndex() {
   const rows = CARS.map((cc) => { const t = CT.carTax(cc, { year: YEAR }), t5 = CT.carTax(cc, { age: 5, year: YEAR }); return { cells: [`<a href="${carTaxUrl(cc)}">${num(cc)}cc</a>${CAR_EX[cc] ? `<br><small>${CAR_EX[cc]}</small>` : ''}`, `${t.unit}원`, num(t.tax), num(t.educ), num(t.total), num(t.prepaid), num(t5.total)] }; });
+  const cx = carPrepayBox(YEAR + 1, section);   /* 다음 해 1월 연납 — 요율은 ANNUAL_DISCOUNT 에 그해 값이 있어야 한다 */
   const body = `
 ${crumb([['/', '홈'], [null, '자동차세']])}
-<h1 class="title">자동차세 계산표 — 배기량별 연간 세금과 연납</h1>
-<p class="meta">${YEAR}년 비영업용 승용차 · cc당 80·140·200원 · 지방교육세 30% 포함 · 1월 연납 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)} 공제</p>
-${lead(`자동차세는 배기량에 cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 초과 200원)을 곱하고 지방교육세 30%를 더합니다. 경차 998cc는 연 ${won(CT.carTax(998).total)}, 1,598cc는 ${won(CT.carTax(1598).total)}, 1,999cc는 ${won(CT.carTax(1999).total)}입니다. 등록 3년차부터 해마다 5%씩 줄어 12년차에는 절반이 되고, 전기차는 정액 ${won(CT.carTax(0, { ev: true }).total)}입니다.`)}
+<h1 class="title">자동차세, 1월에 연납하면 얼마 아낄까</h1>
+${cx.box}
+${cx.how}
 ${section('배기량별', '원 · 배기량을 누르면 연식별 표', table(['배기량', 'cc당', '자동차세', '교육세', '연 합계 (1~2년차)', '연납 시', '5년차 합계'], rows))}
 ${ad()}
-${carTaxPrepaySection()}
 ${section('전기차·수소차', null, list([{ href: '/car-tax/ev/', title: '전기차 자동차세', sub: '배기량 없이 정액 10만원 + 교육세', value: CT.carTax(0, { ev: true }).total }]))}
 ${section('자주 묻는 것', null, `<div class="doc">
-<p><b>연납하면 얼마나 이득인가요?</b> ${YEAR}년 공제율 ${pct(CT.ANNUAL_DISCOUNT[YEAR] || 0, 0)}를 2~12월분에 적용하니 실제 할인은 연세액의 약 ${pct((CT.ANNUAL_DISCOUNT[YEAR] || 0) * 11 / 12, 1)}입니다. 1,999cc면 약 ${won(CT.carTax(1999, { year: YEAR }).prepay)}입니다. 다음 해 공제율은 연말 시행령 개정으로 정해지니 1월 고지서 금액을 확인하세요.</p>
-<p><b>차령은 어떻게 세나요?</b> 최초 등록 연도를 1년차로 보고 해가 바뀔 때마다 1년씩 더합니다. 3년차 5%, 4년차 10% … 12년차 이상 50%입니다. 중고차도 최초 등록일 기준입니다.</p>
+<p><b>세금은 어떻게 정해지나요?</b> 배기량에 cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 그보다 크면 200원)을 곱하고 지방교육세 30%를 더합니다. 전기차는 배기량과 상관없이 1년에 ${won(CT.carTax(0, { ev: true }).total)}입니다.</p>
+<p><b>차령은 어떻게 세나요?</b> 최초 등록 연도를 1년차로 보고 해가 바뀔 때마다 1년씩 더합니다. 3년차 5%, 4년차 10% … 12년차 이상 50%입니다. 7~12월에 등록한 차는 상반기분만 한 해 적게 셉니다. 중고차도 최초 등록일 기준입니다.</p>
 <p><b>자동차 취득세와 다른가요?</b> 취득세는 살 때 한 번(승용차 7%), 자동차세는 보유하는 동안 해마다 내는 세금입니다.</p>
 </div>`)}
 ${CAR_NOTE}`;
-  write('/car-tax/', shell({ url: '/car-tax/', title: `자동차세 계산표 — 배기량별 연간 세금·연납 할인·연식 경감 (${YEAR}년)`, desc: '998cc부터 5,000cc까지 배기량별 자동차세와 지방교육세, 1월 연납 공제, 연식별 경감을 표로 정리했습니다. 전기차 정액 13만원.', body, nav: 'loan' }));
+  write('/car-tax/', shell({ url: '/car-tax/', title: `${YEAR + 1} 자동차세 연납 계산기 — 1월에 내면 얼마 아끼나, 배기량별 세금표`, desc: `배기량과 등록 연도를 넣으면 ${YEAR + 1}년 1월·3월·6월·9월에 한꺼번에 낼 때 아끼는 돈을 계산합니다. 1,999cc 새 차는 1월에 ${won(CT.carTax(1999, { year: YEAR + 1 }).prepay)}. 납부 기간과 내는 곳, 배기량별 자동차세표까지.`, body, nav: 'loan', scripts: ['/js/engine.js', '/js/car-tax.js'] }));
 }
 
 /* ---------- LTV 대출 한도 ---------- */
@@ -4332,6 +4328,7 @@ annualIndex(); ANNUAL_YEARS.forEach(annualYearPage); ANNUAL_PAYS.forEach(annualP
 nhisIndex(); NHIS_E.forEach(nhisEmpPage); NHIS_L.forEach(nhisLocalPage);
 buildDependent({ write, shell, crumb, lead, section, table, list, ad, YEAR });
 buildDec({ write, shell, crumb, lead, section, table, tiles, list, ad });   /* 2026-11-28 해외주식 양도세 · 2027 기준 중위소득 */
+buildJanuary({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 공무원 봉급표 · 물가 계산기 */
 buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
 docs();

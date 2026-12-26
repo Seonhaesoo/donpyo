@@ -9,17 +9,17 @@ import * as PY from '../engine/pyeong.mjs';
 import * as PP from '../engine/prepay.mjs';
 import { num, won, manwon } from '../engine/fmt.mjs';
 
-const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+export const ext = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
 export const FSC_PREPAY = 'https://www.fsc.go.kr/no010101/83833';                               /* 금융위원회 「1월 13일(월) 신규 대출부터 중도상환수수료율이 인하됩니다」 (2025.1.9) — 2026-12-26 원문 대조 */
 const FSC_COOP = 'https://www.korea.kr/briefing/pressReleaseView.do?newsId=156723710';          /* 금융위원회 「내년부터 상호금융권도 중도상환수수료가 인하됩니다!」 (2025.10.22) — 같은 날 대조 */
 const LAW_CONSUMER = 'https://www.law.go.kr/법령/금융소비자보호에관한법률/제20조';                /* 제1항 제4호 나목 — 같은 날 대조 */
 const LAW_SUPPLY = 'https://www.law.go.kr/법령/주택공급에관한규칙/제21조';                        /* 제5항 주거전용면적·주거공용면적 — 같은 날 대조 */
 
-const seg = (id, label, items) => `<div class="seg ev-seg" id="${id}" role="group" aria-label="${label}">${items.map(([v, t], i) => `<button type="button" data-v="${v}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
-const hero = (p, o) => `<div class="hero" id="${p}-hero" aria-live="polite"><div class="hero-label" id="${p}-label">${o.label}</div><div class="hero-num"><span class="num" id="${p}-result">${o.value}</span><span class="unit" id="${p}-unit">${o.unit}</span></div><div class="hero-sub" id="${p}-sub">${o.sub}</div></div>`;
-const tile = (label, value, id = '') => `<div class="tile"><small${id ? ` id="${id}-l"` : ''}>${label}</small><span class="num"${id ? ` id="${id}"` : ''}>${value}</span></div>`;
-const field = (id, label, unit, value, o = {}) => `<label class="ye-f ev-f"><span id="${id}-l">${label}</span><span class="ev-in"><input id="${id}" type="text" inputmode="decimal" autocomplete="off"${o.comma === false ? '' : ' data-comma'} value="${value}"${o.ph ? ` placeholder="${o.ph}"` : ''}><i id="${id}-u">${unit}</i></span></label>`;
-const rows = (items) => `<div class="ledger">${items.map(([a, b, c]) => `<div class="lg-row"><div class="lbl"><span>${a}</span><small>${b}</small></div><span class="num">${c}</span></div>`).join('')}</div>`;
+export const seg = (id, label, items) => `<div class="seg ev-seg" id="${id}" role="group" aria-label="${label}">${items.map(([v, t], i) => `<button type="button" data-v="${v}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
+export const hero = (p, o) => `<div class="hero" id="${p}-hero" aria-live="polite"><div class="hero-label" id="${p}-label">${o.label}</div><div class="hero-num"><span class="num" id="${p}-result">${o.value}</span><span class="unit" id="${p}-unit">${o.unit}</span></div><div class="hero-sub" id="${p}-sub">${o.sub}</div></div>`;
+export const tile = (label, value, id = '') => `<div class="tile"><small${id ? ` id="${id}-l"` : ''}>${label}</small><span class="num"${id ? ` id="${id}"` : ''}>${value}</span></div>`;
+export const field = (id, label, unit, value, o = {}) => `<label class="ye-f ev-f"><span id="${id}-l">${label}</span><span class="ev-in"><input id="${id}" type="text" inputmode="decimal" autocomplete="off"${o.comma === false ? '' : ' data-comma'} value="${value}"${o.ph ? ` placeholder="${o.ph}"` : ''}><i id="${id}-u">${unit}</i></span></label>`;
+export const rows = (items) => `<div class="ledger">${items.map(([a, b, c]) => `<div class="lg-row"><div class="lbl"><span>${a}</span><small>${b}</small></div><span class="num">${c}</span></div>`).join('')}</div>`;
 
 export function buildEveryday(ctx) {
   const { write, shell, crumb, section, table, list, ad, today } = ctx;

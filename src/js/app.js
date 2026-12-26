@@ -26,6 +26,10 @@
     var t = (s || '').replace(/,/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (!t) return null;
     if (/최저/.test(t)) return { href: '/minimum-wage/', label: '올해 최저임금' };
+    if (/공무원|봉급|호봉|\d\s*급(?!여)|경찰|소방|순경|교사|교원|군인|하사|중사|상사|소위|중위(?!\s*소득)|대위|병장/.test(t) && !/중위\s*소득|연금|퇴직|육아|휴직/.test(t)) return { href: '/gov-pay/' + (/경찰|소방|순경/.test(t) ? '#police' : /교사|교원/.test(t) ? '#teacher' : /군인|하사|중사|상사|소위|중위|대위/.test(t) ? '#army' : /병장/.test(t) ? '#table' : ''), label: '공무원 봉급표' };
+    if (/물가|인플레|화폐\s*가치/.test(t)) return { href: '/inflation/', label: '물가 계산기' };
+    if (/신용\s*카드|체크\s*카드|카드\s*(?:소득)?\s*공제/.test(t)) return { href: '/yearend/#card', label: '카드 얼마나 더 써야 공제될까' };
+    if (/연납/.test(t) && !/\d{3}/.test(t)) return { href: '/car-tax/', label: '자동차세 연납 계산기' };
     if (/중도\s*상환/.test(t)) return { href: '/prepay-fee/', label: '중도상환수수료 계산기' };
     if (/더치|[nN엔]\s*빵|나눠\s*내/.test(t)) return { href: '/split/', label: '더치페이 계산기' };
     if (/평수|평형|㎡|제곱미터/.test(t) || /^\d+(\.\d+)?\s*평$/.test(t)) return { href: '/pyeong/', label: '평수 계산기' };

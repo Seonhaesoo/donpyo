@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { YEAR, RATES, PENSION_SCHEDULE } from '../data/rates.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
+import { GOV } from '../data/govpay.mjs';
+import { CPI_INDEX, CPI_NOW } from '../data/cpi.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8');
@@ -27,14 +29,14 @@ export function makeBundle(NT = 200000) {
     wrap('K', strip(read('rank.mjs')), ['rank', 'incomeAt', 'STAT']),
     wrap('A', strip(read('age.mjs')), ['ageRank', 'medianOf']),
     wrap('G', strip(read('goal.mjs')), ['monthsToGoal', 'balanceAfter', 'fmtMonths']),
-    wrap('Y', strip(read('retire.mjs')) + '\n' + strip(read('yearend.mjs')), ['basicTax', 'severance', 'severanceByDate', 'severanceTax', 'yearEnd', 'cardDeduction', 'cardCap', 'earnedIncomeDeduction']),
+    wrap('Y', strip(read('retire.mjs')) + '\n' + strip(read('yearend.mjs')), ['basicTax', 'severance', 'severanceByDate', 'severanceTax', 'yearEnd', 'cardDeduction', 'cardCap', 'cardPlan', 'earnedIncomeDeduction']),
     wrap('S', strip(read('subscription.mjs')), ['subscriptionScore', 'homelessScore', 'familyScore', 'accountScore', 'subGrade', 'maxForFamily', 'SUB_MAX', 'HOMELESS_TABLE', 'FAMILY_TABLE', 'ACCOUNT_TABLE']),
     wrap('P', strip(read('parental.mjs')), ['parentalLeave', 'monthPay', 'bothTotal', 'babyBenefits', 'benefitTimeline', 'ageMonths', 'MODES', 'BENEFITS', 'BOTH_CAPS', 'NORMAL_CAPS', 'LEAVE_MIN']),
     wrap('E', strip(read('electric.mjs')), ['electricBill', 'marginalPerKwh', 'PLANS', 'SEASONS']),
     wrap('EI', strip(read('eitc.mjs')), ['eitc', 'workCredit', 'childCredit', 'propertyFactor', 'phaseText', 'TYPES', 'CTC', 'PROPERTY_LIMIT', 'PROPERTY_HALF', 'EITC_ASOF']),
     wrap('NP', strip(read('pension.mjs')), ['pension', 'shiftTable', 'premium', 'premiumTable', 'payback', 'startAge', 'yearsFactor', 'A_VALUE', 'B_MIN', 'B_MAX', 'DEFAULT_CONST', 'MIN_YEARS', 'RATE_SCHEDULE']),
     wrap('CG', strip(read('capgain.mjs')), ['capitalGains', 'longTermRate', 'bracketOf', 'EXEMPT_PRICE', 'BASIC_DEDUCTION', 'SURCHARGE_UNTIL', 'SURCHARGE']),
-    wrap('CC', strip(read('cartax.mjs')) + '\n' + strip(read('carcost.mjs')), ['carTax', 'carCost', 'depreciationRate', 'FUELS', 'DEFAULTS', 'CARCOST_ASOF']),
+    wrap('CC', strip(read('cartax.mjs')) + '\n' + strip(read('carcost.mjs')), ['carTax', 'carPrepay', 'carCost', 'depreciationRate', 'FUELS', 'DEFAULTS', 'CARCOST_ASOF']),
     wrap('AN', strip(read('annual.mjs')), ['annualDays', 'underOneYear', 'prorated', 'annualPay', 'annualByHire: byHire', 'annualByFiscal: byFiscal', 'annualToDate: toDate', 'annualMonths: monthsBetween', 'bumpYears', 'ANNUAL_BASE', 'ANNUAL_MAX', 'UNDER_ONE_MAX', 'ANNUAL_HOURS', 'DAY_HOURS', 'ANNUAL_ASOF', 'PRESCRIPTION']),
     wrap('FL', strip(read('freelance.mjs')), ['withholding', 'grossUp', 'freelanceYearly: yearly', 'FREE_TYPES: TYPES', 'BUSINESS_RATE', 'OTHER_RATE', 'OTHER_EXPENSE', 'OTHER_MIN', 'OTHER_SEPARATE', 'FREELANCE_ASOF']),
     wrap('NH', strip(read('nhis.mjs')), ['nhisEmployee: employee', 'nhisLocal: local', 'longTerm', 'propertyPoints', 'PROPERTY_TABLE', 'HEALTH_RATE', 'HALF_RATE', 'CARE_RATE', 'WAGE_MAX', 'WAGE_MIN', 'PREMIUM_MAX', 'PREMIUM_MIN', 'POINT_VALUE', 'LOCAL_MIN', 'LOCAL_MIN_INCOME', 'PROPERTY_DEDUCTION', 'NHIS_ASOF', 'NHIS_URL', 'HEALTH_PCT', 'HALF_PCT', 'CARE_PCT']),
@@ -49,7 +51,9 @@ export function makeBundle(NT = 200000) {
     wrap('PY', strip(read('pyeong.mjs')), ['PYEONG', 'EX_RATE', 'toPyeong', 'toM2', 'aptSize', 'exclusive', 'sizeSvg']),
     wrap('PP', strip(read('prepay.mjs')), ['addMonths', 'prepayFee', 'prepayCompare', 'prepayTimeline']),
     wrap('SP', strip(read('split.mjs')), ['SPLIT_MAX', 'settle']),
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP);`,
+    wrap('GP', `const { insurance, incomeTax } = T; const GOV = ${JSON.stringify(GOV, (k, v) => (v === Infinity ? 1e9 : v))};\n` + strip(read('govpay.mjs')), ['GOV', 'govPay', 'govYears', 'govSteps', 'govBase', 'govJobOf']),   /* 2026-12-26 공무원 봉급 */
+    wrap('IF', `const CPI_INDEX = ${JSON.stringify(CPI_INDEX)}, CPI_NOW = ${JSON.stringify(CPI_NOW)}; const { num, manwon } = F;\n` + strip(read('inflation.mjs')), ['priceMove', 'priceText', 'cpiSvg', 'cpiYears']),   /* 2026-12-26 물가 */
+    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
 }

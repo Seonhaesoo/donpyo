@@ -63,11 +63,29 @@
     $('ye-best-note').textContent = list.length ? '해당하는 것만 보세요. 하나씩만 했을 때 금액이라 여러 개를 하면 합보다 적을 수 있고, 다 해도 결정세액 ' + won(r.total) + '까지만 줄어요.' : r.total > 0 ? '지금 넣은 값에서는 더 줄일 큰 항목이 없어요.' : '낼 세금이 이미 0원이라 공제를 더 챙겨도 달라지지 않아요.';
   }
 
+  /* 카드 얼마나 더 — 위 계산기의 연봉·카드 칸과 같은 값을 쓴다 */
+  var KP = { 'yk-annual': 'ye-annual', 'yk-credit': 'ye-credit', 'yk-check': 'ye-check' };
+  var cash = function (v) { return v >= 10000 ? D.manwon(Math.ceil(v / 10000) * 10000) : won(v); };
+  function card(bad, gross, kids) {
+    if (!$('yk')) return;
+    Object.keys(KP).forEach(function (k) { if (document.activeElement !== $(k)) $(k).value = $(KP[k]).value === '' ? '' : num(val(KP[k])); });
+    var ask = bad || !gross;
+    $('yk-bar').hidden = !!ask; $('yk-bar').nextElementSibling.hidden = !!ask;
+    if (ask) { $('yk-v').textContent = bad ? '금액을 확인해 주세요' : '연봉을 넣어 주세요'; $('yk-s').textContent = bad || '총급여의 25%를 넘게 써야 공제가 시작돼요'; return; }
+    var c = D.cardPlan(gross, val('ye-credit') * 10000, val('ye-check') * 10000, kids);
+    $('yk-v').textContent = c.left > 0 ? cash(c.left) + ' 더 써야 공제가 시작돼요' : c.ded >= c.cap ? '한도 ' + D.manwon(c.cap) + '을 다 채웠어요' : c.ded > 0 ? '공제가 시작됐어요. 지금 ' + won(c.ded) + ' 공제' : '이제부터 쓰는 돈은 공제돼요';
+    $('yk-s').textContent = c.left > 0 ? '총급여의 25%인 ' + cash(c.th) + '까지는 어떤 카드를 써도 공제가 없어요'
+      : c.ded >= c.cap ? '더 써도 이 공제는 늘지 않아요. 전통시장·대중교통 한도는 따로 남아 있어요'
+      : '한도 ' + D.manwon(c.cap) + '까지 체크카드로 ' + cash(c.moreCheck) + ' 또는 신용카드로 ' + cash(c.moreCredit) + ' 더 쓰면 꽉 차요';
+    $('yk-bar').firstElementChild.style.width = Math.min(100, c.used / (c.th * 2) * 100).toFixed(1) + '%';
+    $('yk-th').textContent = '공제 시작 ' + cash(c.th);
+  }
+
   function calc() {
     var annual = val('ye-annual') * 10000;
     /* 원 단위로 넣은 것 같으면 계산하지 않고 안내만 한다 */
     var hint = D.unitHint(val('ye-annual'), 1000000, 4200) || D.unitHint(Math.max.apply(null, ['ye-prepaid', 'ye-credit', 'ye-check', 'ye-med', 'ye-ins', 'ye-edu', 'ye-rent', 'ye-pa', 'ye-house', 'ye-don'].map(val)), 1000000, 300);
-    if (hint) { $('ye-result-label').textContent = '금액을 확인해 주세요'; $('ye-result').textContent = '0'; $('ye-result-sub').textContent = hint; $('ye-rows').innerHTML = $('ye-tips').innerHTML = ''; $('ye-best').hidden = true; return; }
+    if (hint) { $('ye-result-label').textContent = '금액을 확인해 주세요'; $('ye-result').textContent = '0'; $('ye-result-sub').textContent = hint; $('ye-rows').innerHTML = $('ye-tips').innerHTML = ''; $('ye-best').hidden = true; card(hint, 0, 0); return; }
     $('ye-more-note').textContent = moreNote();
     var mealFree = $('ye-meal').checked ? 2400000 : 0;
     var gross = Math.max(0, annual - mealFree);
@@ -88,6 +106,7 @@
       prepaid: prepaid,
     };
     var r = D.yearEnd(input);
+    card('', gross, kids + young);
     var sign = r.refund >= 0 ? '13월의 월급 — 환급 예상 (추정)' : '추가 납부 예상 (추정)';
     $('ye-result-label').textContent = sign;
     $('ye-result').textContent = num(Math.abs(r.refund));
@@ -119,6 +138,7 @@
   Array.prototype.forEach.call(document.querySelectorAll('#ye-form input'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   $('ye-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });
   fields.concat(keep).forEach(function (el) { el.addEventListener('change', remember); if (el.type !== 'checkbox') el.addEventListener('input', function () { if (keep.checked) remember(); }); });
+  Object.keys(KP).forEach(function (k) { if ($(k)) $(k).addEventListener('input', function () { $(KP[k]).value = this.value; $(KP[k]).dispatchEvent(new Event('input')); }); });
   calc();
   $('ye-tips').className += ' on';
 

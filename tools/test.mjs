@@ -292,7 +292,7 @@ ok(CT.carTax(1999).total === 519740, '1,999cc 51만 9,740원', CT.carTax(1999).t
 ok(CT.carTax(998).tax === 79840 && CT.carTax(1000).unit === 80 && CT.carTax(1001).unit === 140, 'cc 구간 경계');
 ok(CT.carTax(1598, { age: 5 }).discount === 0.15 && CT.carTax(1598, { age: 12 }).discount === 0.5 && CT.carTax(1598, { age: 20 }).discount === 0.5, '차령 경감 5년차 15% · 12년차 이상 50%');
 ok(CT.carTax(0, { ev: true }).total === 130000, '전기차 13만');
-ok(CT.carTax(1598, { year: 2026 }).prepay === Math.floor(290836 * 0.05 * 11 / 12), '2026년 연납 5% × 11/12');
+ok(CT.carTax(1598, { year: 2026 }).prepay === Math.floor(290836 * 0.05 * 334 / 365), '2026년 1월 연납 5% × 334/365 (지방세법 제128조제3항)');
 
 /* LTV */
 ok(LV.ltvLimit(1000000000, 'regulated').limit === 400000000, '10억 규제지역 40%');
@@ -661,6 +661,42 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
 
   const vm5 = await import('node:vm'); const { makeBundle: mb5 } = await import('./bundle.mjs'); const c5 = { window: {} }; vm5.runInNewContext(mb5(200000), c5); const B5 = c5.window.Donpyo, J = JSON.stringify;
   ok(J(B5.percentView('off', [59000, 30, 10])) === J(PC.percentView('off', [59000, 30, 10])) && B5.toPyeong(84) === PY.toPyeong(84) && B5.sizeSvg(84, 59) === PY.sizeSvg(84, 59) && J(B5.prepayCompare(o)) === J(c) && J(B5.settle({ people: 3, items: [{ amount: 100000, payer: 0, share: [0, 1, 2] }], unit: 100 })) === J(s2), '번들 percentView · toPyeong · prepayCompare · settle');
+}
+
+/* 2026-12-26 1월에 찾는 것 — 공무원 봉급·물가·자동차세 연납·카드 문턱 */
+{
+  const GP = await import('../engine/govpay.mjs'), { GOV } = await import('../data/govpay.mjs'), IF = await import('../engine/inflation.mjs'), { CPI_INDEX, CPI_NOW } = await import('../data/cpi.mjs');
+  /* 봉급표 — 인사혁신처 표의 첫·끝 칸과 중간 칸을 원문에서 따로 읽어 대조 */
+  const pay = [['g9', 1, 2133000], ['g9', 5, 2226100], ['g8', 6, 2412900], ['g7', 7, 2798700], ['g6', 7, 3101500], ['p1', 31, 3869200], ['p4', 31, 4954300], ['p5', 32, 5372500], ['teacher', 1, 2041500], ['teacher', 21, 3600700], ['teacher', 40, 6205700], ['hasa', 3, 2175600], ['wonsa', 1, 3568100], ['junwi', 27, 5692900], ['soryeong', 2, 3536000]];
+  ok(pay.every(([g, s, v]) => GP.govBase(g, s) === v), '공무원 봉급표 — 원문 15칸', pay.filter(([g, s, v]) => GP.govBase(g, s) !== v).join());
+  ok(Object.values(GOV.rows).every((r) => r[2].every((v, i, a) => Number.isInteger(v) && (!i || v > a[i - 1]))) && Object.values(GOV.jobs).flatMap((j) => j.grades).every((g) => GOV.rows[g]) && RATES[GOV.year] && (!GOV.next || RATES[GOV.next.year]), '봉급표 — 호봉이 오르면 봉급도 오름, 그해 요율이 있음');
+  const a = GP.govPay({ grade: 'g9', step: 1 });
+  ok(a.gross === 2133000 + 175000 + 160000 + 30000 && a.holiday === 1279800 && a.bonus === 213300 && a.annual === a.gross * 12 + 2 * (1279800 + 213300), '9급 1호봉 — 매달 받는 돈과 1년 합계', a.annual);
+  ok(a.pension === Math.floor(Math.round((2338000 * 12 + 2 * 1493100) / 12) * 0.09 / 10) * 10 && a.tax + a.local === incomeTax(2338000, 1, 0).total && a.net === a.gross - a.pension - a.health - a.care - a.tax - a.local, '9급 1호봉 — 기여금 9%, 소득세는 간이세액표', JSON.stringify(a));
+  const tc = GP.govPay({ grade: 'teacher', step: 9, homeroom: true, head: true }), ar = GP.govPay({ grade: 'hasa', step: 1 });
+  ok(tc.teach === 600000 && tc.assist === 0 && tc.years === 0 && ar.pensionRate === 0.07 && ar.assist === 165000 && GP.govPay({ grade: 'hasa', step: 1, next: true }).assist === 175000, '교사 수당·군인연금 7%·하사 직급보조비');
+  ok([[0, 0.1, 30000], [2, 0.2, 30000], [5, 0.25, 50000], [9, 0.45, 50000], [10, 0.5, 60000], [19, 0.5, 80000], [20, 0.5, 110000], [25, 0.5, 130000]].every(([y, b, e]) => { const x = GP.govPay({ grade: 'g7', step: 1, years: y }); return x.bonus === Math.round(2317100 * b) && x.extra === e; }) && GP.govPay({ grade: 'jungsa', step: 1, years: 5 }).extra === 40000, '정근수당·가산금 — 별표 2 경계');
+  ok(GP.govPay({ grade: 'g9', step: 1, spouse: true, kids: 4 }).family === 40000 + 50000 + 80000 + 240000 && GP.govPay({ grade: 'g9', step: 999 }).step === 31 && GP.govPay({ grade: 'g9', step: -5 }).step === 1, '가족수당·호봉 범위 밖');
+  let gbad = 0; for (const g of Object.keys(GOV.rows)) for (let s = 1; s <= GP.govSteps(g); s++) { const x = GP.govPay({ grade: g, step: s }), y = GP.govPay({ grade: g, step: s, next: true }); if (!(x.net > 0 && x.net < x.gross && y.net > x.net)) gbad++; } ok(gbad === 0, '모든 급수·호봉 — 실수령이 세전보다 적고 예상액이 더 많음', gbad);
+  if (GOV.next) ok(GP.govPay({ grade: 'g9', step: 1, next: true }).base === 2216200, '예상 봉급 = 봉급 × 1.039, 100원 단위');
+
+  const m = IF.priceMove(1000000, 2000, 'now');
+  ok(near(m.value, 1000000 * 103.36 / 54.158, 1e-6) && IF.priceText(m.value) === '191만원' && m.span === 26 && IF.priceMove(1, 1964, 'now') === null && IF.priceMove(100, 2010, 2010).change === 0, '물가 — 2000년의 100만원', m.value);
+  ok(IF.cpiYears().length === 61 && CPI_INDEX[2025] === 100 && near(CPI_INDEX[2022] / CPI_INDEX[2021] - 1, 0.051, 0.0005) && near(CPI_INDEX[1998] / CPI_INDEX[1997] - 1, 0.075, 0.0005) && CPI_NOW.value > 100, '물가지수 — 61년치, 발표된 등락률(2022년 5.1%, 1998년 7.5%)과 같음');
+  ok(IF.cpiYears().every((y) => !/NaN|undefined/.test(IF.cpiSvg(y, 'now') + IF.cpiSvg('now', y))), '물가 그림');
+
+  const t = CT.carTax(1999, { year: 2027 });
+  ok([1, 3, 6, 9].map((k) => CT.carPrepay(t, k).cut).join() === '23779,19579,12993,6496' && CT.carPrepay(t, 9).pay === 259870 - 6496 && CT.carPrepay(t, 1).pay === 519740 - 23779, '연납 — 지방세법 제128조제3항 식 네 가지', [1, 3, 6, 9].map((k) => CT.carPrepay(t, k).cut).join());
+  const late = CT.carTax(1999, { year: 2027, age: 4, late: true });
+  ok(late.tax === 369815 && late.total === 480759 && late.second === 233883 && CT.carTax(1999, { age: 20, late: true }).tax === CT.carTax(1999, { age: 20 }).tax && CT.carPrepay(CT.carTax(1999, { year: 2028 }), 1).cut === 0, '7~12월 등록 — 상반기만 차령 한 해 적게', JSON.stringify(late));
+
+  const P = YE.cardPlan(39600000, 15000000, 5000000);
+  ok(P.th === 9900000 && P.left === 0 && P.ded === 2265000 && P.moreCheck === 2450000 && P.moreCredit === 4900000, '카드 — 문턱을 넘긴 뒤 한도까지', JSON.stringify(P));
+  const P2 = YE.cardPlan(39600000, 5000000, 0), P3 = YE.cardPlan(39600000, 5000000, 4900000 + P2.cap / 0.3);
+  ok(P2.left === 4900000 && P2.ded === 0 && P2.moreCheck === 14900000 && P2.moreCredit === 24900000 && P3.moreCheck === 0 && P3.ded === P3.cap && YE.cardPlan(39600000, 0, 0).left === 9900000, '카드 — 문턱 아래·한도 도달', JSON.stringify([P2, P3]));
+
+  const vm6 = await import('node:vm'); const { makeBundle: mb6 } = await import('./bundle.mjs'); const c6 = { window: {} }; vm6.runInNewContext(mb6(200000), c6); const B6 = c6.window.Donpyo, J = JSON.stringify;
+  ok(J(B6.govPay({ grade: 'teacher', step: 40, years: 31, next: true })) === J(GP.govPay({ grade: 'teacher', step: 40, years: 31, next: true })) && J(B6.priceMove(5, 1970, 2020)) === J(IF.priceMove(5, 1970, 2020)) && B6.cpiSvg(1970, 'now') === IF.cpiSvg(1970, 'now') && J(B6.carPrepay(t, 3)) === J(CT.carPrepay(t, 3)) && J(B6.cardPlan(39600000, 5000000, 0)) === J(P2), '번들 govPay · priceMove · carPrepay · cardPlan');
 }
 
 console.log(`test: ${pass} pass, ${fail} fail`);

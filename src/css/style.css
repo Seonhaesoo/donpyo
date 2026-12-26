@@ -428,3 +428,7 @@ details.fold .ledger .lg-head { display: none; }
 .tx .ye-more, .tx .ledger { margin-top: 14px; }
 .tx-next { margin: 14px 0 0; }
 .tx-next .btn { width: 100%; box-sizing: border-box; }
+/* 연말정산 — 계산이 끝나기 전 자리를 미리 잡아 화면이 밀리지 않게 (2026-12-26) */
+#ye-result-sub { min-height: 63px; }
+#ye-tips:empty:not(.on) { min-height: 560px; }
+@media (min-width: 768px) { #ye-result-sub { min-height: 0; } #ye-tips:empty:not(.on) { min-height: 420px; } }

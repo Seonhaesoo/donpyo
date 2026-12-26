@@ -119,6 +119,7 @@
   $('ye-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });
   fields.concat(keep).forEach(function (el) { el.addEventListener('change', remember); if (el.type !== 'checkbox') el.addEventListener('input', function () { if (keep.checked) remember(); }); });
   calc();
+  $('ye-tips').className += ' on';
 
   /* 맞벌이 — 자녀와 부모님을 나누는 모든 경우를 계산해 부부 세금 합계가 가장 적은 쪽을 찾는다 */
   var cf = $('yc-form');

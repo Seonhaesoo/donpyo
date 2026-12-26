@@ -238,13 +238,15 @@ const PAPER = {
   resign: ['resignation', '사직서 양식', '퇴사일을 넣고 PDF·한글로 저장'], career: ['career', '경력증명서 양식', '퇴사할 때 회사에서 받기'],
   labor: ['labor', '근로계약서 양식', '시급·근무시간·쉬는 시간까지'], slip: ['payslip', '급여명세서 양식', '법에서 적으라는 항목대로'],
   loan: ['loan', '차용증 양식', '원금·이자·갚는 날을 적기'], free: ['dismissal', '해촉증명서 양식', '프리랜서 일이 끝났을 때'], quote: ['quote', '견적서 양식', '공급가액·부가세 자동 계산'],
+  lease: ['lease', '임대차계약서 양식', '전세·월세, 특약까지 한 장'], budget: ['/budget/', '엑셀 가계부 만들기', '달마다 저절로 합계'], bill: ['receipt', '간이영수증 양식', '합계·한글 금액 자동'],
 };
 const PAPERS = {
   '/retire/': ['resign', 'career'], '/unemployment/': ['resign', 'career'], '/guide/leaving-job-money/': ['resign', 'career'], '/guide/unemployment-benefit/': ['resign'], '/guide/severance-tax/': ['resign'],
-  '/hourly/': ['labor', 'slip'], '/minimum-wage/': ['labor'], '/guide/weekly-holiday-pay/': ['labor', 'slip'], '/overtime/': ['slip', 'labor'], '/annual/': ['slip'], '/monthly/': ['slip'], '/prorate/': ['slip', 'resign'],
-  '/loan/': ['loan'], '/gift-tax/': ['loan'], '/guide/gift-tax-guide/': ['loan'], '/freelance/': ['free'], '/nhis/': ['free'], '/vat/': ['quote'],
+  '/hourly/': ['labor', 'slip'], '/minimum-wage/': ['labor'], '/guide/weekly-holiday-pay/': ['labor', 'slip'], '/overtime/': ['slip', 'labor'], '/annual/': ['slip'], '/monthly/': ['slip', 'budget'], '/prorate/': ['slip', 'resign'],
+  '/loan/': ['loan'], '/gift-tax/': ['loan'], '/guide/gift-tax-guide/': ['loan'], '/freelance/': ['free'], '/nhis/': ['free'], '/vat/': ['quote', 'bill'],
+  '/jeonse/': ['lease'], '/wolse/': ['lease'], '/guide/jeonse-conversion/': ['lease'], '/salary/': ['budget'], '/net/': ['budget'], '/goal/': ['budget'], '/guide/net-pay-steps/': ['budget'],
 };
-const papers = (url) => (PAPERS[url] ? `\n<section class="section"><h2>필요한 서류 쓰기</h2><div class="list">${PAPERS[url].map((k) => `<a href="${FORM}${PAPER[k][0]}/"><span class="t"><b>${PAPER[k][1]}</b><small>${PAPER[k][2]} · 파일첩</small></span>${CHEV}</a>`).join('')}</div></section>` : '');
+const papers = (url) => (PAPERS[url] ? `\n<section class="section"><h2>${PAPERS[url].every((k) => k === 'budget') ? '이어서 쓰기' : '필요한 서류 쓰기'}</h2><div class="list">${PAPERS[url].map((k) => `<a href="${PAPER[k][0][0] === '/' ? `https://filecheop.com${PAPER[k][0]}` : `${FORM}${PAPER[k][0]}/`}"><span class="t"><b>${PAPER[k][1]}</b><small>${PAPER[k][2]} · 파일첩</small></span>${CHEV}</a>`).join('')}</div></section>` : '');
 function shell(o) {
   /* 금액 조합 페이지는 구글에만 뺀다('google' → googlebot noindex). 네이버 유입 대부분이 이 페이지들이라
    * robots noindex(모든 검색엔진)로 두면 네이버에서도 빠진다 (2026-10-24 감사). noindex: true 는 약관·위젯·부가 페이지처럼 어디서도 뺄 것 */

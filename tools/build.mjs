@@ -29,6 +29,10 @@ import * as JB from '../engine/jongbu.mjs';
 import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
+import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
+import * as PC from '../engine/percent.mjs';
+import * as PY from '../engine/pyeong.mjs';
+import * as PP from '../engine/prepay.mjs';
 import * as CT from '../engine/cartax.mjs';
 import * as LV from '../engine/ltv.mjs';
 import * as SB from '../engine/subscription.mjs';
@@ -131,6 +135,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
   [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
   [/^\/(yearend\/|method\/|guide\/(yearend-refund|dependents)\/)$/, CARE_DATE],   /* 자녀세액공제 나이(9세 이상·2017년생 제외)와 2027년 일정, 줄이는 순서·맞벌이 비교 */
   [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/|salary\/|unemployment\/)$/, CARE_DATE],   /* 연봉·실업급여 허브는 같은 날 입력 계산기를 더함 */
@@ -723,7 +728,7 @@ ${section('이 대출을 감당하려면', `DSR 40% 기준으로 월 상환액 $
 ${section('금액이 바뀌면', `${y}년 · 연 ${fmtRate(r)}`, chips(neighbors(LOAN_AMOUNTS, a, 3).map((x) => ({ label: short(x * 10000), value: L.annuityPayment(x * 10000, r, months), href: loanUrl(x, y, r), on: x === a }))))}
 ${liveLoan(a, y, r)}
 ${guideLinks(['loan-types', 'dsr'])}
-<p class="note">이자는 매달 남은 원금에 연이율의 12분의 1을 곱해 원 단위로 반올림했습니다. 실제 대출은 금리 변동, 거치기간, 중도상환수수료, 은행의 일할 계산 방식에 따라 달라집니다. <a href="/method/">계산 기준 보기</a></p>`;
+<p class="note">이자는 매달 남은 원금에 연이율의 12분의 1을 곱해 원 단위로 반올림했습니다. 실제 대출은 금리 변동, 거치기간, <a href="/prepay-fee/">중도상환수수료</a>, 은행의 일할 계산 방식에 따라 달라집니다. <a href="/method/">계산 기준 보기</a></p>`;
   /* 색인은 흔한 조합(10·20·30년 × 연 3.0~5.0%)만 — 995장을 모두 내놓으니 구글이 '발견했지만 색인 안 함'으로 두고 크롤을 아꼈다(2026-09-23 URL 검사). 나머지는 noindex(사이트맵에서도 빠짐), 링크와 계산은 그대로 */
   const core = [10, 20, 30].includes(y) && r >= 0.03 - 1e-9 && r <= 0.05 + 1e-9;
   write(url, shell({ url, title, desc, body, nav: 'loan', noindex: core ? false : 'google', scripts: ['/js/engine.js', '/js/live.js'] }));
@@ -755,7 +760,8 @@ ${section('자주 보는 조합', null, list([
   { href: loanUrl(30000, 30, 0.045), title: '3억 · 30년 · 4.5%', value: L.annuityPayment(300000000, 0.045, 360) },
   { href: loanUrl(10000, 20, 0.04), title: '1억 · 20년 · 4.0%', value: L.annuityPayment(100000000, 0.04, 240) },
   { href: loanUrl(50000, 40, 0.045), title: '5억 · 40년 · 4.5%', value: L.annuityPayment(500000000, 0.045, 480) },
-]))}`;
+]))}
+${section('이어서 계산하기', null, list([{ href: '/prepay-fee/', title: '중도상환수수료 계산기', sub: '미리 갚으면 얼마, 언제 0원 되나' }, { href: '/dsr/', title: '대출 한도 (DSR)', sub: '내 연봉으로 얼마까지' }]))}`;
   write('/loan/', shell({ url: '/loan/', title: '대출 상환액 사전 — 금액·기간·금리별 월 상환액과 총 이자', desc: '3천만원부터 10억원까지, 10년부터 40년까지, 연 2.5%부터 7%까지 원리금균등 월 상환액과 총 이자, 상환표를 미리 계산했습니다.', body, nav: 'loan' }));
 }
 
@@ -924,6 +930,7 @@ ${section('급여와 일', null, `<div class="dict">
 ${section('대출·저축·제도', null, `<div class="dict">
 <a href="/loan/"><b>대출 상환금</b><span>2억·30년·4.5% → 월 <span class="num">${num(L.annuityPayment(200000000, 0.045, 360))}</span>원</span></a>
 <a href="/dsr/"><b>대출 한도 (DSR)</b><span>연봉 5,000만 → 최대 <span class="num">${num(L.dsrLimit(50000000, 0.045, 360).principal)}</span>원</span></a>
+<a href="/prepay-fee/"><b>중도상환수수료</b><span>5,000만·0.56%·2년 남음 → <span class="num">${num(PP.prepayFee({ amount: 50000000, rate: 0.0056, start: '2025-01-15', date: '2026-01-15' }).fee)}</span>원 · 지금 갚을까</span></a>
 <a href="/jeonse/"><b>전세 vs 월세</b><span>전세 2억 대출 4% → 월 이자 <span class="num">${num(Math.round(200000000 * 0.04 / 12))}</span>원</span></a>
 <a href="/savings/"><b>적금 세후 이자</b><span>월 50만·3년·4% → <span class="num">${num(savings(500000, 36, 0.04).net)}</span>원</span></a>
 <a href="/car-loan/"><b>자동차 할부</b><span>3,000만·60개월·5% → 월 <span class="num">${num(L.annuityPayment(30000000, 0.05, 60))}</span>원</span></a>
@@ -938,6 +945,7 @@ ${section('세금·부동산', null, `<div class="dict">
 <a href="/overseas-stock/"><b>해외주식 양도세</b><span>1,000만원 벌면 <span class="num">${num(OS.overseasTax(10000000).total)}</span>원 · 250만원 공제 · 연말 손실 정리</span></a>
 <a href="/gift-tax/"><b>증여세</b><span>자녀에게 1억 → <span class="num">${num(GT.giftTax(100000000, 'child').tax)}</span>원 · 배우자는 6억까지 0원</span></a>
 <a href="/bokbi/"><b>부동산 복비</b><span>5억 매매 → 최대 <span class="num">${num(RE.brokerage(500000000).fee)}</span>원 · 전세 2억 <span class="num">${num(RE.brokerage(200000000, 'rent').fee)}</span>원</span></a>
+<a href="/pyeong/"><b>평수 계산기</b><span>84㎡ → <span class="num">${PC.dec(PY.toPyeong(84))}</span>평 · 왜 34평형이라고 할까</span></a>
 <a href="/acquisition-tax/"><b>주택 취득세</b><span>5억 1주택 → <span class="num">${num(RE.acquisitionTax(500000000).total)}</span>원 · 생애최초는 200만원 감면</span></a>
 <a href="/inheritance-tax/"><b>상속세</b><span>10억 → 배우자·자녀 있으면 <span class="num">0</span>원 · 자녀만이면 <span class="num">${num(IH.inheritTax(1000000000, { spouse: false, children: 1 }).tax)}</span>원</span></a>
 <a href="/income-tax/"><b>종합소득세</b><span>소득금액 5,000만 → <span class="num">${num(IC.incomeTax(50000000).total)}</span>원 · 3.3% 정산은 얼마</span></a>
@@ -953,6 +961,8 @@ ${section('세금·부동산', null, `<div class="dict">
 <a href="/eitc/"><b>근로장려금</b><span>총급여 1,500만 홑벌이 → <span class="num">${num(EI.eitc({ type: 'one', wage: 15000000 }).work)}</span>원 · 자녀 1명당 +<span class="num">${num(EI.eitc({ type: 'one', wage: 15000000, children: 1 }).perChild)}</span>원</span></a>
 </div>`)}
 ${section('가족·생활', null, `<div class="dict">
+<a href="/percent/"><b>퍼센트 계산기</b><span>몇 %·증감률·부가세 · 5만 9,000원 30% 할인 → <span class="num">${num(PC.discount(59000, 30).pay)}</span>원</span></a>
+<a href="/split/"><b>더치페이 계산기</b><span>술 안 마신 사람, 먼저 간 사람까지 누가 얼마 보낼지</span></a>
 <a href="/parental-leave/"><b>육아휴직 급여</b><span>통상임금 300만 → 12개월 <span class="num">${num(PL.parentalLeave({ wage: 3000000, months: 12 }).total)}</span>원 · 6+6은 둘이 <span class="num">${num(PL.bothTotal(3000000).total)}</span>원</span></a>
 <a href="/baby-benefit/"><b>출산·양육 지원금</b><span>첫째 만 2세까지 <span class="num">${num(PL.babyBenefits('2025-01-01', 1, '2025-01-01').total24)}</span>원 · 0세는 월 <span class="num">${num(PL.PARENT_PAY.age0 + PL.CHILD_ALLOWANCE.monthly)}</span>원</span></a>
 <a href="/electric/"><b>전기요금 누진제</b><span>한 달 300kWh → <span class="num">${num(EL.electricBill(300).total)}</span>원 · 여름 <span class="num">${num(EL.electricBill(300, { season: 'summer' }).total)}</span>원</span></a>
@@ -990,7 +1000,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>성과급·상여금 원천징수</h2>
 <p><a href="/bonus/">성과급·상여금 실수령 계산기</a>는 <a href="${SOURCES.lawIncomeDecree}" target="_blank" rel="noopener">소득세법 시행령</a> 제146조(상여등에 대한 징수세액)의 <b>지급대상기간 방식</b>으로 계산합니다. 지급대상기간이 있는 상여는 (상여 + 지급대상기간의 상여 외 급여 합계) ÷ 지급대상기간 월수를 월평균 급여로 보고 간이세액표를 조회한 세액에 월수를 곱한 뒤, 그 기간의 상여 외 급여에 대해 이미 원천징수한 세액을 뺀 금액이 상여에 대한 소득세입니다(제1항 제1호). 지급대상기간이 정해져 있지 않으면 그해 1월 1일부터 지급하는 달까지, 같은 해 두 번째 상여부터는 직전 상여를 받은 달의 다음 달부터 이번 지급 달까지를 지급대상기간으로 봅니다(제1항 제2호). 지급대상기간이 1년을 넘으면 1년으로, 1개월 미만은 1개월로 보므로 1~12개월만 받습니다. 지방소득세는 소득세의 10%입니다. <b>가정</b>: 지급대상기간 동안 월급(과세 급여)이 같았고 회사가 간이세액의 100%를 뗐으며, 상여 금액과 지급대상기간을 미리 정해 매달 나눠 과세하는 방식(제1항 제3호)과 잉여금 처분에 따른 상여(기본세율), 퇴직 뒤 받는 상여는 다루지 않습니다. 4대보험은 건강보험·장기요양·고용보험을 상여 금액에 요율대로 적용해 지급 달에 떼는 것으로 보여 줍니다(회사가 당월에 떼지 않으면 다음 해 4월 보수총액 정산에서 같은 금액이 나갑니다). 국민연금은 기준소득월액이 매년 7월 전년 소득총액으로 정해져 상여를 받는 달에 더 떼지 않으므로, (과세 월급 × 12 + 상여) ÷ 12를 새 기준소득월액으로 보고 상·하한(${num(R0.pensionMin)}~${num(R0.pensionMax)}원)을 적용한 다음 해 보험료 증가분을 따로 적습니다. 원천징수는 미리 내는 세금이라 상여를 어떤 방식으로 떼었든 연말정산에서 같은 결정세액으로 정산됩니다.</p>
 <h2>대출</h2>
-<p>이자 = 매달 남은 원금 × 연이율 ÷ 12, 원 단위 반올림. 원리금균등은 매달 같은 금액, 원금균등은 원금을 균등 분할해 이자가 줄어드는 방식, 만기일시는 이자만 내다 만기에 원금을 갚는 방식입니다. 고정금리·거치 없음·매달 말 상환을 가정했고, 갈아타기 표의 중도상환수수료는 0.6%(2025년 1월 이후 은행권 주택담보대출 수준)로 두었습니다. DSR 한도는 연간 원리금 상환액이 연소득의 40%를 넘지 않는 원금이며 기존 대출은 없다고 봅니다.</p>
+<p>이자 = 매달 남은 원금 × 연이율 ÷ 12, 원 단위 반올림. 원리금균등은 매달 같은 금액, 원금균등은 원금을 균등 분할해 이자가 줄어드는 방식, 만기일시는 이자만 내다 만기에 원금을 갚는 방식입니다. 고정금리·거치 없음·매달 말 상환을 가정했고, 갈아타기 표의 중도상환수수료는 0.6%(2025년 1월 이후 은행권 주택담보대출 수준)로 두었습니다. <a href="/prepay-fee/">중도상환수수료 계산기</a>는 갚는 돈 × 수수료율 × 남은 일수 ÷ 부과 기간 일수로 계산하며, 은행 평균 수수료율은 <a href="${FSC_PREPAY}" target="_blank" rel="noopener">금융위원회 발표(2025.1.9)</a>의 값입니다. DSR 한도는 연간 원리금 상환액이 연소득의 40%를 넘지 않는 원금이며 기존 대출은 없다고 봅니다.</p>
 <h2>퇴직금</h2>
 <p>퇴직금 = 1일 평균임금 × 30 × 재직일수 ÷ 365. 평균임금은 퇴직 전 3개월 급여 ÷ 그 기간 일수인데, 상여·수당 없이 월급이 일정하다고 가정했습니다. 퇴직소득세는 (퇴직금 − 근속연수공제) ÷ 근속연수 × 12 = 환산급여 → 환산급여공제 → 과세표준 × 기본세율 ÷ 12 × 근속연수 순서로 계산하며 근속연수는 1년 미만을 올림합니다.</p>
 <h2>알바</h2>
@@ -1946,6 +1956,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '생활에서 자주 쓰는 계산기 네 개를 더했습니다. <a href="/percent/">퍼센트</a>(증감률·할인·부가세), <a href="/pyeong/">평수</a>, <a href="/prepay-fee/">중도상환수수료</a>, <a href="/split/">더치페이</a>입니다.' },
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
@@ -2219,7 +2230,8 @@ ${crumb([['/', '홈'], [null, '연봉 협상 근거']])}
 <h1 class="title">연봉 협상 근거 만들기</h1>
 <p class="meta">내 연봉의 위치, 물가·최저임금 인상률, 요율 인상으로 줄어든 실수령을 숫자로 정리하고 복사해 쓰는 문장까지</p>
 <form class="quick" data-quick="negotiate" data-step="100" data-min="2000" data-max="30000"><label for="q-nego">현재 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-nego" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">근거 만들기</button></div></form>
-${section('연봉별', `물가 ${pct(cpi)} 유지선과 7% 인상 시 연봉`, table(['연봉', '상위', `물가 유지선`, '7% 인상'], rows))}`;
+${section('연봉별', `물가 ${pct(cpi)} 유지선과 7% 인상 시 연봉`, table(['연봉', '상위', `물가 유지선`, '7% 인상'], rows))}
+${section('이어서 계산하기', null, list([{ href: '/percent/#change', title: '인상률 계산', sub: '작년보다 몇 % 올랐는지' }]))}`;
   write('/negotiate/', shell({ url: '/negotiate/', title: '연봉 협상 근거 만들기 — 상위 %·나이대 평균·물가·최저임금으로 한 장 정리', desc: '현재 연봉의 통계적 위치와 물가상승률, 최저임금 인상률, 요율 인상으로 줄어든 실수령을 근거로 정리하고 협상에 쓸 문장을 만들어 줍니다.', body, nav: 'salary' }));
 }
 
@@ -2755,6 +2767,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>월세 복비는 왜 이렇게 계산하나요?</b> 월세는 보증금이 작아 요율만 곱하면 복비가 너무 적어지므로, 월세 × 100을 보증금에 더해 전세처럼 환산합니다. 그 값이 5,000만원 미만이면 × 70으로 다시 계산해 소액 임대차를 배려합니다.</p>
 <p><b>복비도 세금 공제가 되나요?</b> 주택 매매 복비는 나중에 양도소득세 계산 때 필요경비로 인정됩니다. 영수증(현금영수증·계좌이체 기록)을 보관하세요.</p>
 </div>`)}
+${section('이어서 계산하기', null, list([{ href: '/pyeong/', title: '평수 계산기', sub: '㎡를 평으로, 평당 가격까지' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '집 살 때 함께 내는 세금' }, { href: '/percent/#vat', title: '부가세 계산', sub: '포함·별도 금액 나누기' }]))}
 ${BOKBI_NOTE}`;
   write('/bokbi/', shell({ url: '/bokbi/', title: `부동산 복비 계산표 — 매매·전세·월세 중개보수 상한 (${YEAR}년)`, desc: '3,000만원부터 30억원까지 주택 매매·전세 중개보수(복비) 상한을 요율표와 함께 계산했습니다. 월세 환산, 오피스텔, 부가세, 협의 요령까지.', body, nav: 'loan' }));
 }
@@ -2819,6 +2832,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>취득세는 언제 내나요?</b> 잔금일(취득일)부터 60일 안에 시·군·구청 세무과나 위택스로 신고·납부합니다. 보통 등기 법무사가 대행하며, 등기 접수 전에 납부 영수증이 필요합니다.</p>
 <p><b>분양 아파트는요?</b> 분양가에 옵션(발코니 확장 등)을 더한 금액이 취득가액이고, 잔금을 치르고 입주하는 시점이 취득일입니다. 세율은 같습니다.</p>
 <p><b>취득세 말고 또 뭐가 드나요?</b> 국민주택채권 매입(즉시 할인 매도 시 약 1~2% 손실), 법무사 보수, 등기신청수수료, 인지세(1억 초과 15만원 등), 그리고 <a href="/bokbi/">복비</a>가 있습니다.</p>
+<p><b>85㎡는 몇 평인가요?</b> 약 ${PC.dec(PY.toPyeong(85))}평입니다. 매물에 적힌 평형은 공용면적까지 더한 말이라 전용면적과 다릅니다. <a href="/pyeong/">평수 계산기</a></p>
 </div>`)}
 ${ACQ_NOTE}`;
   write('/acquisition-tax/', shell({ url: '/acquisition-tax/', title: `주택 취득세 계산표 — 1주택·다주택·생애최초 감면 금액별 (${YEAR}년)`, desc: '1억원부터 30억원까지 아파트·주택 취득세를 1주택 사잇값 세율, 85㎡ 초과 농특세, 조정대상지역 2주택 8%·3주택 12%, 생애최초 200만원 감면까지 계산했습니다.', body, nav: 'loan' }));
@@ -4318,6 +4332,7 @@ annualIndex(); ANNUAL_YEARS.forEach(annualYearPage); ANNUAL_PAYS.forEach(annualP
 nhisIndex(); NHIS_E.forEach(nhisEmpPage); NHIS_L.forEach(nhisLocalPage);
 buildDependent({ write, shell, crumb, lead, section, table, list, ad, YEAR });
 buildDec({ write, shell, crumb, lead, section, table, tiles, list, ad });   /* 2026-11-28 해외주식 양도세 · 2027 기준 중위소득 */
+buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
 docs();
 

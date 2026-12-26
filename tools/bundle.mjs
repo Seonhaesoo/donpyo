@@ -45,7 +45,11 @@ export function makeBundle(NT = 200000) {
     wrap('WS', 'const { yearEnd } = Y; const { insurance } = T;' + String.fromCharCode(10) + strip(read('wolse.mjs')), ['WOLSE_LIMIT', 'WOLSE_GROSS_MAX', 'wolseRate', 'wolseCredit']),   /* 2026-11-28 월세 세액공제 */
     wrap('MD', strip(read('median.mjs')), ['MEDIAN', 'BENEFITS', 'COMMON_PCTS', 'medianOf', 'pctAmount', 'medianCheck']),   /* 2026-11-28 기준 중위소득 */
     wrap('UI', strip(read('unemploy.mjs')), ['dailyBenefit', 'benefitDays']),   /* 2026-12-26 실업급여 허브 계산기 */
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI);`,
+    wrap('PC', strip(read('percent.mjs')), ['numIn', 'dec', 'pctOf', 'ratioOf', 'changeRate', 'discount', 'originalPrice', 'vatSplit', 'PERCENT_MODES', 'percentView']),   /* 2026-12-26 생활 계산기 네 장 */
+    wrap('PY', strip(read('pyeong.mjs')), ['PYEONG', 'EX_RATE', 'toPyeong', 'toM2', 'aptSize', 'exclusive', 'sizeSvg']),
+    wrap('PP', strip(read('prepay.mjs')), ['addMonths', 'prepayFee', 'prepayCompare', 'prepayTimeline']),
+    wrap('SP', strip(read('split.mjs')), ['SPLIT_MAX', 'settle']),
+    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
 }

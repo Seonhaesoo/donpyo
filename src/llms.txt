@@ -23,6 +23,10 @@
 - 연말정산 환급 계산기·미리보기(2026년 귀속·2027 일정·공제 항목 체크리스트·13월의 월급 추정): https://donpyo.com/yearend/
 - 성과급·상여금 실수령액(소득세법 시행령 제146조 지급대상기간 방식·4대보험): https://donpyo.com/bonus/
 - 대출 상환 계산: https://donpyo.com/loan/
+- 중도상환수수료 계산기(남은 기간별 수수료·0원 되는 날·지금 갚기와 기다리기 비교): https://donpyo.com/prepay-fee/
+- 평수 계산기(㎡↔평, 1평 = 400/121㎡, 전용률·평당 가격): https://donpyo.com/pyeong/
+- 퍼센트 계산기(몇 %·증감률·할인가·원래 가격·부가세): https://donpyo.com/percent/
+- 더치페이 정산 계산기(항목별 참여자, 가장 적은 송금 횟수): https://donpyo.com/split/
 - 퇴직금·퇴직소득세: https://donpyo.com/retire/
 - 실업급여: https://donpyo.com/unemployment/
 - 국민연금 예상 수령액: https://donpyo.com/pension/

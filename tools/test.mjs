@@ -617,5 +617,51 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(GT.filingDue('', 3) === null && GT.filingDue('0026-01-01', 3) === null && B4.filingDue('2026-12-26', 3).text === '2027년 3월 31일(수)', '신고 기한 — 빈 값·이상한 해는 null');
 }
 
+/* 2026-12-26 생활 계산기 — 퍼센트·평수·중도상환수수료·더치페이 */
+{
+  const PC = await import('../engine/percent.mjs'), PY = await import('../engine/pyeong.mjs'), PP = await import('../engine/prepay.mjs'), SP = await import('../engine/split.mjs');
+  ok(PC.pctOf(50000, 15) === 7500 && PC.pctOf(3000000, 3.3) === 99000 && PC.pctOf(1.1, 10) === 0.11, '퍼센트 — A의 B%');
+  ok(PC.ratioOf(30, 120) === 25 && PC.ratioOf(1, 0) === null && PC.changeRate(80000, 60000) === -25 && PC.changeRate(-100, -50) === 50 && PC.changeRate(0, 5) === null, '퍼센트 — 비율·증감률, 0으로 나누기');
+  const d = PC.discount(59000, 30, 10); ok(d.mid === 41300 && d.pay === 37170 && d.cut === 21830 && d.rate === 37 && PC.discount(100, 20, 10).rate === 28 && PC.discount(10000, 100).pay === 0, '할인 — 추가 할인은 깎인 값에');
+  ok(PC.originalPrice(41300, 30) === 59000 && PC.originalPrice(1000, 100) === null, '원래 가격');
+  let vbad = 0; for (let a = 1; a < 50000; a += 7) { const x = PC.vatSplit(a, true); if (x.supply + x.vat !== a || Math.abs(x.supply * 0.1 - x.vat) > 1) vbad++; }
+  ok(vbad === 0 && PC.vatSplit(110000, true).vat === 10000 && PC.vatSplit(100000, false).total === 110000, '부가세 — 포함·별도, 합이 맞음', vbad);
+  ok(PC.numIn('1,234.5원') === 1234.5 && PC.numIn('') === null && PC.numIn('abc') === null && PC.numIn('-3') === -3 && PC.numIn('３０') === 30 && PC.numIn('9'.repeat(400)) === 1e15 && PC.dec(0.1 + 0.2) === '0.3' && PC.dec(-0) === '0' && PC.dec(1234567.891) === '1,234,567.89', '숫자 읽기·쓰기');
+  let ask = 0; for (const m of Object.keys(PC.PERCENT_MODES)) { for (const e of PC.PERCENT_MODES[m].ex) if (/NaN|undefined|Infinity/.test(JSON.stringify(PC.percentView(m, e)))) ask++; if (!PC.percentView(m, [null, null, null]).ask) ask++; }
+  ok(ask === 0 && PC.percentView('ratio', [1, 0]).ask && PC.percentView('off', [100, 120]).ask && PC.percentView('back', [100, 100]).ask, '퍼센트 화면 문구 — 빈 값·틀린 값은 안내', ask);
+
+  ok(near(PY.PYEONG, 3.305785, 1e-6) && near(PY.toPyeong(84), 25.41, 1e-9) && near(PY.toM2(PY.toPyeong(59)), 59, 1e-9) && near(PY.toM2(121), 400, 1e-9), '평 ↔ ㎡');
+  ok(PY.APT_SIZES.map((x) => PY.aptSize(x).type).join() === '24,30,34,41,46' && PY.aptSize(84).supply === 112, '전용률 75%일 때 평형');
+  ok(near(PY.exclusive(84, 112, 800000000).perSupply, 23612750, 5) && PY.exclusive(84, 60) === null && PY.exclusive(0, 60) === null, '전용률·평당 가격');
+  ok([[84, 59], [59, 114], [0.01, 59], [1e8, 59], [59, 59]].every(([a, b]) => !/NaN|Infinity|=\"-/.test(PY.sizeSvg(a, b))), '크기 그림 — 작은 값·큰 값');
+
+  const o = { amount: 50000000, rate: 0.0056, start: '2025-01-15', date: '2026-01-15', loanRate: 0.045, altRate: 0.02 };
+  const f = PP.prepayFee(o); ok(f.total === 1095 && f.left === 730 && f.fee === 186666 && f.end === '2028-01-15', '중도상환수수료 — 3년 중 2년 남음', JSON.stringify(f));
+  ok(PP.prepayFee({ ...o, date: '2025-01-15' }).fee === 280000 && PP.prepayFee({ ...o, date: '2028-01-15' }).fee === 0 && PP.prepayFee({ ...o, date: '2030-01-01' }).fee === 0 && PP.prepayFee({ ...o, date: '2025-01-14' }) === null && PP.prepayFee({ ...o, start: '2025-02-30' }) === null, '중도상환수수료 — 첫날 전액, 3년 뒤 0원, 틀린 날짜');
+  ok(PP.prepayFee({ ...o, free: 5000000 }).fee === 168000 && PP.prepayFee({ ...o, free: 60000000 }).fee === 0 && PP.addMonths('2024-02-29', 36) === '2027-02-28' && PP.addMonths('2026-12-26', -12) === '2025-12-26' && PP.addMonths('2026-01-31', 1) === '2026-02-28', '면제 한도·말일');
+  const c = PP.prepayCompare(o); ok(c.interest === 4500000 && c.alt === 2000000 && c.gain === 2500000 - 186666 && PP.prepayCompare({ ...o, loanRate: 0.02 }).gain === -186666, '지금 갚기 vs 기다리기', JSON.stringify(c));
+  ok(near(PP.prepayCompare({ ...o, loanRate: 0.02 + c.breakEven }).gain, 0, 2) && near(c.breakEven, 0.0056 / 3, 1e-6), '손익이 같아지는 금리 차 = 수수료율 ÷ 3년');
+  const tl = PP.prepayTimeline(o); ok(tl.length === 5 && tl[0].cost === 0 && tl[4].fee === 0 && tl[4].date === '2028-01-15' && tl[4].cost === 2500000, '갚는 날 미루기 표');
+
+  const s1 = SP.settle({ people: 4, items: [{ amount: 120000, payer: 0, share: [0, 1, 2, 3] }, { amount: 48000, payer: 1, share: [0, 1, 2] }] });
+  ok(s1.total === 168000 && s1.owed.join() === '46000,46000,46000,30000' && s1.balance.join() === '74000,2000,-46000,-30000' && s1.transfers.length === 3, '더치페이 — 술 안 마신 사람', JSON.stringify(s1));
+  const s2 = SP.settle({ people: 3, items: [{ amount: 100000, payer: 0, share: [0, 1, 2] }], unit: 100 }); ok(s2.transfers.every((t) => t.amount % 100 === 0) && s2.balance.reduce((a, b) => a + b, 0) === 0 && s2.transfers.length === 2, '더치페이 — 100원 단위');
+  ok(SP.fewest([-10, 10, -7, 7, -3, 3]).length === 3 && SP.fewest([-5, -5, 4, 6, -8, 8]).length === 4 && SP.fewest([0, 0]).length === 0, '더치페이 — 합이 0인 묶음을 찾아 가장 적은 횟수');
+  /* 무작위 400번: 잔액이 맞고, 한 단위 넘게 어긋나지 않고, 횟수가 완전 탐색의 최솟값과 같다 */
+  let seed = 7; const rnd = (k) => (seed = seed * 48271 % 2147483647) % k;
+  const brute = (b) => { b = b.filter((x) => x); if (!b.length) return 0; let m = 99; for (let j = 1; j < b.length; j++) if (b[0] * b[j] < 0) { const r = b.slice(1); r[j - 1] += b[0]; m = Math.min(m, 1 + brute(r)); } return m; };
+  let sbad = 0; for (let q = 0; q < 400; q++) {
+    const n = 2 + rnd(5), unit = [1, 100, 1000][rnd(3)], items = Array.from({ length: 1 + rnd(4) }, () => { const sh = Array.from({ length: n }, (_, i) => i).filter(() => rnd(3)); return { amount: rnd(40) * 1000 + rnd(2) * 70, payer: rnd(n), share: sh }; });
+    const r = SP.settle({ people: n, items, unit }), left = r.balance.slice(); for (const t of r.transfers) { left[t.from] += t.amount; left[t.to] -= t.amount; if (!(t.amount > 0) || t.amount % unit) sbad++; }
+    const exact = Array(n).fill(0); for (const it of items) if (it.share.length) for (const i of it.share) exact[i] += it.amount / it.share.length;
+    if (left.some((x) => x !== 0) || r.owed.some((x, i) => Math.abs(x - exact[i]) >= unit + 1e-6) || r.owed.reduce((a, b) => a + b, 0) !== r.total || r.transfers.length !== brute(r.balance)) sbad++;
+  }
+  ok(sbad === 0, '더치페이 — 무작위 400번: 합·단위·최소 횟수', sbad);
+  const big = SP.settle({ people: 15, items: Array.from({ length: 20 }, (_, k) => ({ amount: 99999999, payer: k % 15, share: Array.from({ length: 15 }, (_, i) => i).filter((i) => (i + k) % 7) })) }); ok(big.owed.reduce((a, b) => a + b, 0) === big.total && big.transfers.length <= 14, '더치페이 — 15명·20건·큰 금액');
+
+  const vm5 = await import('node:vm'); const { makeBundle: mb5 } = await import('./bundle.mjs'); const c5 = { window: {} }; vm5.runInNewContext(mb5(200000), c5); const B5 = c5.window.Donpyo, J = JSON.stringify;
+  ok(J(B5.percentView('off', [59000, 30, 10])) === J(PC.percentView('off', [59000, 30, 10])) && B5.toPyeong(84) === PY.toPyeong(84) && B5.sizeSvg(84, 59) === PY.sizeSvg(84, 59) && J(B5.prepayCompare(o)) === J(c) && J(B5.settle({ people: 3, items: [{ amount: 100000, payer: 0, share: [0, 1, 2] }], unit: 100 })) === J(s2), '번들 percentView · toPyeong · prepayCompare · settle');
+}
+
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

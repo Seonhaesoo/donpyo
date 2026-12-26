@@ -26,6 +26,10 @@
     var t = (s || '').replace(/,/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (!t) return null;
     if (/최저/.test(t)) return { href: '/minimum-wage/', label: '올해 최저임금' };
+    if (/중도\s*상환/.test(t)) return { href: '/prepay-fee/', label: '중도상환수수료 계산기' };
+    if (/더치|[nN엔]\s*빵|나눠\s*내/.test(t)) return { href: '/split/', label: '더치페이 계산기' };
+    if (/평수|평형|㎡|제곱미터/.test(t) || /^\d+(\.\d+)?\s*평$/.test(t)) return { href: '/pyeong/', label: '평수 계산기' };
+    if (/퍼센트|할인|증감률|부가세/.test(t)) return { href: '/percent/' + (/부가세/.test(t) ? '#vat' : /증감/.test(t) ? '#change' : /할인/.test(t) ? '#off' : ''), label: /부가세/.test(t) ? '부가세 계산기' : /할인/.test(t) ? '할인가 계산기' : '퍼센트 계산기' };
     if (/순위|상위/.test(t)) return { href: '/rank/', label: '연봉 순위' };
     if (/나이|또래/.test(t)) return { href: '/age/', label: '나이대별 평균 월급' };
     if (/요율/.test(t)) return { href: '/rates/', label: '4대보험 요율표' };
@@ -230,6 +234,14 @@
       location.href = '/' + f.getAttribute('data-quick') + '/' + f.quickTarget(v) + '/';
     });
   });
+
+  /* data-comma 칸은 치는 동안 천 단위 쉼표 — 커서가 끝에 있을 때만 고쳐 가운데를 고치는 손을 방해하지 않는다 */
+  document.addEventListener('input', function (e) {
+    var i = e.target;
+    if (!i.hasAttribute || !i.hasAttribute('data-comma') || e.isComposing || i.selectionStart !== i.value.length) return;
+    var m = i.value.replace(/,/g, '').match(/^(-?)(\d+)(\.\d*)?$/);
+    if (m) i.value = m[1] + m[2].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',') + (m[3] || '');
+  }, true);
 
   /* 큰 숫자(11자 이상)가 든 타일 묶음은 좁은 화면에서 2열로 — 빌드가 놓친 동적 타일까지 */
   function wideTiles() {

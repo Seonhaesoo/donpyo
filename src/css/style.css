@@ -432,3 +432,91 @@ details.fold .ledger .lg-head { display: none; }
 #ye-result-sub { min-height: 63px; }
 #ye-tips:empty:not(.on) { min-height: 560px; }
 @media (min-width: 768px) { #ye-result-sub { min-height: 0; } #ye-tips:empty:not(.on) { min-height: 420px; } }
+/* 생활 계산기 — 퍼센트·평수·중도상환수수료·더치페이 (2026-12-26) */
+.ev .quick { padding: 14px 16px 14px; }
+.ev .ye-grid > .wide { grid-column: 1 / -1; }
+.ye-f .ev-in { display: flex; align-items: baseline; gap: 6px; border-bottom: 2px solid var(--green); }
+.ye-f .ev-in input { flex: 1; min-width: 0; border-bottom: 0; font-size: 22px; }
+.ye-f .ev-in i { flex: none; font-style: normal; font-size: 14px; font-weight: 400; color: var(--muted); }
+.ev-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ev-tabs button { min-height: 42px; padding: 0 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+.ev-tabs button.on, .ev .quick-add button.on { background: var(--green); border-color: var(--green); color: var(--paper); font-weight: 700; }
+@media (min-width: 640px) { .ev-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.ev .seg button { min-height: 40px; }
+.ev .hero-num { flex-wrap: wrap; }
+.ev .hero-num .num { overflow-wrap: anywhere; }
+.ev .hero-num .num.long { font-size: clamp(20px, 6.4vw, 32px); }
+.ev .tx-tiles .num { white-space: normal; overflow-wrap: anywhere; }
+.ev-pic { margin-top: 14px; padding: 16px; display: grid; gap: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+@media (min-width: 640px) { .ev-pic { grid-template-columns: 260px minmax(0, 1fr); align-items: center; gap: 24px; } }
+.ev-draw svg { display: block; width: 100%; max-width: 260px; margin: 0 auto; }
+.ev-draw .pm { fill: var(--green-pale); stroke: var(--green); stroke-width: 2; }
+.ev-draw .po { fill: none; stroke: var(--gold); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.ev-draw .pg { fill: none; stroke: #fff; stroke-width: 1; }
+.ev-draw .pb rect { fill: var(--card); stroke: var(--green); stroke-width: 1; }
+.ev-key { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); line-height: 1.9; }
+.ev-key b { color: var(--ink); font-size: 16px; }
+.ev-key i { width: 16px; height: 16px; border-radius: 3px; }
+.ev-key .k1 { background: var(--green-pale); border: 2px solid var(--green); }
+.ev-key .k2 { border: 2px dashed var(--gold); }
+.ev-diff { margin: 4px 0 10px; font-size: 16px; font-weight: 700; color: var(--green); }
+.ev-cap { margin-top: 10px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.ev-stack { margin-top: 12px; display: flex; gap: 3px; text-align: center; font-size: 13px; line-height: 1.5; }
+.ev-stack span { min-width: 0; padding: 12px 4px; background: var(--green); color: var(--paper); border-radius: 10px 0 0 10px; }
+.ev-stack .c { background: var(--gold-soft); color: var(--ink); border-radius: 0 10px 10px 0; }
+.ev-stack b { display: block; font-size: 15px; }
+.ev-sum { margin-top: 8px; text-align: center; font-size: 15px; }
+.ev-sum + .doc { margin-top: 8px; }
+.ev-msg { margin-top: 8px; font-size: 13.5px; color: #A23B26; }
+.ev-msg:empty { display: none; }
+.ev-verdict { margin-top: 12px; padding: 16px 18px; background: var(--gold-bg); border: 1px solid var(--gold-line); border-radius: 14px; }
+.ev-verdict b { display: block; font-size: 19px; line-height: 1.4; }
+.ev-verdict span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.6; color: var(--muted); }
+/* 더치페이 */
+.sp-peek { position: fixed; top: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 780px; box-sizing: border-box; z-index: 30; padding: 12px 20px; background: var(--green-deep); color: var(--paper); border-radius: 0 0 12px 12px; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sp-form { gap: 10px; }
+.sp-n { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sp-n b { font-size: 15px; }
+.sp-n span { display: flex; align-items: center; gap: 4px; }
+.sp-n button { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--green); font: inherit; font-size: 20px; cursor: pointer; }
+.sp-n button:disabled { opacity: 0.4; cursor: default; }
+.sp-n output { min-width: 54px; text-align: center; font-size: 17px; font-weight: 600; }
+.sp-names { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-height: 42px; }
+.sp-names input, .sp-foot input { width: 100%; min-width: 0; height: 42px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); font: inherit; font-size: 16px; color: var(--ink); text-align: center; }
+.sp-names input::placeholder { color: var(--muted); font-size: 14px; }
+@media (min-width: 640px) { .sp-names { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+#sp-items { display: flex; flex-direction: column; gap: 8px; min-height: 176px; }
+.sp-item { padding: 12px; background: var(--green-tint); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sp-top { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.sp-who small { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.sp-who em { font-style: normal; font-weight: 400; margin-left: 4px; }
+.sp-who > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-who button { min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; text-decoration: line-through; }
+.sp-who button.on { background: var(--green); border-color: var(--green); color: var(--paper); font-weight: 700; text-decoration: none; }
+.sp-foot { display: flex; gap: 8px; }
+.sp-foot input { flex: 1; text-align: left; background: var(--card); }
+.sp-foot button { flex: none; min-height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: #A23B26; font: inherit; font-size: 14px; cursor: pointer; }
+.sp-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.sp-row b, .sp-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-row b { flex: 0 1 auto; }
+.sp-row span { flex: 1 1 0; color: var(--muted); font-size: 13px; }
+.sp-row .num { flex: none; color: var(--ink); font-weight: 600; font-size: 14px; }
+.ev .btn-share { background: var(--card); color: var(--green); border: 1.5px solid var(--green); }
+.ev .btn-share:hover { background: var(--green-tint); }
+.ev .sp-add { margin-top: 0; height: 44px; }
+.sp-ask { font-size: 18px; font-weight: 700; line-height: 1.5; }
+#sp-out ul { list-style: none; margin: 0; padding: 0; }
+#sp-out li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid rgba(251, 248, 241, 0.18); }
+#sp-out li:last-child { border-bottom: 0; }
+#sp-out li span { font-size: 16px; }
+#sp-out li i { font-style: normal; color: var(--gold-soft); }
+#sp-out li b { margin-left: auto; font-size: 25px; font-weight: 600; line-height: 1.25; }
+#sp-out li small { margin-left: 2px; font-size: 15px; font-weight: 500; }
+.sp-unit { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+.sp-unit > span { flex: none; }
+#sp-text { font-size: 15px; }
+.sp-ex { margin-top: 10px; display: grid; gap: 8px; }
+@media (min-width: 640px) { .sp-ex { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.sp-ex button { padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sp-ex b { display: block; font-size: 15px; }
+.sp-ex span { font-size: 13px; color: var(--muted); }

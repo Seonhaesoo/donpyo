@@ -843,5 +843,14 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(a({}) === 5500000 && a({ first: true }) === 3500000 && a({ homes: 2, regulated: true }) === 42000000 && a({ homes: 2 }) === 5500000 && a({ large: true }) === 6500000, '5억 취득세 1.1% · 생애최초 −200만 · 조정 2주택 8.4%', JSON.stringify([a({}), a({ first: true }), a({ homes: 2, regulated: true }), a({ large: true })]));
   ok(V.otView({ monthly: 2090000, ext: 10, night: 4, holiday: 8 }).value === 290000 && V.otView({ monthly: 2090000 }).ask && V.otView({ monthly: 0, ext: 1 }).ask && V.acqView({ price: 0 }).ask, '시급 1만원: 연장 15만 + 야간 2만 + 휴일 12만');
 }
+{ /* 연차수당·전세·재산세·종소세 계산기 (2026-12-26) — 표와 같은 값인지 */
+  const V = await import('../engine/hubview.mjs');
+  ok(V.leaveView({ monthly: 3000000, days: 5 }).value === 574160 && V.leaveView({ monthly: 3000000, days: 0 }).ask, '연차 5일 574,160');
+  ok(V.jeonseView({ deposit: 1e8, rate: 4 }).value === 333333 && V.jeonseView({ deposit: 1e8, own: 1e8, rate: 4 }).ask, '전세 1억 4% 한 달 이자');
+  const p1 = V.propView({ price: 5e8 }).value, p2 = V.propView({ price: 5e8, oneHome: false }).value, PTX = await import('../engine/property.mjs');
+  ok(p1 === PTX.propertyTax(5e8).total && p2 === PTX.propertyTax(5e8, { oneHome: false }).total && p1 < p2, '재산세 5억');
+  const i1 = V.incView({ revenue: 3e7, exp: 0, paid: false }), i2 = V.incView({ revenue: 3e7, exp: 0 }), i3 = V.incView({ revenue: 3e7, exp: 60 });
+  ok(i1.value === 3239500 && i2.value === 3239500 - 990000 && i2.label.includes('더 낼') && i3.label.includes('돌려받는'), '종소세 3,000만', JSON.stringify([i1.value, i2.value, i3.label, i3.value]));
+}
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

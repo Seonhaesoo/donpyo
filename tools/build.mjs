@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, leaveCalc, jeonseCalc, propCalc, incCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -1302,10 +1302,10 @@ function jeonseIndex() {
   const rows = JEONSE.map((dm) => ({ cells: [`<a href="${jeonseUrl(dm)}">${manwon(dm * 10000)}</a>`, num(Math.round(dm * 10000 * 0.035 / 12)), num(Math.round(dm * 10000 * 0.04 / 12)), num(Math.round(dm * 10000 * 0.045 / 12)), num(Math.round(dm * 10000 * CONVERSION_CAP / 12))] }));
   const body = `
 ${crumb([['/', '홈'], [null, '전세 vs 월세']])}
-<h1 class="title">전세 보증금별 대출 이자와 월세 환산</h1>
-<p class="meta">보증금 전액을 전세대출로 채울 때 월 이자와, 같은 보증금을 월세로 돌릴 때(전환율 ${fmtRate(CONVERSION_CAP)}) 금액</p>
-${section('보증금별 비교', '월 금액(원) · 보증금을 누르면 금리·비율별 표와 반전세 환산', table(['보증금', '이자 3.5%', '이자 4.0%', '이자 4.5%', `월세 전환 ${fmtRate(CONVERSION_CAP)}`], rows))}`;
-  write('/jeonse/', shell({ url: '/jeonse/', title: '전세 vs 월세 계산표 — 보증금별 전세대출 이자와 월세 전환액', desc: '전세 보증금 5천만원부터 10억원까지, 전세대출 이자로 다달이 내는 돈과 월세로 바꿨을 때 내는 돈을 나란히 비교했어요. 금리·전월세전환율별 표와 어느 쪽이 유리한지 가르는 기준까지.', body, nav: 'loan' }));
+<h1 class="title">전세대출 이자 계산기</h1>
+${jeonseCalc(Math.round(CONVERSION_CAP * 1000) / 10)}
+${section('보증금별 비교', '보증금을 다 빌릴 때 한 달에(원)', table(['보증금', '이자 3.5%', '이자 4.0%', '이자 4.5%', `월세 전환 ${fmtRate(CONVERSION_CAP)}`], rows))}`;
+  write('/jeonse/', shell({ url: '/jeonse/', title: '전세대출 이자 계산기 — 한 달 이자, 월세와 견주면', desc: '보증금과 내 돈, 금리를 넣으면 한 달 이자가 나오고 월세로 돌렸을 때와 견줘 줘요. 전세 보증금 5천만원부터 10억원까지, 전세대출 이자로 다달이 내는 돈과 월세로 바꿨을 때 내는 돈을 나란히 비교했어요. 금리·전월세전환율별 표와 어느 쪽이 유리한지 가르는 기준까지.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 적금 ---------- */
@@ -1859,10 +1859,10 @@ function leaveIndex() {
   const rows = OT_PAYS.map((pm) => { const d = LB.leaveDaily(pm * 10000); return { cells: [`<a href="${leaveUrl(pm)}">${manwon(pm * 10000)}</a>`, num(d), num(d * 5), num(d * 15)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '연차수당']])}
-<h1 class="title">월급별 연차수당표</h1>
-<p class="meta">하루 수당 = 월급 ÷ 209시간 × 8시간 · 월급을 누르면 일수별·근속별 표</p>
+<h1 class="title">연차수당 계산기</h1>
+${leaveCalc()}
 ${section('월급별', '원', table(['월급', '하루', '5일', '15일'], rows))}`;
-  write('/leave/', shell({ url: '/leave/', title: '연차수당 계산표 — 월급별 하루 수당과 미사용 일수별 금액', desc: '월급 200만원부터 800만원까지 연차수당 하루 금액과 미사용 연차 일수별 수당, 근속연수별 연차 발생 일수를 정리했습니다.', body, nav: 'monthly' }));
+  write('/leave/', shell({ url: '/leave/', title: '연차수당 계산기 — 남은 연차, 돈으로 받으면 얼마', desc: '월급과 못 쓴 연차 날수만 넣으면 받을 돈이 나와요. 월급 200만원부터 800만원까지 연차수당 하루 금액과 미사용 연차 일수별 수당, 근속연수별 연차 발생 일수를 정리했습니다.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 자동차 할부 ---------- */
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/leave/">연차수당</a>, <a href="/jeonse/">전세대출 이자</a>, <a href="/property-tax/">재산세</a>, <a href="/income-tax/">종합소득세</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/acquisition-tax/">주택 취득세</a>와 <a href="/overtime/">연장·야간·휴일수당</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/savings/">적금·예금 이자</a>와 <a href="/car-loan/">자동차 할부</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/goal/">1억 모으기</a>에 계산기를 넣었습니다. 한 달에 모을 돈을 넣으면 몇 년 몇 월에 모이는지, 기간을 정하면 한 달에 얼마인지 나옵니다.' },
@@ -3088,8 +3089,8 @@ function incIndex() {
   const rows = INC.map((m) => { const t = IC.incomeTax(m * 10000); return { cells: [`<a href="${incUrl(m)}">${manwon(m * 10000)}</a>`, num(t.base), pct(t.rate, 0), num(t.tax), num(t.local), num(t.total)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '종합소득세']])}
-<h1 class="title">종합소득세 계산표 — 소득금액별 세금과 3.3% 정산</h1>
-<p class="meta">${YEAR}년 5월 신고 · 기본세율 6~45% · 기본공제 150만원 · 표준세액공제 7만원 · 지방소득세 10% 포함</p>
+<h1 class="title">종합소득세 계산기</h1>
+${incCalc()}
 ${lead(`종합소득세는 1년 소득금액(수입 − 필요경비)에서 공제를 뺀 과세표준에 6~45% 누진세율로 매깁니다. 소득금액 3,000만원이면 ${won(IC.incomeTax(30000000).total)}, 5,000만원이면 ${won(IC.incomeTax(50000000).total)}, 1억원이면 ${won(IC.incomeTax(100000000).total)}입니다(지방소득세 포함). 프리랜서는 미리 낸 3.3%와 이 금액의 차이를 5월에 정산합니다.`)}
 ${section('소득금액별', '원 · 금액을 누르면 3.3% 정산표와 공제 효과', table(['소득금액', '과세표준', '세율', '소득세', '지방소득세', '합계'], rows))}
 ${ad()}
@@ -3100,7 +3101,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>직장인인데 부업 소득이 있으면?</b> 근로소득과 사업소득을 합쳐 5월에 종합소득세를 신고합니다. 연말정산은 근로소득만 정산한 것이라 합산하면 세율 구간이 올라갈 수 있습니다.</p>
 </div>`)}
 ${INC_NOTE}`;
-  write('/income-tax/', shell({ url: '/income-tax/', title: `종합소득세 계산표 — 소득금액별 세금과 프리랜서 3.3% 정산 (${YEAR}년)`, desc: '소득금액 1,000만원부터 5억원까지 종합소득세와 지방소득세, 프리랜서 3.3% 기납부와의 정산, 경비율별 수입 환산, 공제 추가 효과를 정리했습니다.', body }));
+  write('/income-tax/', shell({ url: '/income-tax/', title: `종합소득세 계산기 — 5월에 더 낼까, 돌려받을까 (${YEAR}년)`, desc: '1년 번 돈과 경비율을 넣으면 5월에 더 낼 돈이나 돌려받을 돈이 나와요. 소득금액 1,000만원부터 5억원까지 종합소득세와 지방소득세, 프리랜서 3.3% 기납부와의 정산, 경비율별 수입 환산, 공제 추가 효과를 정리했습니다.', body, scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 주택 재산세 ---------- */
@@ -3140,8 +3141,8 @@ function propIndex() {
   const rows = PROP.map((m) => { const a = PT.propertyTax(m * 10000), b2 = PT.propertyTax(m * 10000, { oneHome: false }); return { cells: [`<a href="${propUrl(m)}">${manwon(m * 10000)}</a>`, num(a.base), num(a.total), `${num(a.july)} / ${num(a.september)}`, num(b2.total)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '재산세']])}
-<h1 class="title">주택 재산세 계산표 — 공시가격별 1주택·다주택</h1>
-<p class="meta">${YEAR}년 · 재산세 + 도시지역분 0.14% + 지방교육세 20% · 1세대 1주택 특례(공정시장가액비율 43~45%, 9억 이하 특례세율) 반영</p>
+<h1 class="title">주택 재산세 계산기</h1>
+${propCalc()}
 ${lead(`재산세는 공시가격에 공정시장가액비율을 곱한 과세표준에 0.1~0.4% 누진세율로 매기고 도시지역분과 지방교육세가 붙습니다. 1세대 1주택은 비율과 세율 모두 낮아 공시가 5억원이면 연 ${won(PT.propertyTax(500000000).total)}, 같은 집을 다주택자가 가지면 ${won(PT.propertyTax(500000000, { oneHome: false }).total)}입니다. 7월과 9월에 절반씩 고지됩니다.`)}
 ${section('공시가격별 연간 재산세', '원 · 금액을 누르면 계산 흐름과 1주택·다주택 비교', table(['공시가격', '과세표준 (1주택)', '1주택 합계', '7월 / 9월', '다주택 합계'], rows))}
 ${ad()}
@@ -3154,7 +3155,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>재산세와 종부세는 다른가요?</b> 재산세는 지방세로 모든 주택에, 종합부동산세는 국세로 공시가격 12억원(1주택) 초과분에만 12월에 따로 부과됩니다.</p>
 </div>`)}
 ${PROP_NOTE}`;
-  write('/property-tax/', shell({ url: '/property-tax/', title: `주택 재산세 계산표 — 공시가격별 1주택·다주택 연간 세금 (${YEAR}년)`, desc: '공시가격 1억원부터 30억원까지 주택 재산세를 1세대 1주택 특례와 다주택 표준세율로 계산했습니다. 도시지역분·지방교육세 포함, 7월·9월 납부액.', body, nav: 'loan' }));
+  write('/property-tax/', shell({ url: '/property-tax/', title: `주택 재산세 계산기 — 공시가격만 넣으면 7월·9월에 낼 돈 (${YEAR}년)`, desc: '공시가격 1억원부터 30억원까지 주택 재산세를 1세대 1주택 특례와 다주택 표준세율로 계산했습니다. 도시지역분·지방교육세 포함, 7월·9월 납부액.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 자동차세 ---------- */

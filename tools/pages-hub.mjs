@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, leaveView, jeonseView, propView, incView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -69,6 +69,31 @@ export function otCalc() {
 ${box('hb-ext', '연장', '20', '시간')}
 ${box('hb-night', '밤 10시~아침 6시', '0', '시간')}
 ${box('hb-hol', '휴일', '0', '시간')}</div>`, two(otView({ monthly: 3000000, ext: 20 }), '어떻게 나온 금액인가요', '한 시간에 얼마'));
+}
+
+export function leaveCalc() {
+  return wrap('leave', `<div class="ye-grid ye-grid2">${box('hb-pay', '월급 (세전)', '300', '만원')}
+${box('hb-days', '못 쓴 연차', '5', '일')}</div>`, two(leaveView({ monthly: 3000000, days: 5 }), '어떻게 나온 금액인가요', '며칠 남았느냐에 따라')) + `
+<p class="note">월급에는 다달이 똑같이 나오는 수당도 넣으세요. 며칠이 생겼는지 모르면 <a href="/annual/">연차 개수 계산기</a>에서 볼 수 있어요.</p>`;
+}
+export function jeonseCalc(conv) {
+  return wrap('jeonse', `${box('hb-deposit', '전세 보증금', '20,000', '만원')}
+${picks('hb-deposit', [[10000, '1억'], [20000, '2억', true], [30000, '3억'], [50000, '5억']])}
+<div class="ye-grid ye-grid2">${box('hb-own', '내 돈', '4,000', '만원')}
+${box('hb-rate', '대출 금리', '4', '%')}
+${box('hb-conv', '월세 전환율', String(conv), '%')}</div>`, two(jeonseView({ deposit: 200000000, own: 40000000, rate: 4, conv }), '전세와 월세, 한 달에', '금리가 다르면'));
+}
+export function propCalc() {
+  return wrap('prop', `${box('hb-price', '공시가격', '30,000', '만원')}
+${picks('hb-price', [[10000, '1억'], [30000, '3억', true], [50000, '5억'], [70000, '7억'], [90000, '9억']])}
+${seg('hb-one', [['1', '이 집 하나'], ['0', '여러 채']], '1', '집이 몇 채인지')}`, two(propView({ price: 300000000 }), '무엇을 내나요', '몇 채인지에 따라')) + `
+<p class="note">공시가격은 파는 값보다 낮아요. '부동산공시가격 알리미'에서 주소로 찾을 수 있어요.</p>`;
+}
+export function incCalc() {
+  return wrap('inc', `<div class="ye-grid ye-grid2">${box('hb-rev', '1년 동안 번 돈', '3,000', '만원')}
+${box('hb-exp', '경비로 빼는 비율', '60', '%')}</div>
+<div class="hb-ticks">${tick('hb-paid', '받을 때마다 3.3%를 뗐어요').replace('type="checkbox"', 'type="checkbox" checked')}</div>`, two(incView({ revenue: 30000000, exp: 60 }), '어떻게 나온 금액인가요', '경비가 다르면')) + `
+<p class="note">경비로 빼 주는 비율은 하는 일마다 달라요. 홈택스에서 업종 코드로 찾거나, 장부를 쓰면 실제로 쓴 돈을 넣으세요.</p>`;
 }
 
 export function goalCalc(from) {

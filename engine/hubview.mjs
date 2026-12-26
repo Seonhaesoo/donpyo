@@ -3,6 +3,8 @@
 import { loanPlan, borrowLimit, annuityPayment, STRESS } from './loan.mjs';
 import { brokerFee, acquisitionTax } from './realty.mjs';
 import { partTime } from './hourly.mjs';
+import { propertyTax } from './property.mjs';
+import { settle as incSettle } from './income.mjs';
 import { netPay } from './tax.mjs';
 import { ltvLimit } from './ltv.mjs';
 import { num, won, manwon, pct, rate as rateText, unitHint } from './fmt.mjs';
@@ -121,6 +123,42 @@ export function otView({ monthly, ext = 0, night = 0, holiday = 0 }) {
   const h = monthly / 209, a = Math.round(h * 1.5 * ext), b = Math.round(h * 0.5 * night), c = Math.round(h * 1.5 * holiday);
   return { label: '이번 달 더 받을 수당', value: a + b + c, sub: `세금 떼기 전이에요. 내 시급은 ${won(Math.round(h))}`, rows: (ext ? lgRow(`연장 ${ext}시간`, '1.5배', num(a)) : '') + (night ? lgRow(`야간 ${night}시간`, '0.5배를 더', num(b)) : '') + (holiday ? lgRow(`휴일 ${holiday}시간`, '1.5배', num(c)) : ''),
     ways: [['평소 한 시간', '', 1], ['연장 한 시간', '하루 8시간이나 한 주 40시간을 넘으면', 1.5], ['밤 10시~아침 6시에 연장', '', 2], ['휴일 한 시간', '8시간까지', 1.5], ['휴일 8시간을 넘으면', '', 2]].map(([t, n, k]) => lgRow(t, n, num(Math.round(h * k)))).join('') };
+}
+
+/* 연차수당 — monthly: 통상임금(월), days: 못 쓴 날. 시급을 원 단위로 반올림한 뒤 8시간(engine/labor.mjs leaveDaily 와 같은 순서) */
+export function leaveView({ monthly, days }) {
+  const ask = !(monthly > 0) ? '월급을 넣어 주세요' : monthly < 100000 ? '월급은 만원 단위로 넣어 주세요. 300만원이면 300' : unitHint(monthly / 10000, 100000, 300) || (!(days > 0) ? '못 쓴 연차가 며칠인지 넣어 주세요' : days > 100 ? '연차는 100일까지 볼 수 있어요' : '');
+  if (ask) return { ask };
+  const h = Math.round(monthly / 209), d = h * 8, v = Math.round(d * days);
+  return { label: `연차 ${days}일을 돈으로 받으면`, value: v, sub: `세금 떼기 전이에요. 하루에 ${won(d)}`, rows: lgRow('한 시간', '월급 ÷ 209시간', num(h)) + lgRow('하루', '× 8시간', num(d)) + lgRow(`${days}일`, '', num(v)),
+    ways: [1, 3, 5, 10, 15].map((n) => lgRow(`${n}일`, '', num(d * n), n === days)).join('') };
+}
+/* 전세대출 이자와 월세 — deposit: 보증금, own: 내 돈, rate: 대출 연 %, conv: 전월세전환율 연 % */
+export function jeonseView({ deposit, own = 0, rate: r, conv = 4.5 }) {
+  const ask = !(deposit > 0) ? '보증금을 넣어 주세요' : deposit < 1000000 ? '보증금은 만원 단위로 넣어 주세요. 2억이면 20,000' : unitHint(Math.max(deposit, own) / 10000, 10000000, 20000) || (own >= deposit ? '내 돈으로 다 낼 수 있어서 빌리지 않아도 돼요' : r == null || r < 0 || r > 20 ? '금리는 0~20% 사이로 넣어 주세요' : '');
+  if (ask) return { ask };
+  const P = deposit - own, m = (x) => Math.round(P * x / 1200), rent = m(conv), d = rent - m(r);
+  return { label: `${money(P)} 빌리면 한 달 이자`, value: m(r), sub: `1년이면 ${won(Math.round(P * r / 100))}. 빌린 돈은 나갈 때 갚아요`,
+    rows: lgRow('전세대출 이자', `연 ${rateText(r / 100)}`, num(m(r))) + lgRow('같은 돈을 월세로 돌리면', `전환율 ${rateText(conv / 100)}`, num(rent)) + (d ? lgRow(d > 0 ? '전세가 한 달에 덜 드는 돈' : '월세가 한 달에 덜 드는 돈', '', num(Math.abs(d)), 1) : ''),
+    ways: [...new Set([2.5, 3, 3.5, 4, 4.5, 5, r])].filter((x) => x > 0).sort((a, b) => a - b).map((x) => lgRow(`연 ${rateText(x / 100)}`, '', num(m(x)), x === r)).join('') };
+}
+/* 주택 재산세 — price: 공시가격 */
+export function propView({ price, oneHome = true }) {
+  const ask = !(price > 0) ? '공시가격을 넣어 주세요' : price < 10000000 ? '공시가격은 만원 단위로 넣어 주세요. 3억이면 30,000' : unitHint(price / 10000, 10000000, 30000);
+  if (ask) return { ask };
+  const a = propertyTax(price, { oneHome }), b = propertyTax(price, { oneHome: !oneHome });
+  return { label: '1년 재산세', value: a.total, sub: !a.september ? '금액이 작아서 보통 7월에 한 번만 내요' : `7월에 ${won(a.july)}, 9월에 ${won(a.september)}${a.tax <= 200000 ? '. 사는 곳에 따라 7월에 한 번에 내기도 해요' : ''}`,
+    rows: lgRow('세금 매기는 금액', `공시가격의 ${pct(a.ratio, 0)}`, num(a.base)) + lgRow('재산세', '', num(a.tax)) + lgRow('도시지역분', '0.14%', num(a.urban)) + lgRow('지방교육세', '재산세의 20%', num(a.educ)),
+    ways: lgRow('집이 이것 하나뿐이면', '', num((oneHome ? a : b).total), oneHome) + lgRow('집이 여러 채면', '이 집만', num((oneHome ? b : a).total), !oneHome) };
+}
+/* 5월 종합소득세 — revenue: 1년 번 돈, exp: 경비로 빼는 비율 %, paid: 3.3% 를 뗐는지 */
+export function incView({ revenue, exp, paid = true }) {
+  const ask = !(revenue > 0) ? '1년 동안 번 돈을 넣어 주세요' : revenue < 100000 ? '번 돈은 만원 단위로 넣어 주세요. 3,000만원이면 3,000' : unitHint(revenue / 10000, 10000000, 3000) || (exp == null || exp < 0 || exp > 100 ? '경비율은 0~100% 사이로 넣어 주세요' : '');
+  if (ask) return { ask };
+  const of = (e) => { const x = incSettle(revenue, e / 100); return { ...x, out: x.total - (paid ? x.prepaid : 0) }; }, x = of(exp), say = (o) => (o < 0 ? '돌려받음' : o ? '더 냄' : '없음');
+  return { label: !paid ? '5월에 낼 세금' : x.out < 0 ? '5월에 돌려받는 돈' : '5월에 더 낼 돈', value: Math.abs(x.out), sub: '나 혼자 공제만 넣은 금액이에요. 부양가족이나 연금이 있으면 세금이 더 줄어요',
+    rows: lgRow('번 돈', '', num(revenue)) + lgRow('경비 뺀 소득', `경비 ${rateText(exp / 100)}`, num(x.income)) + lgRow('세금 매기는 금액', '기본공제 150만원을 뺀 것', num(x.base)) + lgRow('소득세', `세율 ${pct(x.rate, 0)} 구간`, num(x.tax)) + lgRow('지방소득세', '소득세의 10%', num(x.local)) + (paid ? lgRow('이미 뗀 3.3%', '', '−' + num(x.prepaid)) : ''),
+    ways: [...new Set([20, 40, 60, 80, exp])].sort((a, b) => a - b).map((e) => { const y = of(e); return lgRow(`경비 ${rateText(e / 100)}`, paid ? say(y.out) : '', num(Math.abs(y.out)), e === exp); }).join('') };
 }
 
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };

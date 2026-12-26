@@ -8,6 +8,7 @@ import { netPay, insurance, incomeTax, grossForNet } from '../engine/tax.mjs';
 import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
+import { partTime } from '../engine/hourly.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -147,7 +148,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(vat|prorate)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
+  [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
   [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
   [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
@@ -890,11 +891,23 @@ function hourlyIndex() {
   const rows = HOURLY_WAGES.map((w) => ({ cells: [`${num(w)}원${w === R0.minWage ? ' (최저)' : ''}`].concat(HOURLY_HOURS.map((h) => { const el = h >= 15; const wk = w * h + (el ? Math.round(w * Math.min(h, 40) / 40 * 8) : 0); return `<a href="${hourlyUrl(w, h)}">${num(Math.round(wk * WEEKS_PER_MONTH))}</a>`; })) }));
   const body = `
 ${crumb([['/', '홈'], [null, '알바 월급']])}
-<h1 class="title">알바 월급표 — 시급 × 주 근무시간</h1>
-<p class="meta">${YEAR}년 최저임금 시급 ${num(R0.minWage)}원 · 주휴수당 포함(주 15시간 이상) · 한 달 ${WEEKS_PER_MONTH.toFixed(3)}주</p>
+<h1 class="title">알바 월급 계산기</h1>
+<div class="tx ev" id="hw"><form class="quick ye-form" id="hw-form">
+<label class="ye-f"><span>시급</span><div class="ev-in"><input id="hw-wage" type="text" inputmode="decimal" autocomplete="off" value="${num(R0.minWage)}"><i>원</i></div></label>
+<div class="quick-ex quick-add" id="hw-w" role="group" aria-label="시급 고르기">${[[R0.minWage, `${YEAR}년 최저`], NY_ON ? [RATES[NY].minWage, `${NY}년 최저`] : null, [12000, '12,000'], [15000, '15,000']].filter(Boolean).map(([w, t], i) => `<button type="button" data-w="${w}"${i ? '' : ' class="on"'} aria-pressed="${!i}">${t}</button>`).join('')}</div>
+<div class="ye-grid ye-grid2"><label class="ye-f"><span>하루 몇 시간</span><div class="ev-in"><input id="hw-day" type="text" inputmode="decimal" autocomplete="off" value="5"><i>시간</i></div></label>
+<label class="ye-f"><span>일주일에 며칠</span><select id="hw-days">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<option value="${d}"${d === 5 ? ' selected' : ''}>${d}일</option>`).join('')}</select></label></div>
+<div class="seg pr-seg" role="radiogroup" aria-label="무엇을 떼나요">${[['four', '4대보험'], ['free', '3.3%'], ['none', '안 떼요']].map(([k, t], i) => `<label><input type="radio" name="hw-cut" value="${k}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</div>
+<label class="hw-five"><input type="checkbox" id="hw-five"> 직원이 5명 이상인 곳이에요 <small>야간·연장수당</small></label>
+<label class="ye-f" id="hw-night-l" hidden><span>밤 10시~아침 6시에 하루 몇 시간</span><div class="ev-in"><input id="hw-night" type="text" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 두기"><i>시간</i></div></label></form>
+${(() => { const r = partTime({ wage: R0.minWage, day: 5, days: 5 }), n = netPay({ monthly: r.monthly }); return `<div class="hero" aria-live="polite"><div class="hero-label" id="hw-label">한 달에 손에 쥐는 돈</div><div class="hero-num"><span class="num" id="hw-result">${num(n.net)}</span><span class="unit" id="hw-unit">원</span></div><div class="hero-sub" id="hw-sub">월급 ${won(r.monthly)}에서 4대보험과 세금 ${won(n.deductions)}을 빼면</div></div>
+<div id="hw-more"><p class="callout" id="hw-low" hidden>${YEAR}년 최저임금 ${won(R0.minWage)}보다 적은 시급이에요.</p>
+<div class="ledger jan-kr"><div class="lg-head"><h2>한 주에 받는 돈</h2><span>원</span></div><div id="hw-rows"><div class="lg-row"><div class="lbl"><span>일한 시간</span><small>${won(R0.minWage)} × 주 25시간</small></div><span class="num">${num(r.base)}</span></div><div class="lg-row"><div class="lbl"><span>주휴수당</span><small>${won(R0.minWage)} × 5시간</small></div><span class="num">${num(r.holiday)}</span></div></div><div class="lg-total"><span>주급</span><span class="num" id="hw-week">${num(r.weekly)}</span></div></div>
+<p class="sub ev-cap" id="hw-tip" hidden></p></div>`; })()}</div>
+<p class="note">한 달은 ${WEEKS_PER_MONTH.toFixed(3)}주로 셉니다. 주휴수당은 주 15시간 이상 일하기로 하고 그 주에 빠지지 않았을 때 받아요. 4대보험은 ${YEAR}년 요율, 부양가족 없는 1인 기준입니다. 야간·연장수당 50%는 <a href="${encodeURI('https://www.law.go.kr/법령/근로기준법/제56조')}" target="_blank" rel="noopener">근로기준법 제56조</a>에 따라 직원 5명 이상인 곳만 해당해요.</p>
 ${section('시급 × 주 시간', '월급(세전, 원) · 칸을 누르면 주휴수당·4대보험·실수령', table(['시급'].concat(HOURLY_HOURS.map((h) => `주 ${h}시간`)), rows))}
 <p class="note">주 15시간 미만은 주휴수당이 없어 월급이 단순히 시급 × 시간 × 4.345입니다.</p>`;
-  write('/hourly/', shell({ url: '/hourly/', title: `알바 월급표 ${YEAR} — 시급·주 근무시간별 주휴수당 포함 월급`, desc: `${YEAR}년 최저임금 ${num(R0.minWage)}원부터 시급 2만원까지, 주 10시간부터 40시간까지 주휴수당을 포함한 알바 월급을 표로 정리했습니다.`, body, nav: 'hourly' }));
+  write('/hourly/', shell({ url: '/hourly/', title: `알바 월급 계산기 ${YEAR} — 주휴수당 포함, 4대보험·3.3% 뗀 실수령`, desc: `시급과 하루 시간, 일주일에 며칠만 넣으면 주휴수당과 월급, 4대보험이나 3.3%를 뗀 금액이 나옵니다. ${YEAR}년 최저임금 ${num(R0.minWage)}원부터 시급 2만원까지, 주 10시간부터 40시간까지 주휴수당을 포함한 알바 월급 표도 있습니다.`, body, nav: 'hourly', scripts: ['/js/engine.js', '/js/hourly.js'] }));
 }
 
 /* ---------- 홈·문서 ---------- */
@@ -1180,7 +1193,7 @@ ${crumb([['/', '홈'], [null, '개인정보처리방침']])}
 </div>`;
   write('/privacy/', shell({ url: '/privacy/', title: '개인정보처리방침 — 돈표', desc: '돈표 개인정보처리방침', body: privacy, noindex: true }));
 
-  fs.writeFileSync(path.join(OUT, '404.html'), shell({ url: '/404.html', title: '페이지를 찾을 수 없어요 — 돈표', desc: '없는 페이지', noindex: true, body: `<h1 class="title" style="margin-top:40px">그런 페이지가 없어요</h1><p class="meta">주소가 바뀌었거나 아직 계산해 두지 않은 금액입니다.</p>${section('바로 가기', null, list([{ href: '/salary/', title: '연봉 실수령액표' }, { href: '/loan/', title: '대출 상환액 사전' }, { href: '/retire/', title: '퇴직금 계산표' }, { href: '/hourly/', title: '알바 월급표' }]))}` }));
+  fs.writeFileSync(path.join(OUT, '404.html'), shell({ url: '/404.html', title: '페이지를 찾을 수 없어요 — 돈표', desc: '없는 페이지', noindex: true, body: `<h1 class="title" style="margin-top:40px">그런 페이지가 없어요</h1><p class="meta">주소가 바뀌었거나 아직 계산해 두지 않은 금액입니다.</p>${section('바로 가기', null, list([{ href: '/salary/', title: '연봉 실수령액표' }, { href: '/loan/', title: '대출 상환액 사전' }, { href: '/retire/', title: '퇴직금 계산표' }, { href: '/hourly/', title: '알바 월급 계산기' }]))}` }));
 }
 
 /* ---------- 실업급여 ---------- */
@@ -1445,7 +1458,7 @@ ${ad()}
 ${section('연도별 최저임금', null, table(['연도', '시급', '월급(209시간)', '인상률'], hist))}
 <div class="callout"><b>알아둘 것</b>: 최저임금은 5인 미만 사업장·수습·아르바이트에도 똑같이 적용됩니다. 다만 1년 이상 근로계약을 맺은 수습 3개월은 90%(시급 ${num(Math.floor(w * 0.9))}원)까지 줄일 수 있습니다. 다음 해 최저임금은 매년 7~8월 최저임금위원회에서 정해 고시하며, 정해지면 이 페이지를 갱신합니다.</div>
 ${section('이어서 계산하기', null, list([
-  { href: '/hourly/', title: '알바 월급표', sub: '시급 × 주 시간별 주휴수당·월급' },
+  { href: '/hourly/', title: '알바 월급 계산기', sub: '주휴수당 넣고 4대보험·3.3% 뗀 돈' },
   { href: salaryUrl(nearest(SALARIES, Math.round(annual / 10000))), title: `연봉 ${manwon(nearest(SALARIES, Math.round(annual / 10000)) * 10000)} 실수령액`, sub: '최저임금 연봉 근처의 실수령' },
   { href: '/rates/', title: `${YEAR}년 4대보험 요율표`, sub: '국민연금·건강보험·고용보험' },
 ]))}
@@ -1982,6 +1995,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/hourly/">알바 월급 계산기</a>를 열었습니다. 시급과 하루 시간, 일주일에 며칠만 넣으면 주휴수당과 4대보험이나 3.3%를 뗀 금액이 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/vat/">부가세 계산기</a>를 열었습니다. 공급가액이나 합계 한 칸만 넣으면 나머지가 나오고, 간이과세자와 일반과세자의 한 해 세금도 견줍니다. <a href="/prorate/">중도 입사·퇴사 월급</a> 계산기는 그달 날짜, 30일, 유급일, 209시간으로 나눈 금액을 나란히 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/youth-savings/">청년미래적금</a> 계산기를 열었습니다. 2027년에 바뀌는 조건으로 3년 뒤 받는 돈을 보여 주고 보통 적금과 견줍니다. <a href="/army-savings/">장병내일준비적금</a>과 <a href="/installment/">카드 할부 수수료</a> 계산기도 더했습니다. 연봉 페이지에서 고른 부양가족과 식대는 이제 주소에 남지 않습니다. 모든 계산기의 금액 칸에 ‘8억’, ‘1억 2천’처럼 적어도 됩니다.' },
   { date: '2026-12-26', text: '<a href="/gov-pay/">공무원 봉급표</a>를 열었습니다. 직종·급수·호봉을 고르면 한 달 실수령액이 나옵니다. <a href="/inflation/">물가 계산기</a>와 <a href="/car-tax/">자동차세 연납</a> 계산기, 연말정산의 <a href="/yearend/#card">카드 얼마나 더 써야 하나</a>도 더했습니다. <b>바로잡음</b>: 연납 할인을 11개월분으로 셈하던 것을 지방세법대로 남은 날짜(1월은 334일)로 고쳤습니다. 1,999cc 새 차면 40원쯤 줄어듭니다.' },

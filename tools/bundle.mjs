@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX, MONTH_HOURS } from '../data/rates.mjs';
+import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX, MONTH_HOURS, WEEKS_PER_MONTH } from '../data/rates.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
 import { GOV } from '../data/govpay.mjs';
 import { CPI_INDEX, CPI_NOW } from '../data/cpi.mjs';
@@ -61,7 +61,8 @@ export function makeBundle(NT = 200000) {
     wrap('YS', `const INTEREST_TAX = ${INTEREST_TAX}, YOUTH = ${JSON.stringify(YOUTH)}, ARMY = ${JSON.stringify(ARMY)};\n` + strip(read('youth.mjs')) + '\n' + strip(read('army.mjs')) + '\n' + strip(read('installment.mjs')), ['YOUTH', 'ARMY', 'plainSavings', 'youthSavings', 'youthCheck', 'armyMonths', 'armyRates', 'armySavings', 'INST_MAX', 'installment', 'revolving']),   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
     wrap('VT', 'const { vatSplit } = PC;\n' + strip(read('vat.mjs')), ['VAT_MAX', 'VAT_TYPES', 'vatYear', 'vatDue', 'vatText']),   /* 2026-12-26 부가세 */
     wrap('PR', `const { insurance, incomeTax } = T; const MONTH_HOURS = ${MONTH_HOURS};\n` + strip(read('prorate.mjs')), ['prorate', 'prorateNet', 'prorateText', 'netText']),   /* 2026-12-26 중도 입사·퇴사 월급 */
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR);`,
+    wrap('HW', `const WEEKS_PER_MONTH = ${WEEKS_PER_MONTH};\n` + strip(read('hourly.mjs')), ['partTime']),   /* 2026-12-26 알바 월급 */
+    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
 }

@@ -781,5 +781,16 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(J9(B9.vatYear(q)) === J9(VT.vatYear(q)) && J9(B9.vatText(B9.vatYear(q), 'stay')) === J9(VT.vatText(VT.vatYear(q), 'stay')) && J9(B9.prorateText(B9.prorate({ pay: 3210000, date: '2027-03-17', kind: 'out' }), 3210000)) === J9(PR.prorateText(p(3210000, '2027-03-17', 'out'), 3210000)) && J9(B9.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })) === J9(PR.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })), '번들 vatYear · prorate');
 }
 
+/* 알바 월급(engine/hourly.mjs, 2026-12-26) — 표(hourlyPage)와 같은 값, 직원 5명 이상 가산 */
+{
+  const { partTime: H } = await import('../engine/hourly.mjs'), vmh = await import('node:vm'), { makeBundle: mbh } = await import('./bundle.mjs'), ch = { window: {} };
+  const a = H({ wage: 10320, day: 5, days: 5 }), b = H({ wage: 10320, day: 8, days: 5 }), c = H({ wage: 10320, day: 7, days: 2 });
+  ok(a.weekly === 309600 && a.holiday === 51600 && b.holiday === 82560 && c.holiday === 0 && !H({ wage: 10320, day: 4, days: 3 }).insured && a.insured, '알바 주휴 — 주 25·40·14시간');
+  const d = H({ wage: 10000, day: 10, days: 5, night: 2, five: true }), e = H({ wage: 10000, day: 8, days: 6, five: true });
+  ok(d.over === 10 && d.overPay === 50000 && d.latePay === 50000 && d.holiday === 80000 && d.weekly === 680000 && e.over === 8 && e.overPay === 40000, '알바 연장·야간 50%');
+  ok(H({ wage: 0, day: 5, days: 5 }) === null && H({ wage: 1, day: 25, days: 1 }) === null && H({ wage: 10000, day: 3, days: 5 }).holiday === 30000, '알바 — 틀린 값, 주 15시간은 받음');
+  vmh.runInNewContext(mbh(200000), ch); ok(JSON.stringify(ch.window.Donpyo.partTime({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })) === JSON.stringify(H({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })), '알바 — 브라우저와 같은 값');
+}
+
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

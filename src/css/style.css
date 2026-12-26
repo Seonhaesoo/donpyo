@@ -619,3 +619,8 @@ details.fold .ledger .lg-head { display: none; }
 .pr-ways td { padding: 9px 4px; line-height: 1.4; }
 .pr-net .tile .num { font-size: 20px; }
 .pr-net.tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.hw-five { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 8px; font-size: 14px; cursor: pointer; }
+.hw-five input { width: 20px; height: 20px; accent-color: var(--green); flex: none; }
+.hw-five small { color: var(--muted); font-size: 12.5px; }
+#hw-form .pr-seg { margin-top: 14px; }
+#hw-night-l { margin-top: 6px; }

@@ -4,7 +4,7 @@
   if (!D || !D.capitalGains) return;
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var pct0 = function (r) { return Math.round(r * 100) + '%'; };
   var pct1 = function (r) { return (r * 100).toFixed(1) + '%'; };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };

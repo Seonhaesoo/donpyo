@@ -6,7 +6,7 @@
   var name = function (s) { return s.options[s.selectedIndex].text; };
   var pc = function (x) { x = Math.abs(x) * 100; return (x >= 1000 ? D.num(x) : x.toFixed(1)) + '%'; };
   function calc() {
-    var man = D.numIn($('if-amount').value), from = $('if-from').value, to = $('if-to').value, pay = D.numIn($('if-pay').value);
+    var man = D.numOf($('if-amount')), from = $('if-from').value, to = $('if-to').value, pay = D.numOf($('if-pay'));
     var ask = man == null || man <= 0 ? '금액을 넣어 주세요' : D.unitHint(man, 100000000, 100);
     Array.prototype.forEach.call($('if-ex').children, function (b) { var y = b.getAttribute('data-y'); if (!y) return; b.classList.toggle('on', y === from); b.setAttribute('aria-pressed', y === from); });
     $('if-svg').innerHTML = D.cpiSvg(from, to);

@@ -26,8 +26,8 @@ export function prepayFee({ amount, rate, start, date, years = 3, free = 0 }) {
 export function prepayCompare(o) {
   const f = prepayFee(o);
   if (!f) return null;
-  const y = f.left / 365, interest = Math.round(o.amount * o.loanRate * y), alt = Math.round(o.amount * o.altRate * y);
-  return { ...f, interest, alt, keepCost: interest - alt, gain: interest - alt - f.fee, breakEven: o.amount > 0 && f.left ? f.fee / (o.amount * y) : 0 };
+  const y = f.left / 365, interest = Math.round(o.amount * o.loanRate * y), alt = Math.round(o.amount * o.altRate * y), keepCost = Math.round(o.amount * (o.loanRate - o.altRate) * y) || 0;   /* 아래 표(prepayTimeline)와 같은 식이라 1원도 다르지 않다 */
+  return { ...f, interest, alt, keepCost, gain: keepCost - f.fee, breakEven: o.amount > 0 && f.left ? f.fee / (o.amount * y) : 0 };
 }
 
 /* 갚는 날을 미룰 때마다: 수수료 + 그날까지 더 드는 이자 */
@@ -38,7 +38,7 @@ export function prepayTimeline(o, months = [0, 3, 6, 12]) {
   if (f0.left) days.push(f0.end);
   return (days.length ? days : [o.date]).map((date) => {
     const f = prepayFee({ ...o, date }), y = (ms(date) - ms(o.date)) / DAY / 365;
-    const cost = Math.round(o.amount * (o.loanRate - o.altRate) * y);
+    const cost = Math.round(o.amount * (o.loanRate - o.altRate) * y) || 0;
     return { date, fee: f.fee, cost, sum: f.fee + cost };
   });
 }

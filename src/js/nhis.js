@@ -4,7 +4,7 @@
   if (!D || !D.nhisEmployee) return;
   var num = D.num, won = D.won, manwon = D.manwon, pct = D.pct;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
   var G = window.DONPYO_GRID || {};
   /* 홈이 아닌 페이지에는 DONPYO_GRID 가 없으므로 격자를 여기에도 둔다 (tools/build.mjs 의 NHIS_E·NHIS_L 과 같은 값) */

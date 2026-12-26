@@ -6,7 +6,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var M = D.PERCENT_MODES, mode = 'of', inc = true, kept = {};
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
-  var values = function () { return [0, 1, 2].map(function (i) { return i < M[mode].fields.length ? D.numIn($('pc-' + i).value) : null; }); };
+  var values = function () { return [0, 1, 2].map(function (i) { return i < M[mode].fields.length ? D.numOf($('pc-' + i)) : null; }); };
 
   function calc() {
     var r = D.percentView(mode, values(), inc);
@@ -19,9 +19,9 @@
     $('pc-tiles').hidden = !!r.ask;
     if (!r.ask) $('pc-tiles').innerHTML = r.tiles.map(function (t) { return '<div class="tile"><small>' + esc(t[0]) + '</small><span class="num">' + esc(t[1]) + '</span></div>'; }).join('');
   }
-  function fill(v) { M[mode].fields.forEach(function (_, i) { $('pc-' + i).value = v[i] == null ? '' : D.dec(v[i]); }); }
+  function fill(v) { M[mode].fields.forEach(function (_, i) { $('pc-' + i).value = v[i] == null ? '' : typeof v[i] === 'string' ? v[i] : D.dec(v[i]); }); }   /* 다녀온 탭의 값은 적은 글자 그대로(반올림하지 않게) */
   function pick(m) {
-    kept[mode] = values();
+    kept[mode] = [0, 1, 2].map(function (i) { return $('pc-' + i).value; });
     mode = m;
     Array.prototype.forEach.call($('pc-tabs').children, function (b) { var on = b.getAttribute('data-mode') === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     [0, 1, 2].forEach(function (i) {

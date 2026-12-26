@@ -58,8 +58,8 @@
       $('#cp-invite-a').textContent = manwon(h.a * 10000);
       $('#cp-invite-form').onsubmit = function (e) {
         e.preventDefault();
-        var b = parseInt(($('#cp-b').value || '').replace(/[^0-9]/g, ''), 10);
-        var bd = parseInt(($('#cp-bd').value || '0').replace(/[^0-9]/g, ''), 10) || 0;
+        var b = Math.floor(D.valOf($('#cp-b')));
+        var bd = Math.floor(D.valOf($('#cp-bd')));
         if (!b) { $('#cp-b').focus(); return; }
         location.hash = '#a=' + h.a + (h.ad ? '&ad=' + h.ad : '') + '&b=' + b + (bd ? '&bd=' + bd : '');
         init(); window.scrollTo(0, 0);
@@ -68,8 +68,8 @@
       show('cp-start');
       $('#cp-start-form').onsubmit = function (e) {
         e.preventDefault();
-        var a = parseInt(($('#cp-a').value || '').replace(/[^0-9]/g, ''), 10);
-        var ad = parseInt(($('#cp-ad').value || '0').replace(/[^0-9]/g, ''), 10) || 0;
+        var a = Math.floor(D.valOf($('#cp-a')));
+        var ad = Math.floor(D.valOf($('#cp-ad')));
         if (!a) { $('#cp-a').focus(); return; }
         var u = base + '#a=' + a + (ad ? '&ad=' + ad : '');
         $('#cp-link').value = u;

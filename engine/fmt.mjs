@@ -1,6 +1,6 @@
 /* 숫자 표기 — 원·만원·억 단위, 퍼센트, 절사 */
 
-export const num = (n) => Math.round(n).toLocaleString('ko-KR');
+export const num = (n) => (Math.round(n) || 0).toLocaleString('ko-KR');   /* || 0: -0 이 '-0' 으로 보이지 않게 */
 export const won = (n) => num(n) + '원';
 export const pct = (x, d = 1) => (x * 100).toFixed(d) + '%';
 export const floor10 = (n) => Math.floor(n / 10) * 10;

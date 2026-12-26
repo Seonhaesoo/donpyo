@@ -4,7 +4,7 @@
   if (!D || !D.parentalLeave) return;
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseInt(($(id).value || '0').replace(/[^0-9]/g, ''), 10); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var pct = function (r) { return Math.round(r * 100) + '%'; };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
 

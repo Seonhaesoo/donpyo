@@ -3,7 +3,7 @@
   var D = window.Donpyo;
   if (!D || !D.jongbu) return;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var set = function (id, v) { var e = $(id); if (e) e.textContent = v; };
   var pages = window.JB_PAGES || [];
   function kind() { var r = document.querySelector('#jb-form input[name="jb-type"]:checked'); return r ? r.value : 'one'; }

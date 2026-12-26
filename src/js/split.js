@@ -9,7 +9,7 @@
   var dflt = function (i) { return i ? '친구 ' + i : '나'; };
   var names, items, open = 0, unit = 100, peekOk = false;
   var all = function () { return names.map(function (_, i) { return i; }); };
-  var nm = function (i) { return names[i].trim() || dflt(i); };
+  var nm = function (i) { return i < 0 ? '낸 사람 미정' : names[i].trim() || dflt(i); };   /* payer −1: 낸 사람을 빼서 다시 골라야 하는 항목 */
   var blank = function () { return { name: '', amount: 0, payer: 0, share: all() }; };
   var title = function (it, k) { return it.name.trim() || '쓴 돈' + (items.length > 1 ? ' ' + (k + 1) : ''); };
   function start(n) { names = []; for (var i = 0; i < n; i++) names.push(''); items = [blank()]; open = 0; }
@@ -21,9 +21,9 @@
   }
   function drawItems() {
     $('sp-items').innerHTML = items.map(function (it, k) {
-      if (k !== open) return '<button type="button" class="sp-row" data-open="' + k + '"><b>' + esc(title(it, k)) + '</b><span>' + esc(nm(it.payer)) + ' 냄 · ' + it.share.length + '명</span><span class="num">' + num(it.amount) + '원</span></button>';
+      if (k !== open) return '<button type="button" class="sp-row" data-open="' + k + '"><b>' + esc(title(it, k)) + '</b><span>' + (it.payer < 0 ? '낸 사람을 골라 주세요' : esc(nm(it.payer)) + ' 냄') + ' · ' + it.share.length + '명</span><span class="num">' + num(it.amount) + '원</span></button>';
       return '<div class="sp-item" data-item="' + k + '"><div class="sp-top"><label class="ye-f ev-f"><span>얼마 썼어요?</span><span class="ev-in"><input type="text" inputmode="numeric" autocomplete="off" data-comma data-k="amount" placeholder="120,000" value="' + (it.amount ? num(it.amount) : '') + '"><i>원</i></span></label>'
-        + '<label class="ye-f"><span>누가 냈어요?</span><select data-k="payer">' + names.map(function (_, i) { return '<option value="' + i + '"' + (i === it.payer ? ' selected' : '') + '>' + esc(nm(i)) + '</option>'; }).join('') + '</select></label></div>'
+        + '<label class="ye-f"><span>누가 냈어요?</span><select data-k="payer"' + (it.payer < 0 ? ' class="sp-need"' : '') + '>' + (it.payer < 0 ? '<option value="-1" selected disabled>골라 주세요</option>' : '') + names.map(function (_, i) { return '<option value="' + i + '"' + (i === it.payer ? ' selected' : '') + '>' + esc(nm(i)) + '</option>'; }).join('') + '</select></label></div>'
         + '<div class="sp-who" role="group" aria-label="함께한 사람"><small>함께한 사람 <em>빠진 사람은 눌러서 끄기</em></small><div>' + names.map(function (_, i) { var on = it.share.indexOf(i) >= 0; return '<button type="button" data-share="' + i + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + esc(nm(i)) + '</button>'; }).join('') + '</div></div>'
         + (items.length > 1 ? '<div class="sp-foot"><input type="text" data-k="name" maxlength="12" autocomplete="off" aria-label="무엇에 쓴 돈인지" placeholder="1차 고기 (이름, 선택)" value="' + esc(it.name) + '"><button type="button" data-del="' + k + '">지우기</button></div>' : '') + '</div>';
     }).join('');
@@ -31,13 +31,14 @@
   }
 
   function calc() {
-    var r = D.settle({ people: names.length, items: items, unit: unit }), none = items.some(function (it) { return it.amount > 0 && !it.share.length; });
+    var r = D.settle({ people: names.length, items: items, unit: unit }), none = items.some(function (it) { return it.amount > 0 && !it.share.length; }), lost = items.filter(function (it) { return it.amount > 0 && it.payer < 0; });
+    if (lost.length) r = D.settle({ people: names.length, items: [], unit: unit });   /* 낸 사람을 모르면 정산하지 않고 묻는다 */
     $('sp-more').hidden = !r.total;
     /* 같은 사람에게 같은 금액을 보내는 사람들은 한 줄로 묶는다 */
     var rows = [];
     r.transfers.forEach(function (t) { var g = rows.filter(function (x) { return x.to === t.to && x.amount === t.amount; })[0]; if (g) g.from.push(t.from); else rows.push({ from: [t.from], to: t.to, amount: t.amount }); });
     $('sp-label').textContent = r.total ? (r.transfers.length ? '이렇게 보내면 끝 · ' + r.transfers.length + '번' : '정산 끝') : '누가 누구에게';
-    $('sp-out').innerHTML = !r.total ? '<p class="sp-ask">' + (none ? '함께한 사람을 골라 주세요' : '금액을 넣으면 바로 나와요') + '</p>'
+    $('sp-out').innerHTML = !r.total ? '<p class="sp-ask">' + (lost.length ? (items.length > 1 ? esc(title(lost[0], items.indexOf(lost[0]))) + ' ' : '') + num(lost[0].amount) + '원을 누가 냈는지 골라 주세요' : none ? '함께한 사람을 골라 주세요' : '금액을 넣으면 바로 나와요') + '</p>'
       : r.transfers.length ? '<ul>' + rows.map(function (t) { return '<li><span>' + esc(t.from.map(nm).join(' · ')) + ' <i>→</i> ' + esc(nm(t.to)) + '</span><b class="num">' + (t.from.length > 1 ? '<small>각 </small>' : '') + num(t.amount) + '<small>원</small></b></li>'; }).join('') + '</ul>'
       : '<p class="sp-ask">서로 보낼 돈이 없어요</p>';
     var t0 = rows[0];
@@ -68,8 +69,8 @@
   $('sp-names').addEventListener('input', function (e) { names[+e.target.getAttribute('data-who')] = e.target.value; drawItems(); calc(); });
   $('sp-items').addEventListener('input', function (e) {
     var k = e.target.getAttribute('data-k'), it = items[open]; if (!k || !it) return;
-    if (k === 'amount') { var v = Math.max(0, Math.round(D.numIn(e.target.value) || 0)); it.amount = Math.min(CAP, v); if (v > CAP) e.target.value = num(CAP); }
-    else if (k === 'payer') it.payer = +e.target.value;
+    if (k === 'amount') { var v = Math.max(0, Math.round(D.numOf(e.target) || 0)); it.amount = Math.min(CAP, v); if (v > CAP) e.target.value = num(CAP); }
+    else if (k === 'payer') { it.payer = +e.target.value; if (e.target.classList.contains('sp-need')) { drawItems(); $('sp-items').querySelector('[data-k="payer"]').focus(); } }
     else it.name = e.target.value;
     calc();
   });
@@ -80,7 +81,8 @@
       names.push(''); redraw();
     } else if (b.id === 'sp-minus' && names.length > 2) {
       names.pop(); i = names.length;
-      items.forEach(function (it) { it.share = it.share.filter(function (x) { return x < i; }); if (it.payer >= i) it.payer = 0; }); redraw();
+      items.forEach(function (it) { it.share = it.share.filter(function (x) { return x < i; }); if (it.payer >= i) it.payer = it.amount > 0 ? -1 : 0; });
+      var ask = items.findIndex(function (it) { return it.payer < 0; }); if (ask >= 0) open = ask; redraw();
     } else if (b.id === 'sp-add' && items.length < ITEMS) {
       items.push(blank()); open = items.length - 1; drawItems(); calc(); $('sp-items').querySelector('[data-k="amount"]').focus();
     } else if (b.hasAttribute('data-open')) { open = +b.getAttribute('data-open'); drawItems(); }

@@ -3,7 +3,7 @@
   var D = window.Donpyo;
   if (!D || !D.subscriptionScore) return;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var hText = function (h) { return h === 0 ? '무주택 1년 미만' : h === 15 ? '무주택 15년 이상' : '무주택 ' + h + '년'; };
   var fText = function (f) { return f === 6 ? '부양가족 6명 이상' : '부양가족 ' + f + '명'; };
 

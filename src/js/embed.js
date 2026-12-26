@@ -7,7 +7,7 @@
   if (!box) return;
   var kind = box.getAttribute('data-embed');
   var out = function (k) { return box.querySelector('[data-out="' + k + '"]'); };
-  var val = function (k) { return parseInt((box.querySelector('[data-k="' + k + '"]').value || '0').replace(/[^0-9.]/g, ''), 10) || 0; };
+  var val = function (k) { return D.valOf(box.querySelector('[data-k="' + k + '"]')); };
 
   function update() {
     if (kind === 'salary') {
@@ -18,9 +18,9 @@
       out('ins').textContent = num(p.insurance);
       out('tax').textContent = num(p.taxTotal);
       var near = Math.max(2000, Math.min(30000, Math.round(a / 100) * 100));
-      out('link').href = 'https://donpyo.com/salary/' + near + '/?d=' + d + '&n=' + D.NT + '&utm_source=embed';
+      out('link').href = 'https://donpyo.com/salary/' + near + '/?utm_source=embed';
     } else if (kind === 'loan') {
-      var P = val('p') * 10000, y = val('y'), r = parseFloat(box.querySelector('[data-k="r"]').value) || 0;
+      var P = val('p') * 10000, y = val('y'), r = val('r');
       if (!P || !y) return;
       var s = D.summary(P, r / 100, y * 12);
       out('pay').textContent = num(s.monthly);

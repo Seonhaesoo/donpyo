@@ -3,10 +3,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { YEAR, RATES, PENSION_SCHEDULE } from '../data/rates.mjs';
+import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX } from '../data/rates.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
 import { GOV } from '../data/govpay.mjs';
 import { CPI_INDEX, CPI_NOW } from '../data/cpi.mjs';
+import { YOUTH, ARMY } from '../data/savings-gov.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f) => fs.readFileSync(path.join(ROOT, 'engine', f), 'utf8');
@@ -14,6 +15,9 @@ const strip = (src) => src.split('\n').filter((l) => !/^import /.test(l)).join('
   .replace(/^export (function|const|let)/gm, '$1')
   .replace(/^export \{[^}]*\};?\s*$/gm, '');
 const wrap = (name, src, names) => `const ${name} = (() => {\n${src}\nreturn { ${names.join(', ')} };\n})();`;
+
+/* 엔진을 싣지 않는 페이지(홈·찾기 칸)도 같은 방법으로 읽도록 app.js 앞에 붙인다 */
+export const numinJs = () => `window.donpyoNum = (() => {\n${strip(read('numin.mjs'))}\nreturn { readNum, unitOf, numOf, valOf };\n})();\n`;
 
 export function makeBundle(NT = 200000) {
   const rates = { ...RATES };
@@ -23,6 +27,7 @@ export function makeBundle(NT = 200000) {
   if (!tax.includes('__TABLE__')) throw new Error('tax.mjs TABLE 치환 실패');
   const parts = [
     `const YEAR = ${YEAR}; const RATES = ${JSON.stringify(rates)}; const AGE_INCOME = ${JSON.stringify(AGE_INCOME)}; const __TABLE__ = ${JSON.stringify(table)};`,
+    wrap('NI', strip(read('numin.mjs')), ['readNum', 'numIn', 'unitOf', 'numOf', 'valOf']),   /* 2026-12-26 '1억 2천'도 읽는 입력 칸 */
     wrap('F', strip(read('fmt.mjs')), ['num', 'won', 'manwon', 'short', 'pct', 'rate', 'unitHint']),
     wrap('T', tax + '\n' + strip(read('bonus.mjs')), ['insurance', 'incomeTax', 'netPay', 'grossForNet', 'bonusWithholding', 'BONUS_LAW']),
     wrap('L', strip(read('loan.mjs')), ['annuityPayment', 'schedule', 'summary', 'loanForPayment', 'dsrLimit', 'refinance', 'extraPayment']),
@@ -47,13 +52,14 @@ export function makeBundle(NT = 200000) {
     wrap('WS', 'const { yearEnd } = Y; const { insurance } = T;' + String.fromCharCode(10) + strip(read('wolse.mjs')), ['WOLSE_LIMIT', 'WOLSE_GROSS_MAX', 'wolseRate', 'wolseCredit']),   /* 2026-11-28 월세 세액공제 */
     wrap('MD', strip(read('median.mjs')), ['MEDIAN', 'BENEFITS', 'COMMON_PCTS', 'medianOf', 'pctAmount', 'medianCheck']),   /* 2026-11-28 기준 중위소득 */
     wrap('UI', strip(read('unemploy.mjs')), ['dailyBenefit', 'benefitDays']),   /* 2026-12-26 실업급여 허브 계산기 */
-    wrap('PC', strip(read('percent.mjs')), ['numIn', 'dec', 'pctOf', 'ratioOf', 'changeRate', 'discount', 'originalPrice', 'vatSplit', 'PERCENT_MODES', 'percentView']),   /* 2026-12-26 생활 계산기 네 장 */
+    wrap('PC', strip(read('percent.mjs')), ['dec', 'pctOf', 'ratioOf', 'changeRate', 'discount', 'originalPrice', 'vatSplit', 'PERCENT_MODES', 'percentView']),   /* 2026-12-26 생활 계산기 네 장 */
     wrap('PY', strip(read('pyeong.mjs')), ['PYEONG', 'EX_RATE', 'toPyeong', 'toM2', 'aptSize', 'exclusive', 'sizeSvg']),
     wrap('PP', strip(read('prepay.mjs')), ['addMonths', 'prepayFee', 'prepayCompare', 'prepayTimeline']),
     wrap('SP', strip(read('split.mjs')), ['SPLIT_MAX', 'settle']),
     wrap('GP', `const { insurance, incomeTax } = T; const GOV = ${JSON.stringify(GOV, (k, v) => (v === Infinity ? 1e9 : v))};\n` + strip(read('govpay.mjs')), ['GOV', 'govPay', 'govYears', 'govSteps', 'govBase', 'govJobOf']),   /* 2026-12-26 공무원 봉급 */
     wrap('IF', `const CPI_INDEX = ${JSON.stringify(CPI_INDEX)}, CPI_NOW = ${JSON.stringify(CPI_NOW)}; const { num, manwon } = F;\n` + strip(read('inflation.mjs')), ['priceMove', 'priceText', 'cpiSvg', 'cpiYears']),   /* 2026-12-26 물가 */
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF);`,
+    wrap('YS', `const INTEREST_TAX = ${INTEREST_TAX}, YOUTH = ${JSON.stringify(YOUTH)}, ARMY = ${JSON.stringify(ARMY)};\n` + strip(read('youth.mjs')) + '\n' + strip(read('army.mjs')) + '\n' + strip(read('installment.mjs')), ['YOUTH', 'ARMY', 'plainSavings', 'youthSavings', 'youthCheck', 'armyMonths', 'armyRates', 'armySavings', 'INST_MAX', 'installment', 'revolving']),   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
+    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
 }

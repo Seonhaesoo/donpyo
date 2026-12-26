@@ -10,8 +10,8 @@
 
   function say(label, value, unit, sub) { $('pf-label').textContent = label; $('pf-result').textContent = value; $('pf-unit').textContent = unit; $('pf-sub').textContent = sub; }
   function calc() {
-    var man = D.numIn($('pf-amount').value), rate = D.numIn($('pf-rate').value), free = D.numIn($('pf-free').value) || 0;
-    var loan = D.numIn($('pf-loan').value), alt = D.numIn($('pf-alt').value);
+    var man = D.numOf($('pf-amount')), rate = D.numOf($('pf-rate')), free = D.numOf($('pf-free')) || 0;
+    var loan = D.numOf($('pf-loan')), alt = D.numOf($('pf-alt'));
     var start = $('pf-start').value, date = $('pf-date').value, hint = D.unitHint(Math.max(man || 0, free), 1000000, 5000);
     var ask = hint || (man == null || man <= 0 ? '갚을 돈을 넣어 주세요' : rate == null || rate < 0 || rate > 10 ? '수수료율은 0부터 10 사이로 넣어 주세요. 0.56%면 0.56' : !start || !date ? '날짜를 골라 주세요' : '');
     var o = ask ? null : { amount: Math.round(man * 10000), rate: rate / 100, start: start, date: date, years: +$('pf-years').value, free: Math.max(0, free) * 10000, loanRate: (loan || 0) / 100, altRate: (alt || 0) / 100 * (how === 'cash' ? 1 - TAX : 1) };

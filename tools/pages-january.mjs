@@ -106,7 +106,7 @@ ${fold('교사', '유·초·중·고', teacherTable())}
 ${fold('군인 부사관', '하사~원사', payTable(A.slice(0, 4)))}
 ${fold('군인 장교·준위', '소위~소령', payTable(['junwi', ...A.slice(5)]))}
 ${fold('공안직', '교정·보호·출입국 등', payTable(GOV.jobs.safety.grades))}</section>
-${section('병사 월급', `${Y}년 · 봉급표 별표 13`, `<div class="tiles gp-four jan-kr">${Object.entries(GOV.soldier).map(([k, v]) => tile(k, manwon(v))).join('')}</div>`)}
+${section('병사 월급', `${Y}년 · 봉급표 별표 13`, `<div class="tiles gp-four jan-kr">${Object.entries(GOV.soldier).map(([k, v]) => tile(k, manwon(v))).join('')}</div>${list([{ href: '/army-savings/', title: '장병내일준비적금', sub: '월급에서 떼어 두면 전역할 때 얼마' }])}`)}
 ${ad()}
 ${section('자주 묻는 것', null, `<div class="doc">
 ${N ? `<p><b>${N.year}년 봉급표는 언제 나오나요?</b> 개정안이 국무회의를 거쳐 공포되면 확정됩니다. ${Y}년 표는 2025년 12월 30일 국무회의에서 의결됐어요. 확정되면 이 페이지도 새 표로 바꿉니다.</p>

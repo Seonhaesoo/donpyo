@@ -3,7 +3,7 @@
  * 2) 변형 토글: 부양가족·비과세처럼 미리 렌더된 표 블록을 바꿔 보여줌 */
 (function () {
   /* 스마트 검색 — "연봉 4200", "2억 30년 4.5%", "시급 12000 주 20시간" 같은 말을 알맞은 페이지로 보냄 */
-  var G = window.DONPYO_GRID || {};
+  var G = window.DONPYO_GRID || {}, N = window.donpyoNum;   /* N: engine/numin.mjs — 빌드가 이 파일 앞에 붙인다 */
   function nearest(arr, v) { if (!arr || !arr.length) return v; return arr.reduce(function (a, b) { return Math.abs(b - v) < Math.abs(a - v) ? b : a; }); }
   function fmtMan(m) { if (m >= 10000) { var eok = Math.floor(m / 10000), rest = m % 10000; return eok + '억' + (rest ? ' ' + rest.toLocaleString('ko-KR') + '만' : ''); } return m.toLocaleString('ko-KR') + '만'; }
   /* 금액 토큰 → 만원. "2억" "2억5천" "3천만" "4200" "1억2000만원" "35000000원" */
@@ -26,6 +26,9 @@
     var t = (s || '').replace(/,/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (!t) return null;
     if (/최저/.test(t)) return { href: '/minimum-wage/', label: '올해 최저임금' };
+    if (/청년\s*(?:미래|도약|적금)|미래\s*적금|도약\s*(?:계좌|적금)/.test(t)) return { href: '/youth-savings/', label: '청년미래적금 계산기' };
+    if (/장병|군\s*적금|군인\s*적금|(?:군대|병사)\s*적금|내일\s*준비/.test(t)) return { href: '/army-savings/', label: '장병내일준비적금 계산기' };
+    if (/리볼빙|무이자|할부\s*(?:수수료|이자)|카드\s*할부|할부.*카드/.test(t) && !/자동차|차량|중고차|차값/.test(t)) return { href: '/installment/' + (/리볼빙/.test(t) ? '#revolving' : ''), label: /리볼빙/.test(t) ? '리볼빙과 할부 비교' : '카드 할부 수수료 계산기' };
     if (/공무원|봉급|호봉|\d\s*급(?!여)|경찰|소방|순경|교사|교원|군인|하사|중사|상사|소위|중위(?!\s*소득)|대위|병장/.test(t) && !/중위\s*소득|연금|퇴직|육아|휴직/.test(t)) return { href: '/gov-pay/' + (/경찰|소방|순경/.test(t) ? '#police' : /교사|교원/.test(t) ? '#teacher' : /군인|하사|중사|상사|소위|중위|대위/.test(t) ? '#army' : /병장/.test(t) ? '#table' : ''), label: '공무원 봉급표' };
     if (/물가|인플레|화폐\s*가치/.test(t)) return { href: '/inflation/', label: '물가 계산기' };
     if (/신용\s*카드|체크\s*카드|카드\s*(?:소득)?\s*공제/.test(t)) return { href: '/yearend/#card', label: '카드 얼마나 더 써야 공제될까' };
@@ -213,7 +216,7 @@
   Array.prototype.forEach.call(forms, function (f) {
     Array.prototype.forEach.call(f.querySelectorAll('[data-add]'), function (bt) {
       bt.addEventListener('click', function () {
-        var i = f.querySelector('input'), n = parseInt((i.value || i.placeholder || '').replace(/[^0-9]/g, ''), 10) || 0;
+        var i = f.querySelector('input'), n = Math.floor(i.value ? N.valOf(i) : N.readNum(i.placeholder).v || 0);
         n += parseInt(bt.getAttribute('data-add'), 10);
         i.value = Math.min(parseInt(f.getAttribute('data-max'), 10), Math.max(parseInt(f.getAttribute('data-min'), 10), n));
       });
@@ -233,7 +236,7 @@
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = f.querySelector('input');
-      var v = parseInt((input.value || '').replace(/[^0-9]/g, ''), 10);
+      var v = Math.floor(N.valOf(input));
       if (!v) { input.focus(); return; }
       location.href = '/' + f.getAttribute('data-quick') + '/' + f.quickTarget(v) + '/';
     });
@@ -247,6 +250,41 @@
     if (m) i.value = m[1] + m[2].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',') + (m[3] || '');
   }, true);
 
+  /* 숫자 칸 — 읽지 못하는 글자가 있으면 칸 아래에 알리고, '8억'처럼 적은 값은 칸을 떠날 때 그 칸의 단위로 바꿔 보여 준다 (engine/numin.mjs) */
+  var isNum = function (i) { return i.matches && i.matches('input[inputmode="numeric"], input[inputmode="decimal"]'); };
+  function numCheck(i) {
+    var r = N.readNum(i.value, N.unitOf(i)), at = i.closest('.quick-row') || i.closest('label') || i, old = at.nextElementSibling && at.nextElementSibling.classList.contains('num-bad') ? at.nextElementSibling : at.querySelector && at.querySelector('.num-bad');
+    if (!r.bad) { if (old) old.remove(); i.removeAttribute('aria-invalid'); return r; }
+    i.setAttribute('aria-invalid', 'true');
+    if (!old) {
+      old = document.createElement('small'); old.className = 'num-bad'; old.setAttribute('role', 'status');
+      if (at.tagName === 'LABEL') at.appendChild(old); else at.parentNode.insertBefore(old, at.nextSibling);
+    }
+    old.textContent = N.unitOf(i) > 1 ? '읽을 수 없는 값이에요. 8000이나 1억 2천처럼 적어 주세요' : '읽을 수 없는 값이에요. 숫자로 적어 주세요';
+    return r;
+  }
+  document.addEventListener('input', function (e) { if (isNum(e.target) && !e.isComposing) numCheck(e.target); });
+  document.addEventListener('change', function (e) {
+    var i = e.target; if (!isNum(i)) return;
+    var r = numCheck(i);
+    if (r.v != null && /[조억만천백십]/.test(i.value)) i.value = r.v.toLocaleString('ko-KR', { maximumFractionDigits: 4 });
+  }, true);
+
+  /* 뒤로 가기로 돌아왔을 때 브라우저가 칸의 값만 되살리고 결과는 처음 그대로인 일이 있다 — 처음 값과 다른 칸이 있으면 다시 계산시킨다 (2026-12-26) */
+  var synced = null;   /* 마지막으로 계산에 쓴 값 — 처음에는 HTML 의 기본값 */
+  function resync() {
+    var get = function (el) { return el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value; };
+    var put = function (el, v) { if (typeof v === 'boolean') el.checked = v; else el.value = v; };
+    var first = function (el) { return el.type === 'checkbox' || el.type === 'radio' ? el.defaultChecked : el.tagName === 'SELECT' ? (Array.prototype.filter.call(el.options, function (o) { return o.defaultSelected; })[0] || el.options[0] || {}).value : el.defaultValue; };
+    var fire = function (el) { ['input', 'change'].forEach(function (ev) { el.dispatchEvent(new Event(ev, { bubbles: true })); }); };
+    var all = Array.prototype.slice.call(document.querySelectorAll('input:not([readonly]), select')), now = all.map(get);
+    var back = all.map(function (el, i) { var o = synced && synced.filter(function (x) { return x[0] === el; })[0]; return { el: el, v: now[i], on: now[i] !== (o ? o[1] : first(el)) }; }).filter(function (x) { return x.on; });
+    back.forEach(function (x) { if (get(x.el) === x.v) fire(x.el); });
+    back.forEach(function (x) { if (x.el.isConnected && get(x.el) !== x.v) { put(x.el, x.v); fire(x.el); } });   /* 다른 칸을 계산하다 덮어쓴 값은 되돌린다 */
+    synced = all.map(function (el) { return [el, get(el)]; });
+  }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) return; resync(); setTimeout(resync, 300); });   /* persisted 면 화면과 계산이 함께 되살아난다 */
+
   /* 큰 숫자(11자 이상)가 든 타일 묶음은 좁은 화면에서 2열로 — 빌드가 놓친 동적 타일까지 */
   function wideTiles() {
     Array.prototype.forEach.call(document.querySelectorAll('.tiles:not(.tiles-wide)'), function (t) {
@@ -258,21 +296,27 @@
   setTimeout(wideTiles, 0);   /* live.js 등 뒤에 실행되는 스크립트가 채운 값까지 */
   document.addEventListener('input', function () { setTimeout(wideTiles, 0); });
 
+  /* 부양가족·식대 선택은 주소에 남기지 않는다 — 이 탭에서 이 페이지에만(sessionStorage) 남긴다. live.js 의 '페이지로 →' 도 같은 자리에 적어 넘긴다.
+   * 예전에 공유된 ?d=·&n= 링크는 그대로 읽고, 읽은 뒤 주소에서 지운다 (2026-12-26) */
+  var PICK = 'donpyo.pick';
+  window.donpyoPick = function (path, o) { try { sessionStorage.setItem(PICK, JSON.stringify({ path: path, o: o })); } catch (e) { /* 저장 못 해도 기본값으로 열린다 */ } };
+  function pickOf() { try { var p = JSON.parse(sessionStorage.getItem(PICK)); return p && p.path === location.pathname && p.o || {}; } catch (e) { return {}; } }
+
   var groups = document.querySelectorAll('[data-variants]');
   Array.prototype.forEach.call(groups, function (g) {
     var state = {};
     var segs = g.querySelectorAll('[data-dim]');
-    function apply() {
+    function apply(keep) {
       var key = Array.prototype.map.call(segs, function (s) { return state[s.getAttribute('data-dim')]; }).join('-');
       var blocks = g.querySelectorAll('[data-variant]');
       Array.prototype.forEach.call(blocks, function (b) { b.hidden = b.getAttribute('data-variant') !== key; });
-      var url = new URL(location.href);
-      Array.prototype.forEach.call(segs, function (s) { url.searchParams.set(s.getAttribute('data-dim'), state[s.getAttribute('data-dim')]); });
-      history.replaceState(null, '', url.pathname + url.search);
+      if (keep) window.donpyoPick(location.pathname, state);
     }
+    var url = new URL(location.href), saved = pickOf(), old = false;
     Array.prototype.forEach.call(segs, function (s) {
       var dim = s.getAttribute('data-dim');
-      var q = new URL(location.href).searchParams.get(dim);
+      var q = url.searchParams.get(dim);
+      if (q !== null) { old = true; url.searchParams.delete(dim); } else q = saved[dim];
       var btns = s.querySelectorAll('button');
       var initial = null;
       Array.prototype.forEach.call(btns, function (b) { if (b.getAttribute('data-value') === q) initial = q; });
@@ -282,11 +326,12 @@
         b.addEventListener('click', function () {
           state[dim] = b.getAttribute('data-value');
           Array.prototype.forEach.call(btns, function (x) { x.classList.toggle('on', x === b); });
-          apply();
+          apply(true);
         });
       });
     });
-    apply();
+    if (old) history.replaceState(null, '', url.pathname + url.search + url.hash);
+    apply(old);
   });
 
   /* 2-1) 복사 버튼 */

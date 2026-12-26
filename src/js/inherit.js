@@ -4,7 +4,7 @@
   if (!D || !D.inheritTax || !document.getElementById('ic-form')) return;
   var num = D.num, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
-  var man = function (id) { var v = parseFloat(String($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : Math.min(Math.round(v * 10000), 1e14); };
+  var man = function (id) { return Math.min(Math.round(D.valOf($(id)) * 10000), 1e14); };
   var a = new URL(location.href).searchParams.get('a');   /* 금액 페이지의 버튼이 붙이는 그 페이지 금액 */
   if (a) $('ic-amount').value = num(parseInt(a.replace(/[^0-9]/g, ''), 10) || 0);
   var today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);   /* 한국 날짜 */

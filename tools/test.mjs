@@ -626,7 +626,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(PC.originalPrice(41300, 30) === 59000 && PC.originalPrice(1000, 100) === null, '원래 가격');
   let vbad = 0; for (let a = 1; a < 50000; a += 7) { const x = PC.vatSplit(a, true); if (x.supply + x.vat !== a || Math.abs(x.supply * 0.1 - x.vat) > 1) vbad++; }
   ok(vbad === 0 && PC.vatSplit(110000, true).vat === 10000 && PC.vatSplit(100000, false).total === 110000, '부가세 — 포함·별도, 합이 맞음', vbad);
-  ok(PC.numIn('1,234.5원') === 1234.5 && PC.numIn('') === null && PC.numIn('abc') === null && PC.numIn('-3') === -3 && PC.numIn('３０') === 30 && PC.numIn('9'.repeat(400)) === 1e15 && PC.dec(0.1 + 0.2) === '0.3' && PC.dec(-0) === '0' && PC.dec(1234567.891) === '1,234,567.89', '숫자 읽기·쓰기');
+  ok(PC.dec(0.1 + 0.2) === '0.3' && PC.dec(-0) === '0' && PC.dec(1234567.891) === '1,234,567.89', '숫자 읽기·쓰기');
   let ask = 0; for (const m of Object.keys(PC.PERCENT_MODES)) { for (const e of PC.PERCENT_MODES[m].ex) if (/NaN|undefined|Infinity/.test(JSON.stringify(PC.percentView(m, e)))) ask++; if (!PC.percentView(m, [null, null, null]).ask) ask++; }
   ok(ask === 0 && PC.percentView('ratio', [1, 0]).ask && PC.percentView('off', [100, 120]).ask && PC.percentView('back', [100, 100]).ask, '퍼센트 화면 문구 — 빈 값·틀린 값은 안내', ask);
 
@@ -639,7 +639,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const f = PP.prepayFee(o); ok(f.total === 1095 && f.left === 730 && f.fee === 186666 && f.end === '2028-01-15', '중도상환수수료 — 3년 중 2년 남음', JSON.stringify(f));
   ok(PP.prepayFee({ ...o, date: '2025-01-15' }).fee === 280000 && PP.prepayFee({ ...o, date: '2028-01-15' }).fee === 0 && PP.prepayFee({ ...o, date: '2030-01-01' }).fee === 0 && PP.prepayFee({ ...o, date: '2025-01-14' }) === null && PP.prepayFee({ ...o, start: '2025-02-30' }) === null, '중도상환수수료 — 첫날 전액, 3년 뒤 0원, 틀린 날짜');
   ok(PP.prepayFee({ ...o, free: 5000000 }).fee === 168000 && PP.prepayFee({ ...o, free: 60000000 }).fee === 0 && PP.addMonths('2024-02-29', 36) === '2027-02-28' && PP.addMonths('2026-12-26', -12) === '2025-12-26' && PP.addMonths('2026-01-31', 1) === '2026-02-28', '면제 한도·말일');
-  const c = PP.prepayCompare(o); ok(c.interest === 4500000 && c.alt === 2000000 && c.gain === 2500000 - 186666 && PP.prepayCompare({ ...o, loanRate: 0.02 }).gain === -186666, '지금 갚기 vs 기다리기', JSON.stringify(c));
+  const c = PP.prepayCompare(o); ok(c.interest === 4500000 && c.alt === 2000000 && c.keepCost === 2500000 && c.gain === 2500000 - 186666 && PP.prepayCompare({ ...o, loanRate: 0.02 }).gain === -186666, '지금 갚기 vs 기다리기', JSON.stringify(c));
   ok(near(PP.prepayCompare({ ...o, loanRate: 0.02 + c.breakEven }).gain, 0, 2) && near(c.breakEven, 0.0056 / 3, 1e-6), '손익이 같아지는 금리 차 = 수수료율 ÷ 3년');
   const tl = PP.prepayTimeline(o); ok(tl.length === 5 && tl[0].cost === 0 && tl[4].fee === 0 && tl[4].date === '2028-01-15' && tl[4].cost === 2500000, '갚는 날 미루기 표');
 
@@ -697,6 +697,60 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
 
   const vm6 = await import('node:vm'); const { makeBundle: mb6 } = await import('./bundle.mjs'); const c6 = { window: {} }; vm6.runInNewContext(mb6(200000), c6); const B6 = c6.window.Donpyo, J = JSON.stringify;
   ok(J(B6.govPay({ grade: 'teacher', step: 40, years: 31, next: true })) === J(GP.govPay({ grade: 'teacher', step: 40, years: 31, next: true })) && J(B6.priceMove(5, 1970, 2020)) === J(IF.priceMove(5, 1970, 2020)) && B6.cpiSvg(1970, 'now') === IF.cpiSvg(1970, 'now') && J(B6.carPrepay(t, 3)) === J(CT.carPrepay(t, 3)) && J(B6.cardPlan(39600000, 5000000, 0)) === J(P2), '번들 govPay · priceMove · carPrepay · cardPlan');
+}
+
+/* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
+{
+  const YS = await import('../engine/youth.mjs'), AR = await import('../engine/army.mjs'), IS = await import('../engine/installment.mjs'), { YOUTH, ARMY } = await import('../data/savings-gov.mjs'), { CARD_FEE } = await import('../data/cardfee.mjs');
+  /* 금융위원회 「2027회계연도 예산안」(2026.8.31) 별첨 — 만기수령금(만원)과 같은 값을 주는 보통 적금 금리 */
+  const Y = (type, rate, monthly = 500000) => YS.youthSavings({ monthly, type, rate });
+  const fsc = [['normal', 0.07, 2110, 13.2], ['plus', 0.07, 2285, 20.7], ['local', 0.07, 2479, 28.9], ['normal', 0.08, 2138, 14.4], ['plus', 0.08, 2313, 21.9], ['local', 0.08, 2507, 30.1]];
+  ok(fsc.every(([t, r, v, s]) => near(Y(t, r).total / 10000, v, 1) && near(Y(t, r).same * 100, s, 0.1)), '청년미래적금 — 금융위 예시 6개와 1만원·0.1%p 안', fsc.map(([t, r]) => [Y(t, r).total, Y(t, r).same]).join(' / '));
+  ok(Y('plus', 0.05).give === 75000 && Y('local', 0.05).contribution === 4500000 && Y('normal', 0.05, 9e9).monthly === YOUTH.limit && Y('normal', 0.05, 0).total === 0 && Y('normal', 0.05, 0).same === 0, '청년미래적금 — 기여금·한도·0원');
+  ok(YS.plainSavings(500000, 36, 0.04).total === 18000000 + 1110000 - 170940, '보통 적금 — 15.4% 떼고');
+  const C = (o) => YS.youthCheck({ age: 27, service: 0, job: 'none', income: 0, house: 'unknown', ...o });
+  ok(C({}).ok && C({ age: 18 }).age === 'no' && C({ age: 19 }).age === 'yes' && C({ age: 34 }).age === 'yes' && C({ age: 35 }).age === 'no' && C({ age: 35, service: 24 }).age === 'yes' && C({ age: 36, service: 18 }).age === 'birthday' && C({ age: 40, service: 72 }).age === 'yes' && C({ age: 41, service: 200 }).age === 'no' && !C({ finance: true }).ok, '가입 나이 — 만 19~34세, 복무 기간은 6년까지 뺌');
+  ok(C({ job: 'sme', income: 36000000, house: '150' }).type === 'plus' && C({ job: 'sme', income: 36000001, house: '150' }).why === 'income' && C({ job: 'sme', income: 60000000, first: true, house: '200' }).type === 'plus' && C({ job: 'sme', income: 30000000, house: '200' }).why === 'house' && C({ job: 'local', income: 30000000 }).type === 'local' && C({ job: 'local', income: 30000000 }).guess && C({ job: 'shop', income: 100000000, house: '150', first: true }).type === 'plus' && C({ job: 'shop', income: 100000001, first: true }).type === 'normal' && C({}).why === 'job', '유형 — 재직 3,600·첫 취업 6,000·매출 1억, 중위 150·200%');
+
+  const a = AR.armySavings({ months: 18, monthly: 550000, rate: 0.05 });
+  ok(a.principal === 9900000 && a.match === 9900000 && a.interest === 391875 && a.total === 20191875 && AR.armySavings({ months: 99, monthly: 9e9, rate: 0.05 }).principal === 24 * 550000 && AR.armySavings({ months: 0, monthly: 0, rate: 0 }).total === 0, '장병내일준비적금 — 넣은 돈의 100% + 단리', JSON.stringify(a));
+  ok(Object.values(ARMY.banks).every((b) => b.length === ARMY.bands.length && b.every((v, i) => !i || v >= b[i - 1]) && b[4] === 5) && Object.keys(ARMY.banks).length === 14 && AR.armyRates(14).low === 4 && AR.armyRates(15).low === 5 && AR.armyRates(1).high === 4 && AR.armyRates(24).high === 5, '군 적금 금리 — 14개 은행, 15개월부터 모두 5%');
+
+  const i = IS.installment(1000000, 12, 0.15);
+  ok(i.fee === 81243 && near(i.fee, 1000000 * 0.15 / 12 * 13 / 2, 12) && i.first === 83337 + 12500 && i.rows.reduce((s, x) => s + x.principal, 0) === 1000000 && i.rows[11].left === 0 && i.rows.every((x, k) => !k || x.fee < i.rows[k - 1].fee), '카드 할부 — 원금균등, 잔액에만 수수료', JSON.stringify([i.fee, i.first, i.last]));
+  let ib = 0; for (const p of [1, 7, 99999, 1290000, 1e9]) for (let n = 1; n <= 60; n++) for (const r of [0, 0.079, 0.1995]) { const x = IS.installment(p, n, r); if (x.rows.length !== n || x.rows[n - 1].left !== 0 || x.total !== p + x.fee || x.rows.reduce((s, y) => s + y.pay, 0) !== x.total || (n === 1 && x.fee)) ib++; } ok(ib === 0, '카드 할부 — 금액·개월·요율 900가지 합계', ib);
+  ok(near(IS.revolving(1000000, 12, 0.17).left, 1000000 * 0.9 ** 12, 10) && near(IS.revolving(1000000, 12, 0.17).fee, 1000000 * 0.17 / 12 * (1 - 0.9 ** 12) / 0.1, 15) && CARD_FEE.every(([, lo, hi, rv]) => lo < hi && hi <= 20 && rv > lo && rv < 20), '리볼빙 — 매달 10%씩 갚을 때');
+
+  const vm7 = await import('node:vm'), fs7 = await import('node:fs'); const { makeBundle: mb7 } = await import('./bundle.mjs'); const c7 = { window: {} }; vm7.runInNewContext(mb7(200000), c7); const B7 = c7.window.Donpyo, J = JSON.stringify;
+  ok(J(B7.youthSavings({ monthly: 370000, type: 'local', rate: 0.063 })) === J(YS.youthSavings({ monthly: 370000, type: 'local', rate: 0.063 })) && J(B7.youthCheck({ age: 36, service: 18, job: 'sme', income: 1, house: '150' })) === J(YS.youthCheck({ age: 36, service: 18, job: 'sme', income: 1, house: '150' })) && J(B7.armySavings({ months: 20, monthly: 300000, rate: 0.05 })) === J(AR.armySavings({ months: 20, monthly: 300000, rate: 0.05 })) && J(B7.armyRates(8)) === J(AR.armyRates(8)) && J(B7.installment(1290000, 7, 0.123)) === J(IS.installment(1290000, 7, 0.123)) && J(B7.revolving(1290000, 12, 0.17)) === J(IS.revolving(1290000, 12, 0.17)), '번들 청년미래적금 · 군 적금 · 카드 할부');
+  const src = (f) => fs7.readFileSync(new URL('../src/js/' + f, import.meta.url), 'utf8');
+  ok(!/[?&][dn]=' \+/.test(src('live.js') + src('embed.js')) && !/searchParams\.set/.test(src('app.js')), '연봉 페이지 — 부양가족·식대를 주소에 싣지 않음');
+}
+
+/* 2026-12-26 숫자 칸 — 억·만·천을 읽는다 (engine/numin.mjs). 원 칸은 원, 만원 칸은 만원으로 */
+{
+  const { readNum, numIn, unitOf, valOf } = await import('../engine/numin.mjs'), fs8 = await import('node:fs'), vm8 = await import('node:vm'), { makeBundle: mb8, numinJs } = await import('./bundle.mjs');
+  const same = (rows, base) => rows.filter(([s, v]) => numIn(s, base) !== v).map(([s, v]) => `${s}→${numIn(s, base)}(${v})`);
+  const w = same([['1억', 1e8], ['5만', 50000], ['12만원', 120000], ['1억 2천', 1.2e8], ['1억2천만', 1.2e8], ['1억 2,000만원', 1.2e8], ['3억5000만', 3.5e8], ['3억 5천', 3.5e8], ['3.5억', 3.5e8], ['1억 500', 1.05e8], ['1억 2천 500', 1.25e8], ['1억 500원', 100000500], ['1.5천만', 1.5e7], ['3만 5천', 35000], ['3만5천원', 35000], ['5천', 5000], ['3천5백', 3500], ['백만원', 1e6], ['1조 2천억', 1.2e12], ['5만 500', 50500],
+    ['1,234.5원', 1234.5], ['-3', -3], ['−5만', -50000], ['３０', 30], ['84㎡', 84], ['34평', 34], ['15%', 15], ['18개월', 18], ['₩9,000', 9000], ['0', 0], ['.5', 0.5], ['9'.repeat(400), 1e15]], 1);
+  ok(!w.length, '원 칸 읽기', w.join(' '));
+  const m = same([['8억', 80000], ['1억 2천', 12000], ['3억5000만', 35000], ['4200', 4200], ['4,200만원', 4200], ['4천', 4000], ['4천2백', 4200], ['5천만', 5000], ['50000000원', 5000], ['5만원', 5], ['1.5억', 15000], ['0.5', 0.5], ['1억 500', 10500]], 10000);
+  ok(!m.length, '만원 칸 읽기 — 8억이면 80000', m.join(' '));
+  ok(numIn('12', 1e8) === 12 && numIn('12억', 1e8) === 12 && numIn('12억 5천', 1e8) === 12.5 && numIn('5천만', 1e8) === 0.5, '억원 칸 읽기');
+  ok(['abc', '5만5', '만', '억', '1억2억', '2천3천', '1.2.3', '2-3', '1e5', '오천만', '5만x', '천5만3억'].every((s) => readNum(s).bad && readNum(s).v === null) && ['', ' ', '-', '.', null, undefined].every((s) => !readNum(s).bad && readNum(s).v === null), '읽지 못하는 글자는 알리고, 빈 칸은 조용히');
+  let lost = 0; for (let i = 0; i < 4000; i++) { const v = Math.floor(10 ** (i % 9) * (1 + (i * 7919 % 9000) / 1000)); const eok = Math.floor(v / 1e4), r = v % 1e4; const s = (eok ? eok + '억 ' : '') + (r ? r + '만' : ''); if (s && numIn(s, 10000) !== v) lost++; if (s && numIn(s, 1) !== v * 1e4) lost++; } ok(lost === 0, '억·만으로 적은 금액 4000개 되읽기', lost);
+  const el = (text, value, mode = 'numeric') => ({ value, placeholder: '', closest: (q) => q === 'label' ? null : { textContent: text }, getAttribute: () => mode });
+  ok(unitOf(el('만원', '')) === 10000 && valOf(el('만원', '8억')) === 80000 && valOf(el('개월', '18.7')) === 18 && valOf(el('%', '4.5', 'decimal')) === 4.5 && valOf(el('만원', '-5')) === 0 && valOf(el('원', 'x')) === 0, '칸 단위 읽기');
+  /* 금액을 제각각 읽는 옛 방식이 다시 들어오지 않게 */
+  const dir = new URL('../src/js/', import.meta.url), old = fs8.readdirSync(dir).filter((f) => /\.value\b(?! =)[^;]*replace\(\/\[\^0-9[.\-,\\]*\]\/g/.test(fs8.readFileSync(new URL(f, dir), 'utf8')));
+  ok(!old.length, '모든 페이지가 같은 함수로 숫자를 읽음', old.join(' '));
+  const c8 = { window: {} }; vm8.runInNewContext(numinJs() + mb8(200000), c8); ok(c8.window.Donpyo.numIn('1억 2천') === 1.2e8 && c8.window.donpyoNum.readNum('8억', 10000).v === 80000, '번들·app.js 의 숫자 읽기');
+  const PP8 = await import('../engine/prepay.mjs'), { num: num8 } = await import('../engine/fmt.mjs');
+  /* 중도상환 — 글과 표의 이자가 같고 -0 이 없다. 1,234만원은 전에 172,996 과 172,997 로 갈렸다 */
+  let pb = 0; for (const man of [1, 777, 1234, 5000, 98765]) for (const [lr, ar] of [[0.045, 0.02115], [0.045, 0.05], [0.0381, 0.0381], [0, 0]]) { const o = { amount: man * 10000, rate: 0.0056, start: '2025-12-26', date: '2026-12-26', loanRate: lr, altRate: ar }, c = PP8.prepayCompare(o), t = PP8.prepayTimeline(o), z = t[t.length - 1]; if (c.keepCost !== z.cost || c.gain !== z.cost - c.fee || t.some((r) => Object.is(r.cost, -0) || num8(r.cost) === '-0' || num8(r.sum) === '-0')) pb++; }
+  ok(pb === 0 && num8(-0) === '0' && num8(-0.4) === '0', '중도상환 — 글과 표가 같은 이자, -0 없음', pb);
+  const S8 = (await import('../engine/split.mjs')).settle({ people: 3, items: [{ amount: 90000, payer: -1, share: [0, 1, 2] }, { amount: 30000, payer: 1, share: [0, 1, 2] }] });
+  ok(S8.total === 30000 && S8.paid[0] === 0 && S8.transfers.every((x) => x.to === 1), '더치페이 — 낸 사람이 없는 항목은 아무에게도 넘기지 않음');
 }
 
 console.log(`test: ${pass} pass, ${fail} fail`);

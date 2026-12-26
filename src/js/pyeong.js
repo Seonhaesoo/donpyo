@@ -17,7 +17,7 @@
     Array.prototype.forEach.call($('py-vs').children, function (b) { var on = +b.getAttribute('data-vs') === vs; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }
   function calc() {
-    var v = D.numIn($(last === 'm2' ? 'py-m2' : 'py-p').value), other = $(last === 'm2' ? 'py-p' : 'py-m2');
+    var v = D.numOf($(last === 'm2' ? 'py-m2' : 'py-p')), other = $(last === 'm2' ? 'py-p' : 'py-m2');
     if (v == null || v <= 0) {
       m2 = 0; other.value = '';
       $('py-label').textContent = '㎡나 평 가운데 하나만'; $('py-result').textContent = '–'; $('py-unit').textContent = '';
@@ -50,7 +50,7 @@
 
   /* 전용률·평당 가격 */
   function ratio() {
-    var ex = D.numIn($('px-ex').value), sup = D.numIn($('px-sup').value), man = Math.max(0, D.numIn($('px-price').value) || 0);
+    var ex = D.numOf($('px-ex')), sup = D.numOf($('px-sup')), man = Math.max(0, D.numOf($('px-price')) || 0);
     var hint = D.unitHint(man, 5000000, 80000), r = D.exclusive(ex, sup, hint ? 0 : man * 10000);
     $('px-rate').textContent = r ? d(r.rate * 100) + '%' : '–';
     $('px-py').textContent = r ? d(r.supplyPy) + '평' : '–';

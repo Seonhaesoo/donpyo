@@ -4,7 +4,7 @@
   if (!D || !D.wolseCredit || !document.getElementById('ws-form')) return;
   var $ = function (id) { return document.getElementById(id); };
   var won = D.won;
-  var n = function (id) { var v = parseFloat(String($(id).value || '').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : v; };
+  var n = function (id) { return D.valOf($(id)); };
   function calc() {
     var annual = Math.round(n('ws-annual') * 10000), rent = Math.round(n('ws-rent') * 10000), months = Math.min(12, Math.max(0, Math.round(n('ws-months')))), dep = Math.max(1, Math.round(n('ws-dep')) || 1);
     var ok = $('ws-ok').checked;

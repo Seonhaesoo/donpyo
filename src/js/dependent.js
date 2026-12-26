@@ -3,7 +3,7 @@
   var D = window.Donpyo;
   if (!D || !D.dependent) return;
   var $ = function (id) { return document.getElementById(id); };
-  var man = function (id) { var v = parseFloat(($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : Math.round(v * 10000); };
+  var man = function (id) { return Math.round(D.valOf($(id)) * 10000); };
   var NEED_MARITAL = { child: 1, grandchild: 1, spouseChild: 1, sibling: 1 };
 
   function calc() {
@@ -14,7 +14,7 @@
     var r = D.dependent({
       relation: rel, together: $('dp-live').value === '1',
       marital: NEED_MARITAL[rel] ? $('dp-marital').value : undefined,
-      age: parseInt($('dp-age').value, 10) || 0, disabled: $('dp-dis').checked,
+      age: D.valOf($('dp-age')), disabled: $('dp-dis').checked,
       pension: man('dp-pension'), wage: man('dp-wage'), business: man('dp-biz'), finance: man('dp-fin'), other: man('dp-other'),
       bizReg: $('dp-reg').checked, rental: $('dp-rental').checked, property: man('dp-prop'),
       spouseOver: $('dp-spouse').checked

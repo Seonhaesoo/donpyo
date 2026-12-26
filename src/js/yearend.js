@@ -4,7 +4,7 @@
   if (!D || !D.yearEnd) return;
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseInt(($(id).value || '0').replace(/[^0-9]/g, ''), 10); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var q = new URL(location.href).searchParams;
   /* 넣은 값 기억하기 — 체크했을 때만 이 기기에 둔다(연봉이 들어 있어 저절로 저장하지 않는다). 주소의 a·d 가 저장값보다 앞선다 */
   var KEY = 'donpyo.yearend.v1', keep = $('ye-keep');
@@ -12,7 +12,7 @@
   try {
     var old = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (old && typeof old === 'object') {
-      fields.forEach(function (el) { var v = old[el.id]; if (el.type === 'checkbox') { if (typeof v === 'boolean') el.checked = v; } else if (typeof v === 'string') el.value = v.replace(/[^0-9,.]/g, '').slice(0, 12); });
+      fields.forEach(function (el) { var v = old[el.id]; if (el.type === 'checkbox') { if (typeof v === 'boolean') el.checked = v; } else if (typeof v === 'string') el.value = v.replace(/[^0-9,.억만천백십 ]/g, '').slice(0, 12); });
       keep.checked = true;
       if (fields.some(function (el) { return $('ye-more').contains(el) && (el.type === 'checkbox' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue); })) $('ye-more').open = true;
     }

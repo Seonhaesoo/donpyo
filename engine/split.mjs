@@ -9,7 +9,7 @@ export function settle({ people, items, unit = 1 }) {
   let total = 0;
   for (const it of items) {
     const amount = Math.round(it.amount) || 0, share = it.share.filter((i) => i >= 0 && i < people);
-    if (!(amount > 0) || !share.length) continue;
+    if (!(amount > 0) || !share.length || !(it.payer >= 0 && it.payer < people)) continue;   /* 낸 사람이 정해지지 않은 항목(payer −1)은 뺀다 */
     total += amount; paid[it.payer] += amount; bal[it.payer] += amount * LCM;
     for (const i of share) bal[i] -= amount * LCM / share.length;
   }

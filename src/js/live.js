@@ -21,10 +21,11 @@
       var link = out('link');
       var step = a <= 10000 ? 100 : a <= 20000 ? 1000 : 5000;
       var near = Math.round(a / step) * step;
-      link.href = '/salary/' + near + '/?d=' + d + '&n=' + n;
+      link.href = '/salary/' + near + '/';   /* 부양가족·식대는 주소에 싣지 않고 누를 때 이 탭에만 적어 둔다(app.js donpyoPick) */
       link.textContent = '연봉 ' + manwon(near * 10000) + ' 페이지로 →';
     }
     [rA, rD, rN].forEach(function (r) { r.addEventListener('input', update); });
+    ['pointerdown', 'click'].forEach(function (ev) { out('link').addEventListener(ev, function () { if (window.donpyoPick) window.donpyoPick(this.pathname, { d: rD.value, n: rN.value }); }); });
     update();
   });
 

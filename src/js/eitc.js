@@ -4,7 +4,7 @@
   if (!D || !D.eitc) return;
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseInt(($(id).value || '0').replace(/[^0-9]/g, ''), 10); return isNaN(v) ? 0 : v; };
+  var val = function (id) { return D.valOf($(id)); };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
   var MAX = { single: 2100, one: 3100, dual: 4300 }, SHORT = { single: '단독', one: '홑벌이', dual: '맞벌이' };
   var phaseLabel = function (p) { return p === 'in' ? '점증' : p === 'flat' ? '최대 지급' : p === 'out' ? '점감' : '대상 아님'; };

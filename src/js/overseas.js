@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var won = D.won;
   /* 만원 단위 · 앞에 '-'를 붙이면 손실(올해 손실이 더 큰 경우) */
-  var man = function (id) { var t = String($(id).value || '').replace(/[^0-9.\-]/g, ''); var v = parseFloat(t); return isNaN(v) ? 0 : Math.max(-1e12, Math.min(1e12, Math.round(v * 10000))); };
+  var man = function (id) { return Math.max(-1e12, Math.min(1e12, Math.round((D.numOf($(id)) || 0) * 10000))); };
   function calc() {
     var g = man('os-gain'), L = Math.abs(man('os-loss')), H = Math.abs(man('os-harvest'));
     var p = D.overseasPlan(g, L, H), t = p.now;

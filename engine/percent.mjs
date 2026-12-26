@@ -4,13 +4,6 @@
 /* 0.1+0.2 같은 이진수 꼬리를 지운다 */
 const clean = (x) => Number(x.toPrecision(12));
 
-/* 입력 칸 글자 → 숫자. 쉼표·단위는 버리고 빈 칸이면 null. 너무 큰 수는 1000조에서 자른다 */
-export function numIn(s) {
-  const t = String(s ?? '').normalize('NFKC').replace(/[−–]/g, '-').replace(/[^0-9.-]/g, '').replace(/(?!^)-/g, '');
-  const v = parseFloat(t);
-  return !Number.isNaN(v) ? Math.max(-1e15, Math.min(1e15, v)) : null;
-}
-
 /* 소수는 둘째 자리까지, 1보다 작은 수는 유효숫자 3자리까지 */
 export function dec(n) {
   const x = clean(n) || 0;

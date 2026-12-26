@@ -4,7 +4,7 @@
   if (!D || !D.severanceByDate) return;
   var num = D.num, won = D.won;
   var $ = function (id) { return document.getElementById(id); };
-  var val = function (id) { var v = parseFloat(($(id).value || '').replace(/[^0-9.]/g, '')); return isFinite(v) ? v * 10000 : 0; };
+  var val = function (id) { return D.valOf($(id)) * 10000; };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
   function stop(msg) { $('rt-net').textContent = '0'; $('rt-sub').textContent = msg; $('rt-rows').innerHTML = ''; }
   function calc() {

@@ -4,7 +4,7 @@
   if (!D || !D.carPrepay || !box) return;
   var $ = function (id) { return document.getElementById(id); }, num = D.num, won = D.won, year = +box.getAttribute('data-year'), ev = false;
   function calc() {
-    var cc = Math.round(D.numIn($('cx-cc').value) || 0), bad = !ev && (cc < 50 || cc > 10000), key = ev ? 'ev' : String(cc);
+    var cc = Math.round(D.numOf($('cx-cc')) || 0), bad = !ev && (cc < 50 || cc > 10000), key = ev ? 'ev' : String(cc);
     Array.prototype.forEach.call($('cx-ex').children, function (b) { var on = b.getAttribute('data-cc') === key; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     $('cx-reg').disabled = $('cx-late').disabled = ev;
     $('cx-rows').parentNode.parentNode.hidden = bad;

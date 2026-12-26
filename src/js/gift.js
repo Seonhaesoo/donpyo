@@ -5,7 +5,7 @@
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
   /* 만원 단위 — 1.5 는 1만 5천원. 쉼표는 지우고 소수점은 살린다(예전엔 1.5를 15만원으로 읽었다) */
-  var man = function (id) { var v = parseFloat(String($(id).value || '0').replace(/[^0-9.]/g, '')); return isNaN(v) ? 0 : Math.min(Math.round(v * 10000), 1e13); };
+  var man = function (id) { return Math.min(Math.round(D.valOf($(id)) * 10000), 1e13); };
   var REL = D.GIFT_RELATIONS;
   var q = new URL(location.href).searchParams;
   if (q.get('a')) $('gc-amount').value = num(parseInt(q.get('a').replace(/[^0-9]/g, ''), 10) || 0);

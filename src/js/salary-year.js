@@ -7,8 +7,8 @@
   var sgn = function (v) { return v === 0 ? '0' : (v > 0 ? '+' : '−') + num(Math.abs(v)); };
   var ITEMS = [['국민연금', 'pension'], ['건강보험', 'health'], ['장기요양', 'care'], ['고용보험', 'employment'], ['소득세·지방소득세', 'taxTotal']];
   function calc() {
-    var man = parseInt((a.value || a.placeholder || '').replace(/[^0-9]/g, ''), 10) || 0;
-    var hint = D.unitHint(man, 1000000, 4200), typed = parseInt(a.value.replace(/[^0-9]/g, ''), 10);
+    var typed = Math.floor(D.valOf(a)), man = a.value ? typed : D.numIn(a.placeholder) || 0;
+    var hint = D.unitHint(man, 1000000, 4200);
     msg.textContent = hint; msg.hidden = !hint;
     go.disabled = !!hint;
     Array.prototype.forEach.call(f.querySelectorAll('[data-add]'), function (b) { b.disabled = !!hint; });

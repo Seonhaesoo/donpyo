@@ -6,8 +6,7 @@
   var won = D.won;
   function calc() {
     var n = parseInt($('md-n').value, 10) || 1;
-    var v = parseFloat(String($('md-income').value || '').replace(/[^0-9.]/g, ''));
-    var inc = isNaN(v) ? 0 : Math.round(v * 10000);
+    var inc = Math.round(D.valOf($('md-income')) * 10000);
     var r = D.medianCheck(inc, n, 2027);
     $('md-result').textContent = r.pct.toFixed(1);
     $('md-sub').textContent = n + '인 가구 2027년 기준 중위소득 ' + won(r.median) + ' · 입력한 월 소득 ' + won(inc);

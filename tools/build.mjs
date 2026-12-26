@@ -31,6 +31,11 @@ import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-depen
 import { buildDec } from './pages-dec.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
 import { buildJanuary, carPrepayBox, cardBox } from './pages-january.mjs';
+import { buildSavings, savingsMethod, savingsSources } from './pages-savings.mjs';
+import * as YS from '../engine/youth.mjs';
+import * as AR from '../engine/army.mjs';
+import * as IS from '../engine/installment.mjs';
+import { ARMY } from '../data/savings-gov.mjs';
 import * as GP from '../engine/govpay.mjs';
 import * as INF from '../engine/inflation.mjs';
 import { GOV } from '../data/govpay.mjs';
@@ -55,7 +60,7 @@ import * as OS from '../engine/overseas.mjs';
 import * as MD from '../engine/median.mjs';
 import * as WS from '../engine/wolse.mjs';
 import * as BN from '../engine/bonus.mjs';
-import { makeBundle } from './bundle.mjs';
+import { makeBundle, numinJs } from './bundle.mjs';
 import { guideContext as makeGuideContext } from './guide-context.mjs';
 import { num, won, manwon, short, pct, rate as fmtRate, rateSlug } from '../engine/fmt.mjs';
 
@@ -140,6 +145,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
   [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
   [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
   [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
@@ -939,6 +945,9 @@ ${section('대출·저축·제도', null, `<div class="dict">
 <a href="/prepay-fee/"><b>중도상환수수료</b><span>5,000만·0.56%·2년 남음 → <span class="num">${num(PP.prepayFee({ amount: 50000000, rate: 0.0056, start: '2025-01-15', date: '2026-01-15' }).fee)}</span>원 · 지금 갚을까</span></a>
 <a href="/jeonse/"><b>전세 vs 월세</b><span>전세 2억 대출 4% → 월 이자 <span class="num">${num(Math.round(200000000 * 0.04 / 12))}</span>원</span></a>
 <a href="/savings/"><b>적금 세후 이자</b><span>월 50만·3년·4% → <span class="num">${num(savings(500000, 36, 0.04).net)}</span>원</span></a>
+<a href="/youth-savings/"><b>청년미래적금</b><span>월 50만·3년·7% → 일반형 <span class="num">${manwon(YS.youthSavings({ monthly: 500000, type: 'normal', rate: 0.07 }).total)}</span> · 2027년부터 소득 안 봄</span></a>
+<a href="/army-savings/"><b>장병내일준비적금</b><span>육군 18개월·월 55만 → 전역할 때 <span class="num">${manwon(AR.armySavings({ months: 18, monthly: ARMY.limit, rate: 0.05 }).total)}</span></span></a>
+<a href="/installment/"><b>카드 할부 수수료</b><span>100만·12개월·15% → <span class="num">${num(IS.installment(1000000, 12, 0.15).fee)}</span>원 · 무이자면 얼마 아끼나</span></a>
 <a href="/car-loan/"><b>자동차 할부</b><span>3,000만·60개월·5% → 월 <span class="num">${num(L.annuityPayment(30000000, 0.05, 60))}</span>원</span></a>
 <a href="/carcost/"><b>자동차 유지비</b><span>3,000만 휘발유차 · 연 15,000km → 월 <span class="num">${num(carcostCalc(3000).monthly)}</span>원 (감가 포함) · 현금만 <span class="num">${num(carcostCalc(3000).cashMonthly)}</span>원</span></a>
 <a href="/retire/"><b>퇴직금 세후</b><span>월급 350만·5년 → <span class="num">${num(R.severanceTax(R.severance(3500000, 5).amount, 5).net)}</span>원</span></a>
@@ -1072,6 +1081,7 @@ ${depMethod()}
 ${depSourceList()}
 <h2>자동차 할부</h2>
 <p>차값 − 선수금을 원리금균등으로 나눈 월 납입액입니다. 취득세(약 7%)·보험료·등록비와 잔가 유예 할부는 반영하지 않았습니다.</p>
+${savingsMethod()}
 <h2>나이대 비교</h2>
 <p>통계청 「${AGE.year}년 임금근로일자리 소득(보수) 결과」의 연령대별 월평균 소득과 소득구간 분포(10구간)를 씁니다. ${AGE.year}년 12월 한 달 동안 사회보험에 신고된 임금근로일자리의 세전 보수라서 연말정산 연봉 통계(연봉 순위)와 대상·기준이 다릅니다. "그 나이대에서 내 위치"는 연봉 ÷ 12를 소득구간 안에서 선형 보간해 구하고, 1,000만원 이상 구간은 3,000만원까지 고르게 퍼져 있다고 가정합니다.</p>
 <h2>출처</h2>
@@ -1093,6 +1103,7 @@ ${depSourceList()}
 <h3>세금·부동산·생활</h3>
 <ul>
 <li>공무원 봉급 — <a href="${GOV.source}" target="_blank" rel="noopener">인사혁신처 ${GOV.year}년 공무원 봉급표</a>, <a href="https://www.law.go.kr/법령/공무원수당등에관한규정" target="_blank" rel="noopener">공무원수당 등에 관한 규정</a>, 공무원연금법 제67조(기여금 9%)·군인연금법 제42조(7%). 기여금과 건강보험료는 <a href="/gov-pay/">봉급표 페이지</a>에 적은 수당만으로 어림합니다</li>
+${savingsSources()}
 <li>물가 — <a href="${CPI_SOURCE}" target="_blank" rel="noopener">국가데이터처 소비자물가조사(KOSIS)</a> 소비자물가지수(2025년 = 100). 해는 연평균, 지금은 ${CPI_NOW.label} 지수</li>
 <li><a href="${SOURCES.lawIncome}" target="_blank" rel="noopener">소득세법</a> — 이자소득세(제129조), 양도소득세(제89조·제95조·제103조·제104조), 사업소득 3.3%·기타소득 8.8%(제84조·제127조·제129조·시행령 제87조), 종합소득세 기본세율(제55조)</li>
 <li><a href="${SOURCES.lawInheritGift}" target="_blank" rel="noopener">상속세 및 증여세법</a> — 증여재산공제·일괄공제·배우자상속공제·세율·세대생략 할증·신고세액공제</li>
@@ -1285,13 +1296,8 @@ const SAV_R = [0.025, 0.03, 0.035, 0.04, 0.045, 0.05];
 const savUrl = (m, n) => `/savings/${m}/${n}/`;
 
 function savings(monthly, months, r) {
-  const principal = monthly * months;
-  const interest = Math.round(monthly * r / 12 * months * (months + 1) / 2);
-  const tax = Math.floor(interest * INTEREST_TAX / 10) * 10;
-  const net = interest - tax;
-  const total = principal + net;
-  const real = Math.round(total / Math.pow(1.02, months / 12) - principal);
-  return { principal, interest, tax, net, total, real };
+  const s = YS.plainSavings(monthly, months, r);
+  return { ...s, real: Math.round(s.total / Math.pow(1.02, months / 12) - s.principal) };
 }
 function depositInterest(P, months, r) { const interest = Math.round(P * r * months / 12); const tax = Math.floor(interest * INTEREST_TAX / 10) * 10; return { interest, tax, net: interest - tax }; }
 
@@ -1326,6 +1332,7 @@ ${crumb([['/', '홈'], [null, '적금']])}
 <h1 class="title">적금 이자 계산표</h1>
 <p class="meta">월 납입액 × 기간별 세후 이자(연 4% 단리) · 칸을 누르면 금리별 표와 예금 비교</p>
 ${section('월 납입 × 기간', '세후 이자(원)', table(['월 납입'].concat(SAV_N.map((nm) => `${nm / 12}년`)), rows))}
+${section('나라가 더 얹어 주는 적금', null, list([{ href: '/youth-savings/', title: '청년미래적금', sub: '만 19~34세 · 넣은 돈의 6~25%를 더 받고 이자에 세금 없음' }, { href: '/army-savings/', title: '장병내일준비적금', sub: '군 복무 중 · 넣은 만큼 한 번 더' }]))}
 <p class="note">이자소득세 ${pct(INTEREST_TAX)}를 뺀 금액입니다. 적금은 납입한 돈이 만기까지 남은 기간만큼만 이자를 받아, 같은 금리의 예금보다 이자가 절반 정도입니다.</p>`;
   write('/savings/', shell({ url: '/savings/', title: '적금 이자 계산표 — 월 납입액·기간·금리별 세후 이자', desc: '월 10만원부터 200만원까지, 1년부터 5년까지 적금 세후 이자와 만기 수령액, 예금과의 비교를 표로 정리했습니다.', body, nav: 'loan' }));
 }
@@ -1871,7 +1878,8 @@ function carLoanIndex() {
 ${crumb([['/', '홈'], [null, '자동차 할부']])}
 <h1 class="title">자동차 할부 월 납입액표</h1>
 <p class="meta">차값 × 기간 · 연 5% · 선수금 없음 · 칸을 누르면 금리·선수금별 표</p>
-${section('차값 × 기간', '월 납입액(원)', table(['차값'].concat(CAR_MONTHS.map((n) => `${n}개월`)), rows))}`;
+${section('차값 × 기간', '월 납입액(원)', table(['차값'].concat(CAR_MONTHS.map((n) => `${n}개월`)), rows))}
+${section('이어서 계산하기', null, list([{ href: '/installment/', title: '카드 할부 수수료', sub: '카드로 나눠 내면 수수료가 얼마' }, { href: '/carcost/', title: '자동차 유지비', sub: '보험·기름값·세금까지 한 달에' }]))}`;
   write('/car-loan/', shell({ url: '/car-loan/', title: '자동차 할부 계산표 — 차값·기간·금리·선수금별 월 납입액', desc: '1,500만원부터 1억원까지 자동차 할부 월 납입액과 총 이자를 기간·금리·선수금별로 정리했습니다.', body, nav: 'loan' }));
 }
 
@@ -1965,6 +1973,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/youth-savings/">청년미래적금</a> 계산기를 열었습니다. 2027년에 바뀌는 조건으로 3년 뒤 받는 돈을 보여 주고 보통 적금과 견줍니다. <a href="/army-savings/">장병내일준비적금</a>과 <a href="/installment/">카드 할부 수수료</a> 계산기도 더했습니다. 연봉 페이지에서 고른 부양가족과 식대는 이제 주소에 남지 않습니다. 모든 계산기의 금액 칸에 ‘8억’, ‘1억 2천’처럼 적어도 됩니다.' },
   { date: '2026-12-26', text: '<a href="/gov-pay/">공무원 봉급표</a>를 열었습니다. 직종·급수·호봉을 고르면 한 달 실수령액이 나옵니다. <a href="/inflation/">물가 계산기</a>와 <a href="/car-tax/">자동차세 연납</a> 계산기, 연말정산의 <a href="/yearend/#card">카드 얼마나 더 써야 하나</a>도 더했습니다. <b>바로잡음</b>: 연납 할인을 11개월분으로 셈하던 것을 지방세법대로 남은 날짜(1월은 334일)로 고쳤습니다. 1,999cc 새 차면 40원쯤 줄어듭니다.' },
   { date: '2026-12-26', text: '생활에서 자주 쓰는 계산기 네 개를 더했습니다. <a href="/percent/">퍼센트</a>(증감률·할인·부가세), <a href="/pyeong/">평수</a>, <a href="/prepay-fee/">중도상환수수료</a>, <a href="/split/">더치페이</a>입니다.' },
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
@@ -4280,6 +4289,7 @@ ${NHIS_NOTE}`;
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync(SRC, OUT, { recursive: true });
+fs.writeFileSync(path.join(OUT, 'js', 'app.js'), numinJs() + fs.readFileSync(path.join(SRC, 'js', 'app.js'), 'utf8'));
 
 home();
 salaryIndex(); SALARIES.forEach(salaryPage);
@@ -4329,6 +4339,7 @@ nhisIndex(); NHIS_E.forEach(nhisEmpPage); NHIS_L.forEach(nhisLocalPage);
 buildDependent({ write, shell, crumb, lead, section, table, list, ad, YEAR });
 buildDec({ write, shell, crumb, lead, section, table, tiles, list, ad });   /* 2026-11-28 해외주식 양도세 · 2027 기준 중위소득 */
 buildJanuary({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 공무원 봉급표 · 물가 계산기 */
+buildSavings({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
 buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
 docs();

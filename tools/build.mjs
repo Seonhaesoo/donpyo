@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -213,7 +213,7 @@ function midInsert(body, html) {
   // 2026-11-25 애드센스 자동 광고처럼 글 사이사이에 — 구역(<section, 없으면 <h2) 사이 1/3·2/3 지점 두 곳(구역이 5개 미만이면 가운데 한 곳).
   // 맨 아래 배너는 shell 이 따로 붙인다
   const s = String(body || '');
-  for (const re of [/<section\b/g, /<h2\b/g]) {
+  for (const re of [/<section\b/g, /(?<!lg-head">\s*)<h2\b/g])   /* 계산 결과 상자(.ledger) 안의 제목 앞에는 넣지 않는다 — 상자 안에 끼어 잘리던 것 (2026-12-26) */ {
     const at = [...s.matchAll(re)].map((m) => m.index);
     if (at.length < 2) continue;
     const picks = at.length >= 5
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/goal/">1억 모으기</a>에 계산기를 넣었습니다. 한 달에 모을 돈을 넣으면 몇 년 몇 월에 모이는지, 기간을 정하면 한 달에 얼마인지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값으로 보는 대출 한도</a>에 계산기를 넣었습니다. 동네와 집값을 고르면 규제지역인지, 얼마까지 빌리는지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값 대출 한도(LTV)</a>를 바로잡았습니다. 2026년 7월부터 규제지역이 된 화성 동탄·용인 기흥·구리를 더하고, 수도권 생애최초를 80%에서 70%로 고쳤습니다.' },
   { date: '2026-12-26', text: '<a href="/loan/">대출 이자·상환</a>, <a href="/dsr/">대출 한도</a>, <a href="/bokbi/">복비</a> 계산기를 열었습니다. <a href="/salary/">연봉</a>·<a href="/monthly/">월급</a>·<a href="/minimum-wage/">최저임금</a>·<a href="/annual/">연차</a> 페이지는 넣는 칸과 답을 맨 위로 올렸고, <a href="/rates/">4대보험 요율표</a>에 2026년과 2027년을 나란히 실었습니다. <b>바로잡음</b>: 대출 한도에 얹는 스트레스 금리를 수도권·규제지역 1.5%p에서 지금 기준인 3.0%p로 고쳤습니다.' },
@@ -2239,11 +2240,11 @@ function goalIndex() {
   const rows = SAVE_M.map((mm) => ({ cells: [`월 ${manwon(mm * 10000)}`].concat(GOALS.map((g) => `<a href="${goalUrl(g, mm)}">${GO.fmtMonths(GO.monthsToGoal(g * 10000, mm * 10000, 0.03))}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '1억 모으기 시계']])}
-<h1 class="title">1억 모으기 시계</h1>
-<p class="meta">월 저축액 × 목표 금액별 도달 기간 · 연 3% 세후 기준 · 칸을 누르면 금리별·물가 감안 기간</p>
-${section('저축액 × 목표', null, table(['월 저축'].concat(GOALS.map((g) => manwon(g * 10000))), rows))}
+<h1 class="title">1억, 언제 모을까</h1>
+${goalCalc([new Date().getFullYear(), new Date().getMonth() + 1])}
+${section('저축액 × 목표', '세금 뗀 뒤 연 3% 기준', table(['월 저축'].concat(GOALS.map((g) => manwon(g * 10000))), rows))}
 <p class="note">1억을 모으는 데 월 100만원이면 7년이 조금 넘게 걸립니다. 각 페이지에서 이 저축액이 실수령의 30%가 되는 연봉도 볼 수 있습니다.</p>`;
-  write('/goal/', shell({ url: '/goal/', title: '1억 모으기 시계 — 월 저축액별 5천만·1억·3억·5억 도달 기간', desc: '매달 30만원부터 300만원까지 저축할 때 5천만원·1억·3억·5억을 모으는 데 걸리는 기간을 금리별로 정리했습니다.', body, nav: 'loan' }));
+  write('/goal/', shell({ url: '/goal/', title: '1억 모으기 계산기 — 한 달에 얼마씩이면 언제 모일까', desc: '모을 금액과 한 달 저축액만 넣으면 몇 년 몇 월에 모이는지, 3년·5년 안에 모으려면 한 달에 얼마인지 나와요. 매달 30만원부터 300만원까지 저축할 때 5천만원·1억·3억·5억을 모으는 데 걸리는 기간을 금리별로 정리했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 연봉 협상 근거 ---------- */

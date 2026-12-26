@@ -25,6 +25,10 @@
       var v = D.dsrView({ income: man('hb-income'), other: Math.max(0, man('hb-other')), rate: D.numOf($('hb-rate')), years: D.numOf($('hb-years')), stress: pick('hb-stress') });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
+    goal: function () {
+      var t = new Date(), v = D.goalView({ target: man('hb-target'), have: Math.max(0, man('hb-have')), monthly: man('hb-monthly'), rate: D.numOf($('hb-rate')), from: [t.getFullYear(), t.getMonth() + 1] });
+      if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-plus', v.more); set('hb-ways', v.ways); }
+    },
     ltv: function () {
       var area = pick('hb-area'), v = D.ltvView({ price: Math.max(0, man('hb-price')), area: area, town: $('hb-town').value, first: pick('hb-first') === '1' });
       $('hb-town-l').hidden = area !== 'gg';

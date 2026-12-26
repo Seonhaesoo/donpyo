@@ -71,6 +71,22 @@ export function ltvView({ price, area = 'seoul', town = '', first = false }) {
   return { label: `${where}, ${money(price)} 집이면`, text: money(x.limit), sub: (reg ? '규제지역이에요. ' : area === 'gg' ? '규제지역이 아니에요. ' : '') + `나머지 ${money(x.cash)}은 내 돈이 있어야 해요`, rows, other };
 }
 
+/* 목돈 모으기 — target·have·monthly: 원, rate: 세전 연 %, from: [해, 달]. 이자에서 세금 15.4%를 떼고 달마다 굴린다고 본다 */
+export function goalView({ target, have = 0, monthly, rate: r, from }) {
+  const ask = !(target > 0) ? '모을 금액을 넣어 주세요' : unitHint(Math.max(target, have, monthly * 100) / 10000, 10000000, 10000) || (target < 100000 ? '모을 금액은 만원 단위로 넣어 주세요. 1억이면 10,000' : have >= target ? '이미 다 모았어요. 더 큰 금액을 넣어 보세요' : !(monthly > 0) ? '한 달에 모을 돈을 넣어 주세요' : r == null || r < 0 || r > 20 ? '금리는 0~20% 사이로 넣어 주세요' : '');
+  if (ask) return { ask };
+  const i = r / 100 * 0.846 / 12, need = (m) => { let b = have, n = 0; while (b < target && n < 1200) { n++; b = b * (1 + i) + m; } return n; };
+  const n = need(monthly);
+  if (n >= 1200) return { ask: '백 년이 넘게 걸려요. 한 달에 모을 돈을 늘려 보세요' };
+  const when = (k) => { const t = from[0] * 12 + from[1] - 1 + k; return `${Math.floor(t / 12)}년 ${t % 12 + 1}월`; };
+  let b = have, half = 0; for (let k = 1; k <= n; k++) { b = b * (1 + i) + monthly; if (!half && b >= target / 2) half = k; }
+  const paid = monthly * n, more = [100000, 300000, 500000].map((x) => { const k = need(monthly + x); return lgRow(`매달 ${money(x)} 더 모으면`, `${n - k ? span(n - k) + ' 빨라요' : '거의 같아요'}`, when(k)); }).join('');
+  const per = (y) => { const k = y * 12, g = Math.pow(1 + i, k), rest = target - have * g; return rest <= 0 ? 0 : i ? rest * i / (g - 1) : rest / k; };
+  return { label: `매달 ${money(monthly)}씩, ${money(target)} 모으는 날`, text: when(n), sub: `${span(n)} 걸려요${n > 24 && have < target / 2 ? `. 절반은 ${when(half)}에 모여요` : ''}`,
+    rows: (have ? lgRow('지금 있는 돈', '', num(have)) : '') + lgRow('내가 넣는 돈', `${num(n)}번`, num(paid)) + lgRow('붙는 이자', '세금 뗀 뒤', num(Math.round(b - have - paid))), more,
+    ways: [3, 5, 7, 10].map((y) => lgRow(`${y}년 안에 모으려면`, '한 달에', per(y) ? money(Math.ceil(per(y) / 10000) * 10000) : '안 모아도 돼요')).join('') };
+}
+
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };
 export const BOKBI_TYPES = { home: '주택', officetel: '오피스텔', other: '상가·토지' };
 

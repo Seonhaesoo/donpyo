@@ -826,5 +826,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(v({ area: 'gg', town: '화성 동탄' }).text === v({}).text && v({ area: 'gg' }).text === '6억원' && v({ area: 'local' }).text === '6억 3,000만원', '동탄은 규제지역, 그 밖은 6억, 지방은 한도 없음');
   ok(v({ price: 1600000000 }).text === '4억원' && v({ price: 2600000000 }).text === '2억원' && v({ price: 90000 }).ask && v({ price: 0 }).ask, '15억·25억 넘는 집, 잘못 넣은 값');
 }
+{ /* 1억 모으기 (2026-12-26) */
+  const V = await import('../engine/hubview.mjs'), g = (o) => V.goalView({ target: 1e8, monthly: 1e6, rate: 0, from: [2027, 1], ...o });
+  ok(g({}).text === '2035년 5월' && g({}).sub.startsWith('8년 4개월'), '이자 없이 100만원씩 100달', JSON.stringify([g({}).text, g({}).sub]));
+  { const n = (await import('../engine/goal.mjs')).monthsToGoal(1e8, 1e6, 0.035 * 0.846); ok(n === 90 && g({ rate: 3.5 }).text === '2034년 7월', '3.5% 세후 90달 — engine/goal.mjs 식과 같게', n + ' ' + g({ rate: 3.5 }).text); }
+  ok(g({ have: 1e8 }).ask && g({ monthly: 0 }).ask && g({ target: 0 }).ask && g({ target: 1e12 }).ask && !g({ have: 9.9e7 }).ask, '잘못 넣은 값');
+}
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

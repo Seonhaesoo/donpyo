@@ -63,7 +63,8 @@ export function makeBundle(NT = 200000) {
     wrap('PR', `const { insurance, incomeTax } = T; const MONTH_HOURS = ${MONTH_HOURS};\n` + strip(read('prorate.mjs')), ['prorate', 'prorateNet', 'prorateText', 'netText']),   /* 2026-12-26 중도 입사·퇴사 월급 */
     wrap('HW', `const WEEKS_PER_MONTH = ${WEEKS_PER_MONTH};\n` + strip(read('hourly.mjs')), ['partTime']),   /* 2026-12-26 알바 월급 */
     wrap('RE', strip(read('realty.mjs')), ['brokerFee']),
-    wrap('HV', 'const { loanPlan, borrowLimit, STRESS } = L, { brokerFee } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
+    wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
+    wrap('HV', 'const { ltvLimit } = LV, { loanPlan, borrowLimit, STRESS } = L, { brokerFee } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
     `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;

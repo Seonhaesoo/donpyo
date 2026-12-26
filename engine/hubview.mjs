@@ -4,6 +4,7 @@ import { loanPlan, borrowLimit, STRESS } from './loan.mjs';
 import { brokerFee } from './realty.mjs';
 import { partTime } from './hourly.mjs';
 import { netPay } from './tax.mjs';
+import { ltvLimit } from './ltv.mjs';
 import { num, won, manwon, pct, rate as rateText, unitHint } from './fmt.mjs';
 
 const floorMan = (v) => Math.floor(v / 10000) * 10000;
@@ -54,6 +55,20 @@ export function dsrView({ income, other = 0, rate: r, years, stress = 'none' }) 
   const ways = Object.keys(STRESS_KINDS).map((k) => { const s = STRESS_KINDS[k][1]; return lgRow(k === 'none' ? '스트레스 금리 없이' : k === 'local' ? '지방, 변동금리' : '수도권·규제지역, 변동금리', s ? `${rateText(r / 100)} + ${(s * 100).toFixed(2).replace(/0$/, '')}%p = ${rateText(r / 100 + s)}로 계산` : `${rateText(r / 100)}로 계산`, lim(k), k === stress); }).join('');
   const small = floorMan(b.principal);
   return { label: `연봉 ${money(income)}이면 빌릴 수 있는 돈`, text: money(small || b.principal), sub: `이만큼 빌리면 ${span(months)} 동안 매달 ${won(b.monthly)}` + (stress === 'none' ? `. 수도권 변동금리 주담대라면 ${lim('metro')}까지로 줄어요` : ''), rows, ways };
+}
+
+/* 규제지역인 경기 15곳 — engine/ltv.mjs LTV_ASOF 기준. 지정이 바뀌면 같이 고친다 */
+export const LTV_AREAS = { seoul: '서울', gg: '경기·인천', local: '지방' };
+export const LTV_REG = ['과천', '광명', '구리', '의왕', '하남', '성남 분당', '성남 수정', '성남 중원', '수원 영통', '수원 장안', '수원 팔달', '안양 동안', '용인 기흥', '용인 수지', '화성 동탄'];
+/* price: 집값(원), area: LTV_AREAS 의 이름, town: LTV_REG 가운데 하나(아니면 ''), first: 생애최초 */
+export function ltvView({ price, area = 'seoul', town = '', first = false }) {
+  const ask = !(price > 0) ? '집값을 넣어 주세요' : price < 10000000 ? '집값은 만원 단위로 넣어 주세요. 9억이면 90,000' : unitHint(price / 10000, 10000000, 90000);
+  if (ask) return { ask };
+  const reg = area === 'seoul' || (area === 'gg' && LTV_REG.includes(town)), key = reg ? 'regulated' : area === 'gg' ? 'metro' : 'other';
+  const x = ltvLimit(price, key, { firstHome: first }), where = area === 'seoul' ? '서울' : area === 'gg' ? (reg ? town : '그 밖의 경기·인천') : '지방';
+  const rows = lgRow(`집값의 ${pct(x.ratio, 0)}`, first ? '처음 사는 집' : '', num(x.raw)) + (x.capped ? lgRow('금액 한도', reg ? '집값 15억까지 6억 · 25억까지 4억 · 그 위 2억' : '수도권은 6억까지', num(x.cap), true) : '') + lgRow('내 돈으로 낼 돈', '세금과 복비는 따로', num(x.cash));
+  const other = [['regulated', '규제지역'], ['metro', '수도권 비규제'], ['other', '지방']].map(([k, t]) => { const y = ltvLimit(price, k, { firstHome: first }); return lgRow(t, pct(y.ratio, 0) + (y.capped ? ` · ${money(y.cap)} 한도` : ''), money(y.limit), k === key); }).join('');
+  return { label: `${where}, ${money(price)} 집이면`, text: money(x.limit), sub: (reg ? '규제지역이에요. ' : area === 'gg' ? '규제지역이 아니에요. ' : '') + `나머지 ${money(x.cash)}은 내 돈이 있어야 해요`, rows, other };
 }
 
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };

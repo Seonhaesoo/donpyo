@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -37,6 +37,19 @@ ${seg('hb-stress', Object.entries(STRESS_KINDS).map(([k, t]) => [k, t[0]]), 'non
 <div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>연봉의 40%까지</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
 <div class="ledger jan-kr"><div class="lg-head"><h2>지역에 따라 한도가 달라요</h2></div><div id="hb-ways">${v.ways}</div></div></div>`) + `
 <p class="note">스트레스 금리는 주택담보대출 변동금리 기준으로 수도권·규제지역 3.0%p, 지방 0.75%p예요(<a href="${STRESS.url}" target="_blank" rel="noopener">금융위원회 ${STRESS.checked} 발표</a>). 지방은 2027년 6월까지 그대로이고, 수도권·규제지역의 내년 상반기 금리는 12월 말 은행연합회가 고시해요. 금리가 오래 고정될수록 덜 얹고, 실제로 내는 이자는 그대로입니다. 은행은 40%, 2금융권은 50%까지 보고, <a href="/ltv/">집값으로 정하는 한도(LTV)</a>가 더 작으면 그만큼만 나와요.</p>`;
+}
+
+export function ltvCalc(asof) {
+  const v = ltvView({ price: 900000000 });
+  return wrap('ltv', `${seg('hb-area', Object.entries(LTV_AREAS), 'seoul', '지역')}
+<label class="ye-f" id="hb-town-l" hidden><span>동네</span><select id="hb-town"><option value="">그 밖의 경기·인천</option><optgroup label="규제지역 15곳">${LTV_REG.map((t) => `<option>${t}</option>`).join('')}</optgroup></select></label>
+${box('hb-price', '집값', '90,000', '만원')}
+${picks('hb-price', [[50000, '5억'], [70000, '7억'], [90000, '9억', true], [120000, '12억'], [160000, '16억']])}
+${seg('hb-first', [['0', '처음은 아니에요'], ['1', '생애 처음 사는 집']], '0', '생애 처음 사는 집인가요')}`,
+  `${hero(v.label, v.text, '', v.sub)}
+<div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>이렇게 정해져요</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
+<div class="ledger jan-kr"><div class="lg-head"><h2>같은 집값, 지역이 다르면</h2></div><div id="hb-ways">${v.other}</div></div></div>`) + `
+<p class="note">${asof} 기준이에요. 연봉으로 정하는 <a href="/dsr/">한도(DSR)</a>가 더 작으면 그만큼만 나와요. 규제지역에서는 집이 두 채 이상이면 담보대출이 나오지 않고, 한 채면 6개월 안에 팔아야 해요.</p>`;
 }
 
 export function bokbiCalc() {

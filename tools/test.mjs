@@ -819,5 +819,12 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(J(W.loanView({ amount: P, rate: 4.5, years: 30, grace: 1, mode: 'equal' })) === J(lv({ grace: 1, mode: 'equal' })) && J(W.dsrView({ income: 5e7, rate: 4.5, years: 30, stress: 'metro' })) === J(dv({ stress: 'metro' })) && J(W.bokbiView({ price: 9e8 })) === J(V.bokbiView({ price: 9e8 })) && J(W.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })) === J(V.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })), '허브 계산기 — 브라우저와 같은 값');
 }
 
+{ /* 집값 한도 계산기 (2026-12-26) */
+  const V = await import('../engine/hubview.mjs'), v = (o) => V.ltvView({ price: 900000000, ...o });
+  ok(V.LTV_REG.length === 15, '규제지역 경기 15곳');
+  ok(v({}).text === '3억 6,000만원' && v({ first: true }).text === '6억원', '서울 9억 — 40% / 생애최초 70%는 6억 한도');
+  ok(v({ area: 'gg', town: '화성 동탄' }).text === v({}).text && v({ area: 'gg' }).text === '6억원' && v({ area: 'local' }).text === '6억 3,000만원', '동탄은 규제지역, 그 밖은 6억, 지방은 한도 없음');
+  ok(v({ price: 1600000000 }).text === '4억원' && v({ price: 2600000000 }).text === '2억원' && v({ price: 90000 }).ask && v({ price: 0 }).ask, '15억·25억 넘는 집, 잘못 넣은 값');
+}
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

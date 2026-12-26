@@ -25,6 +25,11 @@
       var v = D.dsrView({ income: man('hb-income'), other: Math.max(0, man('hb-other')), rate: D.numOf($('hb-rate')), years: D.numOf($('hb-years')), stress: pick('hb-stress') });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
+    ltv: function () {
+      var area = pick('hb-area'), v = D.ltvView({ price: Math.max(0, man('hb-price')), area: area, town: $('hb-town').value, first: pick('hb-first') === '1' });
+      $('hb-town-l').hidden = area !== 'gg';
+      if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.other); }
+    },
     bokbi: function () {
       var deal = pick('hb-deal'), v = D.bokbiView({ deal: deal, type: pick('hb-type'), price: Math.max(0, man('hb-price')), monthly: deal === 'wolse' ? Math.max(0, man('hb-monthly')) : 0 });
       $('hb-monthly-l').hidden = deal !== 'wolse'; $('hb-price-t').textContent = deal === 'sale' ? '집값' : '보증금';

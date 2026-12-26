@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/ltv/">집값으로 보는 대출 한도</a>에 계산기를 넣었습니다. 동네와 집값을 고르면 규제지역인지, 얼마까지 빌리는지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값 대출 한도(LTV)</a>를 바로잡았습니다. 2026년 7월부터 규제지역이 된 화성 동탄·용인 기흥·구리를 더하고, 수도권 생애최초를 80%에서 70%로 고쳤습니다.' },
   { date: '2026-12-26', text: '<a href="/loan/">대출 이자·상환</a>, <a href="/dsr/">대출 한도</a>, <a href="/bokbi/">복비</a> 계산기를 열었습니다. <a href="/salary/">연봉</a>·<a href="/monthly/">월급</a>·<a href="/minimum-wage/">최저임금</a>·<a href="/annual/">연차</a> 페이지는 넣는 칸과 답을 맨 위로 올렸고, <a href="/rates/">4대보험 요율표</a>에 2026년과 2027년을 나란히 실었습니다. <b>바로잡음</b>: 대출 한도에 얹는 스트레스 금리를 수도권·규제지역 1.5%p에서 지금 기준인 3.0%p로 고쳤습니다.' },
   { date: '2026-12-26', text: '<a href="/hourly/">알바 월급 계산기</a>를 열었습니다. 시급과 하루 시간, 일주일에 며칠만 넣으면 주휴수당과 4대보험이나 3.3%를 뗀 금액이 나옵니다.' },
@@ -3263,9 +3264,8 @@ function ltvIndex() {
   const rows = LTV_P.map((m) => { const P = m * 10000; return { cells: [`<a href="${ltvUrl(m)}">${manwon(P)}</a>`, num(LV.ltvLimit(P, 'regulated').limit), num(LV.ltvLimit(P, 'regulated', { firstHome: true }).limit), num(LV.ltvLimit(P, 'metro').limit), num(LV.ltvLimit(P, 'other').limit), num(LV.ltvLimit(P, 'other', { firstHome: true }).limit)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, 'LTV 한도']])}
-<h1 class="title">LTV 주택담보대출 한도표 — 집값·지역별</h1>
-<p class="meta">${LV.LTV_ASOF} · 규제지역 40% (생애최초 70%) · 수도권 비규제 70% · 지방 70% (생애최초 80%) · 수도권 6억원, 규제지역 15억 초과 4억·25억 초과 2억 한도</p>
-${lead(`LTV는 집값 대비 대출 비율입니다. 10억원짜리 집이면 규제지역에서 ${manwon(LV.ltvLimit(1000000000).limit)}, 수도권 비규제지역에서 ${manwon(LV.ltvLimit(1000000000, 'metro').limit)}(70%지만 6억 한도), 지방에서 ${manwon(LV.ltvLimit(1000000000, 'other').limit)}까지입니다. 집값이 15억원을 넘으면 규제지역 한도가 4억원, 25억원을 넘으면 2억원으로 줄어 현금이 훨씬 많이 필요합니다. 실제 한도는 여기에 연봉 기준 DSR이 겹쳐 더 작아질 수 있습니다.`)}
+<h1 class="title">집값으로 보는 대출 한도 (LTV)</h1>
+${ltvCalc(LV.LTV_ASOF)}
 ${section('집값별 한도', '원 · 집값을 누르면 연봉별 DSR과 필요 현금', table(['집값', '규제지역 40%', '규제 생애최초 70%', '수도권 비규제 70%', '지방 70%', '지방 생애최초 80%'], rows))}
 ${ad()}
 ${section('자주 묻는 것', null, `<div class="doc">
@@ -3274,7 +3274,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>한도가 바뀌면요?</b> 규제지역 지정과 LTV는 정부 대책으로 자주 바뀝니다. 이 표는 ${LV.LTV_ASOF} 기준이며 바뀌면 갱신합니다.</p>
 </div>`)}
 ${LTV_NOTE}`;
-  write('/ltv/', shell({ url: '/ltv/', title: `LTV 주택담보대출 한도표 — 집값·지역·생애최초별 (${LV.LTV_ASOF})`, desc: '3억원부터 30억원까지 집값별 주택담보대출 LTV 한도를 규제지역 40%, 수도권 비규제 70%, 지방 70%, 생애최초 70~80%와 6억·4억·2억 한도로 계산했습니다.', body, nav: 'loan' }));
+  write('/ltv/', shell({ url: '/ltv/', title: `LTV 계산기 — 우리 동네 규제지역인지, 집값으로 주택담보대출 한도까지`, desc: '동네와 집값만 넣으면 규제지역인지와 주택담보대출 한도, 내 돈이 얼마 필요한지 나와요. 3억원부터 30억원까지 집값별 주택담보대출 LTV 한도를 규제지역 40%, 수도권 비규제 70%, 지방 70%, 생애최초 70~80%와 6억·4억·2억 한도로 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 청약 가점 ---------- */

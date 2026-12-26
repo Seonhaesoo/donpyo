@@ -6,6 +6,23 @@
   var $ = function (id) { return document.getElementById(id); };
   var val = function (id) { var v = parseInt(($(id).value || '0').replace(/[^0-9]/g, ''), 10); return isNaN(v) ? 0 : v; };
   var q = new URL(location.href).searchParams;
+  /* 넣은 값 기억하기 — 체크했을 때만 이 기기에 둔다(연봉이 들어 있어 저절로 저장하지 않는다). 주소의 a·d 가 저장값보다 앞선다 */
+  var KEY = 'donpyo.yearend.v1', keep = $('ye-keep');
+  var fields = Array.prototype.filter.call(document.querySelectorAll('#ye-form input'), function (el) { return el.id && el !== keep; });
+  try {
+    var old = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (old && typeof old === 'object') {
+      fields.forEach(function (el) { var v = old[el.id]; if (el.type === 'checkbox') { if (typeof v === 'boolean') el.checked = v; } else if (typeof v === 'string') el.value = v.replace(/[^0-9,.]/g, '').slice(0, 12); });
+      keep.checked = true;
+    }
+  } catch (e) { /* 저장을 막아 둔 브라우저 */ }
+  function remember() {
+    try {
+      if (!keep.checked) { localStorage.removeItem(KEY); return; }
+      var o = {}; fields.forEach(function (el) { o[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+      localStorage.setItem(KEY, JSON.stringify(o));
+    } catch (e) { keep.checked = false; }
+  }
   if (q.get('a')) $('ye-annual').value = q.get('a');
   if (q.get('d')) $('ye-dep').value = q.get('d');
 
@@ -63,5 +80,6 @@
   }
   Array.prototype.forEach.call(document.querySelectorAll('#ye-form input'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   $('ye-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });
+  fields.concat(keep).forEach(function (el) { el.addEventListener('change', remember); if (el.type !== 'checkbox') el.addEventListener('input', function () { if (keep.checked) remember(); }); });
   calc();
 })();

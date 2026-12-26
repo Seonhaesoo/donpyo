@@ -2270,6 +2270,7 @@ ${inp('ye-prepaid', '올해 원천징수된 소득세 합계 (만원 · 선택)'
 </div>
 <div class="ye-checks"><label><input type="checkbox" id="ye-meal" checked> 식대 비과세 월 20만원 포함</label><label><input type="checkbox" id="ye-renter"> 무주택 세대주 (월세 세액공제·주택청약 소득공제 요건)</label></div>
 <p class="sub" style="margin-top:4px">기납부세액은 1~12월 급여명세서의 소득세(지방소득세 제외)를 더한 금액입니다. 상여를 받았거나 회사가 간이세액의 80%·120%를 골랐으면 간이세액표 12개월분과 다르니 직접 넣는 쪽이 정확합니다. 7세 이하 자녀는 자녀세액공제 대상은 아니지만 ${YEAR}년부터 신용카드 공제 한도를 늘립니다.</p>
+<div class="ye-checks"><label><input type="checkbox" id="ye-keep"> 넣은 값 기억하기 <span class="sub">이 기기에만 · 체크를 풀면 지워요</span></label></div>
 </form>
 <div class="hero"><div class="hero-label" id="ye-result-label">13월의 월급 — 환급 예상 (추정)</div><div class="hero-num"><span class="num" id="ye-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="ye-result-sub">계산 중</div></div>
 <div id="ye-tips"></div>

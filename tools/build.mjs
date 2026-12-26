@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -1821,10 +1821,10 @@ function overtimeIndex() {
   const rows = OT_PAYS.map((pm) => { const o = LB.overtime(pm * 10000); return { cells: [`<a href="${otUrl(pm)}">${manwon(pm * 10000)}</a>`, num(o.hourly), num(o.ext), num(o.extNight), num(o.ext * 20)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '연장·야간·휴일수당']])}
-<h1 class="title">월급별 연장·야간·휴일수당표</h1>
-<p class="meta">통상시급(÷209시간)과 1.5배·2배 수당 · 월급을 누르면 월 연장 시간별 실수령</p>
+<h1 class="title">연장·야간·휴일수당 계산기</h1>
+${otCalc()}
 ${section('월급별', '원', table(['월급', '통상시급', '연장 1시간', '연장+야간', '월 20시간 연장'], rows))}`;
-  write('/overtime/', shell({ url: '/overtime/', title: '연장·야간·휴일수당 계산표 — 월급별 통상시급과 1.5배·2배 수당', desc: '월급 200만원부터 800만원까지 통상시급과 연장·야간·휴일근로 수당, 월 연장 시간별 추가 수당을 표로 정리했습니다.', body, nav: 'monthly' }));
+  write('/overtime/', shell({ url: '/overtime/', title: '연장·야간·휴일수당 계산기 — 이번 달 얼마 더 받을까', desc: '월급과 일한 시간만 넣으면 더 받을 수당이 나와요. 월급 200만원부터 800만원까지 통상시급과 연장·야간·휴일근로 수당, 월 연장 시간별 추가 수당을 표로 정리했습니다.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 연차수당 ---------- */
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/acquisition-tax/">주택 취득세</a>와 <a href="/overtime/">연장·야간·휴일수당</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/savings/">적금·예금 이자</a>와 <a href="/car-loan/">자동차 할부</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/goal/">1억 모으기</a>에 계산기를 넣었습니다. 한 달에 모을 돈을 넣으면 몇 년 몇 월에 모이는지, 기간을 정하면 한 달에 얼마인지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값으로 보는 대출 한도</a>에 계산기를 넣었습니다. 동네와 집값을 고르면 규제지역인지, 얼마까지 빌리는지 나옵니다.' },
@@ -2878,8 +2879,8 @@ function acqIndex() {
   const rows = ACQ.map((m) => { const P = m * 10000, a = RE.acquisitionTax(P), aL = RE.acquisitionTax(P, { large: true }), a2 = RE.acquisitionTax(P, { homes: 2, regulated: true }), a3 = RE.acquisitionTax(P, { homes: 3, regulated: true }); return { cells: [`<a href="${acqUrl(m)}">${manwon(P)}</a>`, rateTxt(a.rate), num(a.total), num(aL.total), num(a2.total), num(a3.total)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '취득세']])}
-<h1 class="title">주택 취득세 계산표 — 1주택·다주택·생애최초</h1>
-<p class="meta">${YEAR}년 지방세법 · 취득세 + 지방교육세 + 농어촌특별세 합계 · 금액을 누르면 면적·주택 수별 표</p>
+<h1 class="title">주택 취득세 계산기</h1>
+${acqCalc()}
 ${lead(`집을 사면 취득일부터 60일 안에 취득세를 냅니다. 1주택은 6억원까지 1%, 9억원 초과 3%, 그 사이는 사잇값이고 지방교육세가 세율의 10분의 1만큼 더 붙습니다. 5억원이면 ${won(RE.acquisitionTax(500000000).total)}, 10억원이면 ${won(RE.acquisitionTax(1000000000).total)}. 조정대상지역 2주택은 8%, 3주택 이상은 12%로 뜁니다.`)}
 ${section('금액별 취득세 합계', '원 · 취득세 + 지방교육세 (+ 85㎡ 초과 농특세)', table(['취득가액', '1주택 세율', '1주택 85㎡ 이하', '1주택 85㎡ 초과', '조정 2주택 (8%)', '조정 3주택 이상 (12%)'], rows))}
 ${ad()}
@@ -2898,7 +2899,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>85㎡는 몇 평인가요?</b> 약 ${PC.dec(PY.toPyeong(85))}평입니다. 매물에 적힌 평형은 공용면적까지 더한 말이라 전용면적과 다릅니다. <a href="/pyeong/">평수 계산기</a></p>
 </div>`)}
 ${ACQ_NOTE}`;
-  write('/acquisition-tax/', shell({ url: '/acquisition-tax/', title: `주택 취득세 계산표 — 1주택·다주택·생애최초 감면 금액별 (${YEAR}년)`, desc: '1억원부터 30억원까지 아파트·주택 취득세를 1주택 사잇값 세율, 85㎡ 초과 농특세, 조정대상지역 2주택 8%·3주택 12%, 생애최초 200만원 감면까지 계산했습니다.', body, nav: 'loan' }));
+  write('/acquisition-tax/', shell({ url: '/acquisition-tax/', title: `주택 취득세 계산기 — 1주택·다주택·생애 처음, 얼마 내나 (${YEAR}년)`, desc: '집값과 몇 채째인지만 고르면 취득세와 지방교육세가 나와요. 1억원부터 30억원까지 아파트·주택 취득세를 1주택 사잇값 세율, 85㎡ 초과 농특세, 조정대상지역 2주택 8%·3주택 12%, 생애최초 200만원 감면까지 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 예금 이자 ---------- */

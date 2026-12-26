@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -55,6 +55,20 @@ ${picks('hb-price', [[2000, '2천만'], [3000, '3천만', true], [4000, '4천만
 ${box('hb-rate', '금리 (1년)', '5', '%')}</div>
 ${seg('hb-months', [12, 24, 36, 48, 60].map((n) => [String(n), n + '개월']), '36', '기간')}`, two(carView({ price: 30000000, months: 36, rate: 5 }), '모두 얼마를 내나요', '기간을 바꾸면')) + `
 <p class="note">매달 같은 돈을 내는 방식으로 계산했어요. 취득세와 보험료는 따로예요. 금리는 회사와 신용점수마다 달라요.</p>`;
+}
+
+const tick = (id, t) => `<label class="hb-tick"><input id="${id}" type="checkbox"> ${t}</label>`;
+export function acqCalc() {
+  return wrap('acq', `${box('hb-price', '집값', '50,000', '만원')}
+${picks('hb-price', [[30000, '3억'], [50000, '5억', true], [70000, '7억'], [90000, '9억'], [120000, '12억']])}
+${seg('hb-homes', [['1', '한 채째'], ['2', '두 채째'], ['3', '세 채째'], ['4', '네 채째~']], '1', '이번에 사면 집이 몇 채')}
+<div class="hb-ticks">${tick('hb-first', '생애 처음 사는 집')}${tick('hb-large', '전용 85㎡ 넘음')}${tick('hb-reg', '조정대상지역')}</div>`, two(acqView({ price: 500000000 }), '무엇을 내나요', '몇 채째인지에 따라'));
+}
+export function otCalc() {
+  return wrap('ot', `<div class="ye-grid ye-grid2">${box('hb-pay', '월급 (세전)', '300', '만원')}
+${box('hb-ext', '연장', '20', '시간')}
+${box('hb-night', '밤 10시~아침 6시', '0', '시간')}
+${box('hb-hol', '휴일', '0', '시간')}</div>`, two(otView({ monthly: 3000000, ext: 20 }), '어떻게 나온 금액인가요', '한 시간에 얼마'));
 }
 
 export function goalCalc(from) {

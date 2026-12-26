@@ -25,6 +25,14 @@
       var v = D.dsrView({ income: man('hb-income'), other: Math.max(0, man('hb-other')), rate: D.numOf($('hb-rate')), years: D.numOf($('hb-years')), stress: pick('hb-stress') });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
+    acq: function () {
+      var v = D.acqView({ price: Math.max(0, man('hb-price')), homes: +pick('hb-homes'), regulated: $('hb-reg').checked, large: $('hb-large').checked, first: $('hb-first').checked });
+      if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
+    },
+    ot: function () {
+      var h = function (i) { return $(i).value.trim() ? D.numOf($(i)) : 0; }, v = D.otView({ monthly: Math.max(0, man('hb-pay')), ext: h('hb-ext'), night: h('hb-night'), holiday: h('hb-hol') });
+      if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
+    },
     save: function () {
       var k = pick('hb-kind'), v = D.saveView({ kind: k, amount: Math.max(0, man('hb-amount')), months: +pick('hb-months'), rate: D.numOf($('hb-rate')) });
       $('hb-amount-t').textContent = k === 'dep' ? '한 번에 넣는 돈' : '한 달에 넣는 돈';

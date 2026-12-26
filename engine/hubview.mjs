@@ -1,7 +1,7 @@
 /* 허브 계산기(/loan/ · /dsr/ · /bokbi/ · /minimum-wage/)에 보일 글과 숫자 — tools/build.mjs 의 첫 화면과 브라우저(src/js/hub.js)가 같은 함수를 쓴다.
  * 넣은 값이 모자라거나 이상하면 { ask } 만 돌려준다 */
 import { loanPlan, borrowLimit, annuityPayment, STRESS } from './loan.mjs';
-import { brokerFee } from './realty.mjs';
+import { brokerFee, acquisitionTax } from './realty.mjs';
 import { partTime } from './hourly.mjs';
 import { netPay } from './tax.mjs';
 import { ltvLimit } from './ltv.mjs';
@@ -103,6 +103,24 @@ export function carView({ price, down = 0, months, rate: r }) {
   const P = price - down, pay = (n) => (r ? Math.round(annuityPayment(P, r / 100, n)) : Math.round(P / n)), m = pay(months), int = (n) => Math.max(0, pay(n) * n - P);
   return { label: `${months}개월 동안 한 달에`, value: m, sub: `이자는 모두 ${won(int(months))}`, rows: lgRow('나눠 낼 돈', down ? '차값에서 먼저 낸 돈을 뺀 것' : '차값', num(P)) + lgRow('이자', `연 ${rateText(r / 100)}`, num(int(months))) + lgRow(down ? '먼저 낸 돈까지 모두' : '모두 더하면', '', num(price + int(months))),
     ways: [12, 24, 36, 48, 60, 72].map((n) => lgRow(`${n}개월`, `이자 ${money(int(n))}`, num(pay(n)), n === months)).join('') };
+}
+
+/* 주택 취득세 — homes: 이번에 사는 집까지 몇 채, regulated: 조정대상지역, large: 전용 85㎡ 초과, first: 생애최초 */
+export function acqView({ price, homes = 1, regulated = false, large = false, first = false }) {
+  const ask = !(price > 0) ? '집값을 넣어 주세요' : price < 10000000 ? '집값은 만원 단위로 넣어 주세요. 5억이면 50,000' : unitHint(price / 10000, 10000000, 50000);
+  if (ask) return { ask };
+  const of = (h, f) => acquisitionTax(price, { homes: h, regulated, large, firstHome: f && h === 1 }), x = of(homes, first), p = (v) => rateText(v).replace(/(\.\d\d)\d+%/, '$1%');
+  return { label: `${money(price)} 집의 취득세`, value: x.total, sub: `집값의 ${(x.totalRate * 100).toFixed(2)}%예요. 잔금 치른 날부터 60일 안에 내요`,
+    rows: lgRow('취득세', p(x.rate), num(x.tax)) + (x.cut ? lgRow('생애 처음이라 깎인 돈', '최대 200만원', '−' + num(x.cut)) : '') + lgRow('지방교육세', p(x.educRate), num(x.educ)) + (x.rural ? lgRow('농어촌특별세', p(x.ruralRate), num(x.rural)) : ''),
+    ways: [[1, '한 채째'], [2, '두 채째'], [3, '세 채째'], [4, '네 채째부터']].map(([h, t]) => lgRow(t, p(of(h).rate), num(of(h, first).total), h === homes)).join('') };
+}
+/* 연장·야간·휴일 수당 — monthly: 통상임금(월, 209시간), 한 달 시간. 근로기준법 제56조. 휴일은 하루 8시간까지로 본다 */
+export function otView({ monthly, ext = 0, night = 0, holiday = 0 }) {
+  const ask = !(monthly > 0) ? '월급을 넣어 주세요' : monthly < 100000 ? '월급은 만원 단위로 넣어 주세요. 300만원이면 300' : unitHint(monthly / 10000, 100000, 300) || ([ext, night, holiday].some((x) => x == null || x < 0 || x > 300) ? '시간은 0~300 사이로 넣어 주세요' : ext + night + holiday ? '' : '일한 시간을 넣어 주세요');
+  if (ask) return { ask };
+  const h = monthly / 209, a = Math.round(h * 1.5 * ext), b = Math.round(h * 0.5 * night), c = Math.round(h * 1.5 * holiday);
+  return { label: '이번 달 더 받을 수당', value: a + b + c, sub: `세금 떼기 전이에요. 내 시급은 ${won(Math.round(h))}`, rows: (ext ? lgRow(`연장 ${ext}시간`, '1.5배', num(a)) : '') + (night ? lgRow(`야간 ${night}시간`, '0.5배를 더', num(b)) : '') + (holiday ? lgRow(`휴일 ${holiday}시간`, '1.5배', num(c)) : ''),
+    ways: [['평소 한 시간', '', 1], ['연장 한 시간', '하루 8시간이나 한 주 40시간을 넘으면', 1.5], ['밤 10시~아침 6시에 연장', '', 2], ['휴일 한 시간', '8시간까지', 1.5], ['휴일 8시간을 넘으면', '', 2]].map(([t, n, k]) => lgRow(t, n, num(Math.round(h * k)))).join('') };
 }
 
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };

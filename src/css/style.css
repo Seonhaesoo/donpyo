@@ -664,3 +664,4 @@ details.fold .ledger .lg-head { display: none; }
 [data-calc="dsr"] .pr-seg label:last-child { flex: 1.5; }
 .hb-pay .btn { width: 100%; }
 .title + .hb, .title + .hb-pay { margin-top: 10px; }
+.hb-ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; } .hb-tick { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14.5px; }

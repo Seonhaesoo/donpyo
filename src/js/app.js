@@ -36,7 +36,9 @@
     if (/중도\s*상환/.test(t)) return { href: '/prepay-fee/', label: '중도상환수수료 계산기' };
     if (/더치|[nN엔]\s*빵|나눠\s*내/.test(t)) return { href: '/split/', label: '더치페이 계산기' };
     if (/평수|평형|㎡|제곱미터/.test(t) || /^\d+(\.\d+)?\s*평$/.test(t)) return { href: '/pyeong/', label: '평수 계산기' };
-    if (/퍼센트|할인|증감률|부가세/.test(t)) return { href: '/percent/' + (/부가세/.test(t) ? '#vat' : /증감/.test(t) ? '#change' : /할인/.test(t) ? '#off' : ''), label: /부가세/.test(t) ? '부가세 계산기' : /할인/.test(t) ? '할인가 계산기' : '퍼센트 계산기' };
+    if (/부가세|부가\s*가치세|공급가|간이\s*과세|일반\s*과세/.test(t)) return { href: '/vat/' + (/간이|일반\s*과세|납부/.test(t) ? '#year' : /신고|기한|언제/.test(t) ? '#due' : ''), label: '부가세 계산기' };
+    if (/일할|중도\s*(?:입사|퇴사|입퇴사)|월\s*중\s*(?:입사|퇴사)|(?:입사|퇴사)(?:한|하는)?\s*달/.test(t)) return { href: '/prorate/', label: '중도 입사·퇴사 월급 계산기' };
+    if (/퍼센트|할인|증감률/.test(t)) return { href: '/percent/' + (/증감/.test(t) ? '#change' : /할인/.test(t) ? '#off' : ''), label: /할인/.test(t) ? '할인가 계산기' : '퍼센트 계산기' };
     if (/순위|상위/.test(t)) return { href: '/rank/', label: '연봉 순위' };
     if (/나이|또래/.test(t)) return { href: '/age/', label: '나이대별 평균 월급' };
     if (/요율/.test(t)) return { href: '/rates/', label: '4대보험 요율표' };

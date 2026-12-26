@@ -56,6 +56,7 @@ ${section('계산식', null, table(['구할 것', '식'], [
   { cells: ['공급가액', '부가세 포함 금액 ÷ 1.1'] },
 ]))}
 ${section('이어서 계산하기', null, list([
+  { href: '/vat/', title: '부가세 계산기', sub: '간이·일반과세자 세금과 신고 기한까지' },
   { href: '/split/', title: '더치페이 계산기', sub: '누가 누구에게 얼마 보낼지' },
   { href: '/negotiate/', title: '연봉 협상 근거', sub: '몇 % 올려 달라고 할까' },
   { href: '/freelance/', title: '프리랜서 3.3% 계산기', sub: '떼고 받는 돈, 거꾸로 계약 금액' },

@@ -36,6 +36,8 @@ import * as YS from '../engine/youth.mjs';
 import * as AR from '../engine/army.mjs';
 import * as IS from '../engine/installment.mjs';
 import { ARMY } from '../data/savings-gov.mjs';
+import { buildVatPro, vatProMethod, vatProSources } from './pages-vatpro.mjs';
+import * as PRO from '../engine/prorate.mjs';
 import * as GP from '../engine/govpay.mjs';
 import * as INF from '../engine/inflation.mjs';
 import { GOV } from '../data/govpay.mjs';
@@ -145,6 +147,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(vat|prorate)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
   [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
   [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
@@ -630,7 +633,8 @@ ${NY_ON
   ? section(`월급별 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 월급을 누르면 공제 내역`, table(['세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이', '연봉 환산'], rows))
   : section('월급별 실수령액', null, table(['세전 월급', '월 공제', '월 실수령', '연봉 환산'], rows))}
 ${NY_ON ? nyNote() : ''}
-${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/monthly/', title: `${NY}년 월급 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 월 공제·실수령·연봉 환산` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}`;
+${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/monthly/', title: `${NY}년 월급 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 월 공제·실수령·연봉 환산` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}
+${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '중도 입사·퇴사 월급', sub: '달 중간에 들어가거나 나올 때' }, { href: '/overtime/', title: '연장·야간·휴일수당', sub: '더 일한 시간은 얼마' }, { href: '/bonus/', title: '성과급 실수령', sub: '세금 떼면 얼마 남나' }]))}`;
   write('/monthly/', shell({ url: '/monthly/',
     title: NY_ON ? `월급 실수령액표 ${NY} — ${YEAR}년과 비교, 월급별 4대보험·소득세` : `${YEAR}년 월급 실수령액표 — 150만원부터 1,000만원까지`,
     desc: NY_ON ? `${NY}년 세전 월급별 실수령액을 ${YEAR}년과 나란히, 150만원부터 1,000만원까지 10만원 단위로 정리했습니다. ${nyShort()} 반영 — 월급 300만원은 ${YEAR}년 ${won(a300.net)}, ${NY}년 ${won(b300.net)}. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.` : `${YEAR}년 세전 월급별 실수령액을 10만원 단위로 정리했습니다. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.`,
@@ -834,7 +838,8 @@ ${crumb([['/', '홈'], [null, '퇴직금']])}
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="rt-rows"></div></div>
 <p class="note">퇴직 전 3개월 월급이 같다고 보고, 상여금과 연차수당은 1년 치의 3/12을 넣었습니다(<a href="${SOURCES.lawRetire}" target="_blank" rel="noopener">근로자퇴직급여 보장법</a> 제8조, 근로기준법 제2조). 상여금은 취업규칙 등에 지급 조건이 정해진 것만 넣으세요. 평균임금이 통상임금보다 적으면 통상임금으로 계산해 더 받을 수 있습니다.</p>
 ${section('월급 × 근속연수', '세후 금액(원)', table(['월급'].concat(RETIRE_YEARS.map((y) => `${y}년`)), rows))}
-<p class="note">평균임금이 월급과 같다는 가정입니다. 1년 미만 근속은 퇴직금이 없고, 근속연수는 1년 미만을 올림해 세금을 계산합니다.</p>`;
+<p class="note">평균임금이 월급과 같다는 가정입니다. 1년 미만 근속은 퇴직금이 없고, 근속연수는 1년 미만을 올림해 세금을 계산합니다.</p>
+${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '퇴사한 달 월급', sub: '마지막 달은 며칠 치를 받나' }, { href: '/annual/', title: '연차수당', sub: '못 쓴 연차는 며칠, 얼마' }, { href: '/unemployment/', title: '실업급여', sub: '하루 얼마씩 며칠 받나' }]))}`;
   write('/retire/', shell({ url: '/retire/', title: '퇴직금 계산기 — 입사일·퇴사일로 세전·세후 (퇴직소득세 반영)', desc: '입사일과 마지막 근무일, 월급을 넣으면 퇴직금과 퇴직소득세, 세후 실수령을 계산합니다. 월급 200만원부터 1,000만원, 근속 1년부터 30년까지 퇴직금과 퇴직소득세, 세후 실수령 표도 있습니다.', body, nav: 'retire', scripts: ['/js/engine.js', '/js/retire.js'] }));
 }
 
@@ -920,6 +925,7 @@ ${yearendFeature()}
 ${section('급여와 일', null, `<div class="dict">
 <a href="/salary/"><b>연봉 실수령액</b><span>4,200만원 → 월 <span class="num">${num(s42.net)}</span>원</span></a>
 <a href="/monthly/"><b>월급 실수령액</b><span>세전 350만원 → <span class="num">${num(netPay({ monthly: 3500000, nontax: NT }).net)}</span>원</span></a>
+<a href="/prorate/"><b>중도 입사·퇴사 월급</b><span>300만원, 31일인 달 11일에 입사 → <span class="num">${num(PRO.prorate({ pay: 3000000, date: '2027-01-11' }).calendar)}</span>원 · 일할계산 비교</span></a>
 <a href="/net/"><b>실수령으로 연봉 찾기</b><span>월 300만원 받으려면 연봉 <span class="num">${num(grossForNet(3000000, { nontax: NT }) * 12)}</span>원</span></a>
 <a href="/minimum-wage/"><b>${YEAR}년 최저임금</b><span>시급 ${num(R0.minWage)}원 → 월급 <span class="num">${num(R0.minWage * MONTH_HOURS)}</span>원</span></a>
 <a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR + 1}년 최저임금 확정</b><span>시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원 → 월급 <span class="num">${num(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}</span>원 · 실수령까지</span></a>
@@ -957,6 +963,7 @@ ${section('대출·저축·제도', null, `<div class="dict">
 <a href="/rates/"><b>${YEAR}년 4대보험 요율표</b><span>근로자 부담 국민연금 <span class="num">${pct(R0.pension, 2)}</span> · 건강보험 <span class="num">${pct(R0.health, 3)}</span></span></a>
 </div>`)}
 ${section('세금·부동산', null, `<div class="dict">
+<a href="/vat/"><b>부가세 계산기</b><span>합계 110만원 → 부가세 <span class="num">${num(PC.vatSplit(1100000, true).vat)}</span>원 · 간이·일반과세자 비교</span></a>
 <a href="/overseas-stock/"><b>해외주식 양도세</b><span>1,000만원 벌면 <span class="num">${num(OS.overseasTax(10000000).total)}</span>원 · 250만원 공제 · 연말 손실 정리</span></a>
 <a href="/gift-tax/"><b>증여세</b><span>자녀에게 1억 → <span class="num">${num(GT.giftTax(100000000, 'child').tax)}</span>원 · 배우자는 6억까지 0원</span></a>
 <a href="/bokbi/"><b>부동산 복비</b><span>5억 매매 → 최대 <span class="num">${num(RE.brokerage(500000000).fee)}</span>원 · 전세 2억 <span class="num">${num(RE.brokerage(200000000, 'rent').fee)}</span>원</span></a>
@@ -1082,6 +1089,7 @@ ${depSourceList()}
 <h2>자동차 할부</h2>
 <p>차값 − 선수금을 원리금균등으로 나눈 월 납입액입니다. 취득세(약 7%)·보험료·등록비와 잔가 유예 할부는 반영하지 않았습니다.</p>
 ${savingsMethod()}
+${vatProMethod()}
 <h2>나이대 비교</h2>
 <p>통계청 「${AGE.year}년 임금근로일자리 소득(보수) 결과」의 연령대별 월평균 소득과 소득구간 분포(10구간)를 씁니다. ${AGE.year}년 12월 한 달 동안 사회보험에 신고된 임금근로일자리의 세전 보수라서 연말정산 연봉 통계(연봉 순위)와 대상·기준이 다릅니다. "그 나이대에서 내 위치"는 연봉 ÷ 12를 소득구간 안에서 선형 보간해 구하고, 1,000만원 이상 구간은 3,000만원까지 고르게 퍼져 있다고 가정합니다.</p>
 <h2>출처</h2>
@@ -1104,6 +1112,7 @@ ${savingsMethod()}
 <ul>
 <li>공무원 봉급 — <a href="${GOV.source}" target="_blank" rel="noopener">인사혁신처 ${GOV.year}년 공무원 봉급표</a>, <a href="https://www.law.go.kr/법령/공무원수당등에관한규정" target="_blank" rel="noopener">공무원수당 등에 관한 규정</a>, 공무원연금법 제67조(기여금 9%)·군인연금법 제42조(7%). 기여금과 건강보험료는 <a href="/gov-pay/">봉급표 페이지</a>에 적은 수당만으로 어림합니다</li>
 ${savingsSources()}
+${vatProSources()}
 <li>물가 — <a href="${CPI_SOURCE}" target="_blank" rel="noopener">국가데이터처 소비자물가조사(KOSIS)</a> 소비자물가지수(2025년 = 100). 해는 연평균, 지금은 ${CPI_NOW.label} 지수</li>
 <li><a href="${SOURCES.lawIncome}" target="_blank" rel="noopener">소득세법</a> — 이자소득세(제129조), 양도소득세(제89조·제95조·제103조·제104조), 사업소득 3.3%·기타소득 8.8%(제84조·제127조·제129조·시행령 제87조), 종합소득세 기본세율(제55조)</li>
 <li><a href="${SOURCES.lawInheritGift}" target="_blank" rel="noopener">상속세 및 증여세법</a> — 증여재산공제·일괄공제·배우자상속공제·세율·세대생략 할증·신고세액공제</li>
@@ -1973,6 +1982,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/vat/">부가세 계산기</a>를 열었습니다. 공급가액이나 합계 한 칸만 넣으면 나머지가 나오고, 간이과세자와 일반과세자의 한 해 세금도 견줍니다. <a href="/prorate/">중도 입사·퇴사 월급</a> 계산기는 그달 날짜, 30일, 유급일, 209시간으로 나눈 금액을 나란히 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/youth-savings/">청년미래적금</a> 계산기를 열었습니다. 2027년에 바뀌는 조건으로 3년 뒤 받는 돈을 보여 주고 보통 적금과 견줍니다. <a href="/army-savings/">장병내일준비적금</a>과 <a href="/installment/">카드 할부 수수료</a> 계산기도 더했습니다. 연봉 페이지에서 고른 부양가족과 식대는 이제 주소에 남지 않습니다. 모든 계산기의 금액 칸에 ‘8억’, ‘1억 2천’처럼 적어도 됩니다.' },
   { date: '2026-12-26', text: '<a href="/gov-pay/">공무원 봉급표</a>를 열었습니다. 직종·급수·호봉을 고르면 한 달 실수령액이 나옵니다. <a href="/inflation/">물가 계산기</a>와 <a href="/car-tax/">자동차세 연납</a> 계산기, 연말정산의 <a href="/yearend/#card">카드 얼마나 더 써야 하나</a>도 더했습니다. <b>바로잡음</b>: 연납 할인을 11개월분으로 셈하던 것을 지방세법대로 남은 날짜(1월은 334일)로 고쳤습니다. 1,999cc 새 차면 40원쯤 줄어듭니다.' },
   { date: '2026-12-26', text: '생활에서 자주 쓰는 계산기 네 개를 더했습니다. <a href="/percent/">퍼센트</a>(증감률·할인·부가세), <a href="/pyeong/">평수</a>, <a href="/prepay-fee/">중도상환수수료</a>, <a href="/split/">더치페이</a>입니다.' },
@@ -2787,7 +2797,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>월세 복비는 왜 이렇게 계산하나요?</b> 월세는 보증금이 작아 요율만 곱하면 복비가 너무 적어지므로, 월세 × 100을 보증금에 더해 전세처럼 환산합니다. 그 값이 5,000만원 미만이면 × 70으로 다시 계산해 소액 임대차를 배려합니다.</p>
 <p><b>복비도 세금 공제가 되나요?</b> 주택 매매 복비는 나중에 양도소득세 계산 때 필요경비로 인정됩니다. 영수증(현금영수증·계좌이체 기록)을 보관하세요.</p>
 </div>`)}
-${section('이어서 계산하기', null, list([{ href: '/pyeong/', title: '평수 계산기', sub: '㎡를 평으로, 평당 가격까지' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '집 살 때 함께 내는 세금' }, { href: '/percent/#vat', title: '부가세 계산', sub: '포함·별도 금액 나누기' }]))}
+${section('이어서 계산하기', null, list([{ href: '/pyeong/', title: '평수 계산기', sub: '㎡를 평으로, 평당 가격까지' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '집 살 때 함께 내는 세금' }, { href: '/vat/', title: '부가세 계산', sub: '포함·별도 금액 나누기' }]))}
 ${BOKBI_NOTE}`;
   write('/bokbi/', shell({ url: '/bokbi/', title: `부동산 복비 계산표 — 매매·전세·월세 중개보수 상한 (${YEAR}년)`, desc: '3,000만원부터 30억원까지 주택 매매·전세 중개보수(복비) 상한을 요율표와 함께 계산했습니다. 월세 환산, 오피스텔, 부가세, 협의 요령까지.', body, nav: 'loan' }));
 }
@@ -4340,6 +4350,7 @@ buildDependent({ write, shell, crumb, lead, section, table, list, ad, YEAR });
 buildDec({ write, shell, crumb, lead, section, table, tiles, list, ad });   /* 2026-11-28 해외주식 양도세 · 2027 기준 중위소득 */
 buildJanuary({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 공무원 봉급표 · 물가 계산기 */
 buildSavings({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
+buildVatPro({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 부가세 · 중도 입사·퇴사 월급 */
 buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
 docs();

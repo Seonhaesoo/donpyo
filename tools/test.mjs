@@ -753,5 +753,33 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(S8.total === 30000 && S8.paid[0] === 0 && S8.transfers.every((x) => x.to === 1), '더치페이 — 낸 사람이 없는 항목은 아무에게도 넘기지 않음');
 }
 
+/* 2026-12-26 부가세(/vat/) · 중도 입사·퇴사 월급(/prorate/) */
+{
+  const VT = await import('../engine/vat.mjs'), PR = await import('../engine/prorate.mjs'), PC9 = await import('../engine/percent.mjs'), TX = await import('../engine/tax.mjs'), { VAT_TYPES } = VT;
+  let vb = 0; for (let a = 1; a < 30000; a++) { const s = PC9.vatSplit(a, false), t = PC9.vatSplit(a, true); if (s.supply + s.vat !== s.total || PC9.vatSplit(s.total, true).supply !== a || t.supply + t.vat !== a) vb++; }
+  ok(vb === 0 && PC9.vatSplit(VT.VAT_MAX, true).supply === 909090909091 && PC9.vatSplit(VT.VAT_MAX, false).vat === 1e11 && PC9.vatSplit(0, true).total === 0, '부가세 — 공급가액에서 합계로 갔다 와도 같음, 1조원', vb);
+  const a = VT.vatYear({ sales: 60000000, card: 50000000, buy: 30000000, type: 'shop' });
+  ok(a.simple.base === 900000 && a.simple.minus === 150000 && a.simple.credit === 650000 && a.simple.tax === 100000 && a.general.out === 5454545 && a.general.inn === 2727273 && a.general.tax === 2077270, '간이·일반과세자 한 해 부가세', JSON.stringify(a));
+  ok(VT.vatYear({ sales: 47999999 }).simple.tax === 0 && VT.vatYear({ sales: 48000000 }).simple.tax === 720000 && !VT.vatYear({ sales: 103999999 }).simple.over && VT.vatYear({ sales: 104000000 }).simple.over && VT.vatYear({ sales: 48000000, type: 'rent' }).simple.over, '간이과세 — 4,800만원 미만 면제, 1억 400만원(임대 4,800만원)부터 일반');
+  const big = VT.vatYear({ sales: 2e9, card: 2e9, buy: 0 }), back = VT.vatYear({ sales: 50000000, card: 50000000, buy: 90000000 });
+  ok(big.general.credit === 10000000 && back.general.tax < 0 && back.general.credit === 0 && VT.vatYear({ sales: 50000000, card: 50000000, buy: 1e9 }).simple.tax === 0, '카드 공제 — 1,000만원까지, 환급에는 더하지 않음, 간이는 0원까지');
+  ok(['shop', 'make', 'stay', 'build', 'etc', 'pro', 'rent'].map((k) => VAT_TYPES[k].rate * 100).join() === '15,20,25,30,30,40,40', '업종별 부가가치율(시행령 제111조)');
+  const du = (d) => VT.vatDue(d).iso;
+  ok(VT.vatDue('2026-12-26').iso === '2027-01-25' && VT.vatDue('2026-12-26').dow === '월' && du('2027-01-25') === '2027-01-25' && du('2027-01-26') === '2027-07-26' && du('2026-07-26') === '2026-07-27', '부가세 신고 기한 — 주말이면 월요일');
+
+  const p = (pay, date, kind) => PR.prorate({ pay, date, kind });
+  const m = p(2000000, '2015-11-16', 'out'); ok(m.calendar === 1066666 && m.worked === 16 && m.days === 30, '일할계산 — 고용노동부 답변의 예(200만 ÷ 30 × 16)', JSON.stringify(m));
+  const j = p(3000000, '2027-01-11'); ok(j.worked === 21 && j.calendar === 2032258 && j.thirty === 2100000 && j.paid === 26 && j.paidWorked === 18 && j.byPaid === 2076923 && j.byHours === 2066985, '일할계산 — 네 가지 방법', JSON.stringify(j));
+  ok(p(3000000, '2027-01-01').full && p(3000000, '2027-01-01').byHours === 3000000 && p(3000000, '2027-02-28', 'out').thirty === 3000000 && p(3000000, '2027-01-02').thirty === 3000000 && p(3000000, '2028-02-29', 'out').full, '한 달을 다 채우면 월급 그대로, 넘지 않음');
+  ok(['', '2027-02-30', '2027-13-01', '1999-01-01', 'x', undefined].every((d) => p(3000000, d) === null), '일할계산 — 틀린 날짜');
+  let pb9 = 0; for (let y = 2026; y < 2029; y++) for (let mm = 1; mm <= 12; mm++) for (let d = 2; d <= new Date(Date.UTC(y, mm, 0)).getUTCDate(); d++) { const iso = (x) => `${y}-${String(mm).padStart(2, '0')}-${String(x).padStart(2, '0')}`, i = p(3000000, iso(d)), o = p(3000000, iso(d - 1), 'out'); if (i.worked + o.worked !== i.days || i.paidWorked + o.paidWorked !== i.paid || Math.abs(i.calendar + o.calendar - 3000000) > 1) pb9++; }
+  ok(pb9 === 0, '일할계산 — 나간 사람과 이어 들어온 사람을 더하면 한 달 치', pb9);
+  const n1 = PR.prorateNet({ pay: 3000000, part: j.calendar, kind: 'in', y: 2027, d: 11 }), n2 = PR.prorateNet({ pay: 3000000, part: 3000000, kind: 'in', y: 2026, d: 1 }), n3 = PR.prorateNet({ pay: 3000000, part: 967741, kind: 'out', y: 2027, d: 10 });
+  ok(n1.pension === 0 && n1.health === 0 && n1.employment === 18290 && n1.net === j.calendar - n1.off && n2.net === TX.netPay({ monthly: 3000000 }).net && n3.pension === 150000 && n3.tax === null && n3.employment === 8700, '손에 쥐는 돈 — 입사한 달은 보험료 없음, 1일 입사는 월급표와 같음, 퇴사한 달은 한 달 치', JSON.stringify([n1, n3]));
+
+  const vm9 = await import('node:vm'), { makeBundle: mb9 } = await import('./bundle.mjs'), c9 = { window: {} }; vm9.runInNewContext(mb9(200000), c9); const B9 = c9.window.Donpyo, J9 = JSON.stringify, q = { sales: 87654321, card: 12345678, buy: 23456789, type: 'stay' };
+  ok(J9(B9.vatYear(q)) === J9(VT.vatYear(q)) && J9(B9.vatText(B9.vatYear(q), 'stay')) === J9(VT.vatText(VT.vatYear(q), 'stay')) && J9(B9.prorateText(B9.prorate({ pay: 3210000, date: '2027-03-17', kind: 'out' }), 3210000)) === J9(PR.prorateText(p(3210000, '2027-03-17', 'out'), 3210000)) && J9(B9.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })) === J9(PR.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })), '번들 vatYear · prorate');
+}
+
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

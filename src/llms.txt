@@ -30,6 +30,8 @@
 - 물가 계산기(1965년~2026년 11월, KOSIS 소비자물가지수 2025=100): https://donpyo.com/inflation/
 - 중도상환수수료 계산기(남은 기간별 수수료·0원 되는 날·지금 갚기와 기다리기 비교): https://donpyo.com/prepay-fee/
 - 평수 계산기(㎡↔평, 1평 = 400/121㎡, 전용률·평당 가격): https://donpyo.com/pyeong/
+- 부가세 계산기(공급가액↔합계, 간이·일반과세자 한 해 세금 어림, 업종별 부가가치율, 2027년 1월 25일 신고 기한): https://donpyo.com/vat/
+- 중도 입사·퇴사 월급 일할계산(그달 날짜·30일·유급일·209시간 비교, 고용노동부 답변 기준, 세후 어림): https://donpyo.com/prorate/
 - 퍼센트 계산기(몇 %·증감률·할인가·원래 가격·부가세): https://donpyo.com/percent/
 - 더치페이 정산 계산기(항목별 참여자, 가장 적은 송금 횟수): https://donpyo.com/split/
 - 퇴직금·퇴직소득세: https://donpyo.com/retire/

@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX } from '../data/rates.mjs';
+import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX, MONTH_HOURS } from '../data/rates.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
 import { GOV } from '../data/govpay.mjs';
 import { CPI_INDEX, CPI_NOW } from '../data/cpi.mjs';
@@ -59,7 +59,9 @@ export function makeBundle(NT = 200000) {
     wrap('GP', `const { insurance, incomeTax } = T; const GOV = ${JSON.stringify(GOV, (k, v) => (v === Infinity ? 1e9 : v))};\n` + strip(read('govpay.mjs')), ['GOV', 'govPay', 'govYears', 'govSteps', 'govBase', 'govJobOf']),   /* 2026-12-26 공무원 봉급 */
     wrap('IF', `const CPI_INDEX = ${JSON.stringify(CPI_INDEX)}, CPI_NOW = ${JSON.stringify(CPI_NOW)}; const { num, manwon } = F;\n` + strip(read('inflation.mjs')), ['priceMove', 'priceText', 'cpiSvg', 'cpiYears']),   /* 2026-12-26 물가 */
     wrap('YS', `const INTEREST_TAX = ${INTEREST_TAX}, YOUTH = ${JSON.stringify(YOUTH)}, ARMY = ${JSON.stringify(ARMY)};\n` + strip(read('youth.mjs')) + '\n' + strip(read('army.mjs')) + '\n' + strip(read('installment.mjs')), ['YOUTH', 'ARMY', 'plainSavings', 'youthSavings', 'youthCheck', 'armyMonths', 'armyRates', 'armySavings', 'INST_MAX', 'installment', 'revolving']),   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI);`,
+    wrap('VT', 'const { vatSplit } = PC;\n' + strip(read('vat.mjs')), ['VAT_MAX', 'VAT_TYPES', 'vatYear', 'vatDue', 'vatText']),   /* 2026-12-26 부가세 */
+    wrap('PR', `const { insurance, incomeTax } = T; const MONTH_HOURS = ${MONTH_HOURS};\n` + strip(read('prorate.mjs')), ['prorate', 'prorateNet', 'prorateText', 'netText']),   /* 2026-12-26 중도 입사·퇴사 월급 */
+    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
 }

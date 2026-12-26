@@ -379,3 +379,5 @@ details.fold .ledger .lg-head { display: none; }
 .todo .feature-mark { width: 34px; height: 30px; font-size: 15px; border-radius: 8px; }
 .todo .feature-text b { font-size: 14px; font-weight: 500; }
 .todo .feature-text span { display: none; }
+/* 좁은 화면에서 세 칸 금액이 두 줄로 꺾이지 않게 (2026-12-26) */
+@media (max-width: 400px) { .tiles:not(.tiles-wide) > .tile { padding: 11px 8px; } .tiles:not(.tiles-wide) > .tile .num { font-size: 12px; white-space: nowrap; } .live .tiles > .tile { padding: 12px; } .live .tiles > .tile .num { font-size: 13.5px; } }

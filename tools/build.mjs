@@ -232,6 +232,19 @@ function midInsert(body, html) {
 /* 2026-11-28 11월~3월에는 상단 메뉴에 '연말정산' — 1~2월 정산·3월 지급명세서까지가 검색이 몰리는 때. 빌드한 달로 정하므로 4월 이후 첫 배포 때 빠진다.
  * 휴대폰에서 메뉴가 두 줄이 되지 않게 그동안 좁은 화면에선 '실업급여'를 메뉴에서 숨긴다(.nav-x — 실업급여 페이지 안에서는 거꾸로 연말정산을 숨긴다. 바닥글·홈에는 둘 다 늘 있음) */
 const YE_NAV = (() => { const mo = new Date().getMonth() + 1; return mo >= 11 || mo <= 3; })();
+/* 2026-12-27 계산 다음에 쓰는 서류 — 파일첩 양식으로 잇는다. 묶음 첫 쪽과 안내 글에만(금액별 쪽에는 넣지 않는다) */
+const FORM = 'https://filecheop.com/form/';
+const PAPER = {
+  resign: ['resignation', '사직서 양식', '퇴사일을 넣고 PDF·한글로 저장'], career: ['career', '경력증명서 양식', '퇴사할 때 회사에서 받기'],
+  labor: ['labor', '근로계약서 양식', '시급·근무시간·쉬는 시간까지'], slip: ['payslip', '급여명세서 양식', '법에서 적으라는 항목대로'],
+  loan: ['loan', '차용증 양식', '원금·이자·갚는 날을 적기'], free: ['dismissal', '해촉증명서 양식', '프리랜서 일이 끝났을 때'], quote: ['quote', '견적서 양식', '공급가액·부가세 자동 계산'],
+};
+const PAPERS = {
+  '/retire/': ['resign', 'career'], '/unemployment/': ['resign', 'career'], '/guide/leaving-job-money/': ['resign', 'career'], '/guide/unemployment-benefit/': ['resign'], '/guide/severance-tax/': ['resign'],
+  '/hourly/': ['labor', 'slip'], '/minimum-wage/': ['labor'], '/guide/weekly-holiday-pay/': ['labor', 'slip'], '/overtime/': ['slip', 'labor'], '/annual/': ['slip'], '/monthly/': ['slip'], '/prorate/': ['slip', 'resign'],
+  '/loan/': ['loan'], '/gift-tax/': ['loan'], '/guide/gift-tax-guide/': ['loan'], '/freelance/': ['free'], '/nhis/': ['free'], '/vat/': ['quote'],
+};
+const papers = (url) => (PAPERS[url] ? `\n<section class="section"><h2>필요한 서류 쓰기</h2><div class="list">${PAPERS[url].map((k) => `<a href="${FORM}${PAPER[k][0]}/"><span class="t"><b>${PAPER[k][1]}</b><small>${PAPER[k][2]} · 파일첩</small></span>${CHEV}</a>`).join('')}</div></section>` : '');
 function shell(o) {
   /* 금액 조합 페이지는 구글에만 뺀다('google' → googlebot noindex). 네이버 유입 대부분이 이 페이지들이라
    * robots noindex(모든 검색엔진)로 두면 네이버에서도 빠진다 (2026-10-24 감사). noindex: true 는 약관·위젯·부가 페이지처럼 어디서도 뺄 것 */
@@ -274,7 +287,7 @@ ${o.bare ? o.body : `<div class="app">
   <nav class="nav"><a href="/salary/"${on('salary')}>연봉</a><a href="/monthly/"${on('monthly')}>월급</a>${YE_NAV ? `<a href="/yearend/"${o.nav === 'unemployment' ? ' class="nav-x"' : on('yearend')}>연말정산</a>` : ''}<a href="/loan/"${on('loan')}>대출</a><a href="/retire/"${on('retire')}>퇴직금</a><a href="/unemployment/"${YE_NAV ? (o.nav === 'unemployment' ? ' class="on"' : ' class="nav-x"') : on('unemployment')}>실업급여</a><a href="/hourly/"${on('hourly')}>알바</a></nav>
   <span class="year-pill">${YEAR} 요율</span>
 </header>
-${_mid ?? o.body}
+${_mid ?? o.body}${papers(o.url)}
 ${_dyn}
 <footer class="foot foot2">
   <p class="flabel">계산 찾아보기</p>

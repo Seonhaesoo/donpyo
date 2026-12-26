@@ -1,6 +1,6 @@
 /* 허브 계산기(/loan/ · /dsr/ · /bokbi/ · /minimum-wage/)에 보일 글과 숫자 — tools/build.mjs 의 첫 화면과 브라우저(src/js/hub.js)가 같은 함수를 쓴다.
  * 넣은 값이 모자라거나 이상하면 { ask } 만 돌려준다 */
-import { loanPlan, borrowLimit, STRESS } from './loan.mjs';
+import { loanPlan, borrowLimit, annuityPayment, STRESS } from './loan.mjs';
 import { brokerFee } from './realty.mjs';
 import { partTime } from './hourly.mjs';
 import { netPay } from './tax.mjs';
@@ -85,6 +85,24 @@ export function goalView({ target, have = 0, monthly, rate: r, from }) {
   return { label: `매달 ${money(monthly)}씩, ${money(target)} 모으는 날`, text: when(n), sub: `${span(n)} 걸려요${n > 24 && have < target / 2 ? `. 절반은 ${when(half)}에 모여요` : ''}`,
     rows: (have ? lgRow('지금 있는 돈', '', num(have)) : '') + lgRow('내가 넣는 돈', `${num(n)}번`, num(paid)) + lgRow('붙는 이자', '세금 뗀 뒤', num(Math.round(b - have - paid))), more,
     ways: [3, 5, 7, 10].map((y) => lgRow(`${y}년 안에 모으려면`, '한 달에', per(y) ? money(Math.ceil(per(y) / 10000) * 10000) : '안 모아도 돼요')).join('') };
+}
+
+/* 적금·예금 — amount: 한 달에 넣는 돈(적금) 또는 한 번에 넣는 돈(예금), 단리, 이자소득세 15.4% */
+export const SAVE_KINDS = { save: '적금 (매달)', dep: '예금 (한 번에)' };
+export function saveView({ kind = 'save', amount, months, rate: r }) {
+  const ask = !(amount > 0) ? '넣을 돈을 적어 주세요' : amount < 10000 ? '만원 단위로 넣어 주세요' : unitHint(amount / 10000, kind === 'save' ? 100000 : 10000000, kind === 'save' ? 50 : 1000) || (r == null || r < 0 || r > 20 ? '금리는 0~20% 사이로 넣어 주세요' : '');
+  if (ask) return { ask };
+  const paid = kind === 'save' ? amount * months : amount, gross = (x) => (kind === 'save' ? amount * x / 1200 * months * (months + 1) / 2 : amount * x / 1200 * months), g = Math.floor(gross(r) + 1e-6), net = (x) => Math.floor(gross(x) * 0.846 + 1e-6), n = net(r);
+  return { label: `${span(months)} 뒤 받는 돈`, value: paid + n, sub: `이자는 세금 떼고 ${won(n)}`, rows: lgRow('넣은 돈', kind === 'save' ? `${num(amount)} × ${months}번` : '', num(paid)) + lgRow('이자', `연 ${rateText(r / 100)}`, num(g)) + lgRow('이자에 붙는 세금', '15.4%', '−' + num(g - n)),
+    ways: [...new Set([2.5, 3, 3.5, 4, 5, r])].filter((x) => x > 0).sort((a, b) => a - b).map((x) => lgRow(`연 ${rateText(x / 100)}`, '세금 뗀 이자', num(net(x)), x === r)).join('') };
+}
+/* 자동차 할부 — price: 차값, down: 먼저 내는 돈, 원리금균등 */
+export function carView({ price, down = 0, months, rate: r }) {
+  const ask = !(price > 0) ? '차값을 넣어 주세요' : price < 1000000 ? '차값은 만원 단위로 넣어 주세요. 3,000만원이면 3,000' : unitHint(Math.max(price, down) / 10000, 1000000, 3000) || (down >= price ? '먼저 내는 돈이 차값보다 많아요' : r == null || r < 0 || r > 30 ? '금리는 0~30% 사이로 넣어 주세요' : '');
+  if (ask) return { ask };
+  const P = price - down, pay = (n) => (r ? Math.round(annuityPayment(P, r / 100, n)) : Math.round(P / n)), m = pay(months), int = (n) => Math.max(0, pay(n) * n - P);
+  return { label: `${months}개월 동안 한 달에`, value: m, sub: `이자는 모두 ${won(int(months))}`, rows: lgRow('나눠 낼 돈', down ? '차값에서 먼저 낸 돈을 뺀 것' : '차값', num(P)) + lgRow('이자', `연 ${rateText(r / 100)}`, num(int(months))) + lgRow(down ? '먼저 낸 돈까지 모두' : '모두 더하면', '', num(price + int(months))),
+    ways: [12, 24, 36, 48, 60, 72].map((n) => lgRow(`${n}개월`, `이자 ${money(int(n))}`, num(pay(n)), n === months)).join('') };
 }
 
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };

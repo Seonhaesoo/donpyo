@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -37,6 +37,24 @@ ${seg('hb-stress', Object.entries(STRESS_KINDS).map(([k, t]) => [k, t[0]]), 'non
 <div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>연봉의 40%까지</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
 <div class="ledger jan-kr"><div class="lg-head"><h2>지역에 따라 한도가 달라요</h2></div><div id="hb-ways">${v.ways}</div></div></div>`) + `
 <p class="note">스트레스 금리는 주택담보대출 변동금리 기준으로 수도권·규제지역 3.0%p, 지방 0.75%p예요(<a href="${STRESS.url}" target="_blank" rel="noopener">금융위원회 ${STRESS.checked} 발표</a>). 지방은 2027년 6월까지 그대로이고, 수도권·규제지역의 내년 상반기 금리는 12월 말 은행연합회가 고시해요. 금리가 오래 고정될수록 덜 얹고, 실제로 내는 이자는 그대로입니다. 은행은 40%, 2금융권은 50%까지 보고, <a href="/ltv/">집값으로 정하는 한도(LTV)</a>가 더 작으면 그만큼만 나와요.</p>`;
+}
+
+const two = (v, t1, t2) => `${hero(v.label, num(v.value), '원', v.sub)}
+<div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>${t1}</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
+<div class="ledger jan-kr"><div class="lg-head"><h2>${t2}</h2><span>원</span></div><div id="hb-ways">${v.ways}</div></div></div>`;
+export function saveCalc() {
+  return wrap('save', `${seg('hb-kind', Object.entries(SAVE_KINDS), 'save', '적금인지 예금인지')}
+<div class="ye-grid ye-grid2">${box('hb-amount', '<span id="hb-amount-t">한 달에 넣는 돈</span>', '50', '만원')}
+${box('hb-rate', '금리 (1년)', '3.5', '%')}</div>
+${seg('hb-months', [['6', '6개월'], ['12', '1년'], ['24', '2년'], ['36', '3년'], ['60', '5년']], '12', '기간')}`, two(saveView({ amount: 500000, months: 12, rate: 3.5 }), '어떻게 나온 금액인가요', '금리가 다르면'));
+}
+export function carCalc() {
+  return wrap('car', `${box('hb-price', '차값', '3,000', '만원')}
+${picks('hb-price', [[2000, '2천만'], [3000, '3천만', true], [4000, '4천만'], [5000, '5천만']])}
+<div class="ye-grid ye-grid2">${box('hb-down', '먼저 내는 돈', '', '만원').replace('없으면 비워 두기', '없으면 비움')}
+${box('hb-rate', '금리 (1년)', '5', '%')}</div>
+${seg('hb-months', [12, 24, 36, 48, 60].map((n) => [String(n), n + '개월']), '36', '기간')}`, two(carView({ price: 30000000, months: 36, rate: 5 }), '모두 얼마를 내나요', '기간을 바꾸면')) + `
+<p class="note">매달 같은 돈을 내는 방식으로 계산했어요. 취득세와 보험료는 따로예요. 금리는 회사와 신용점수마다 달라요.</p>`;
 }
 
 export function goalCalc(from) {

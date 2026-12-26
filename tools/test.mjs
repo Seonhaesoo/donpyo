@@ -832,5 +832,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   { const n = (await import('../engine/goal.mjs')).monthsToGoal(1e8, 1e6, 0.035 * 0.846); ok(n === 90 && g({ rate: 3.5 }).text === '2034년 7월', '3.5% 세후 90달 — engine/goal.mjs 식과 같게', n + ' ' + g({ rate: 3.5 }).text); }
   ok(g({ have: 1e8 }).ask && g({ monthly: 0 }).ask && g({ target: 0 }).ask && g({ target: 1e12 }).ask && !g({ have: 9.9e7 }).ask, '잘못 넣은 값');
 }
+{ /* 적금·자동차 할부 계산기 (2026-12-26) — 아래 표와 같은 값인지 */
+  const V = await import('../engine/hubview.mjs');
+  ok(V.saveView({ amount: 1e6, months: 12, rate: 4 }).value === 12219960 && V.saveView({ kind: 'dep', amount: 1e7, months: 12, rate: 4 }).value === 10338400, '적금 100만원 1년 4% 이자 219,960 · 예금 338,400');
+  ok(V.carView({ price: 3e7, months: 36, rate: 5 }).value === 899127 && V.carView({ price: 3e7, down: 1e7, months: 24, rate: 5 }).value === 877428 && V.carView({ price: 3e7, months: 12, rate: 0 }).value === 2500000, '차 할부 표와 같게');
+  ok(V.saveView({ amount: 0, months: 12, rate: 4 }).ask && V.saveView({ amount: 5e9, months: 12, rate: 4 }).ask && V.carView({ price: 3e7, down: 3e7, months: 12, rate: 5 }).ask && V.carView({ price: 0, months: 12, rate: 5 }).ask, '잘못 넣은 값');
+}
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

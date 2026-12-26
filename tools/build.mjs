@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -1348,12 +1348,12 @@ function savingsIndex() {
   const rows = SAV_M.map((mm) => ({ cells: [`월 ${manwon(mm * 10000)}`].concat(SAV_N.map((nm) => `<a href="${savUrl(mm, nm)}">${num(savings(mm * 10000, nm, 0.04).net)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '적금']])}
-<h1 class="title">적금 이자 계산표</h1>
-<p class="meta">월 납입액 × 기간별 세후 이자(연 4% 단리) · 칸을 누르면 금리별 표와 예금 비교</p>
-${section('월 납입 × 기간', '세후 이자(원)', table(['월 납입'].concat(SAV_N.map((nm) => `${nm / 12}년`)), rows))}
+<h1 class="title">적금·예금 이자 계산기</h1>
+${saveCalc()}
+${section('월 납입 × 기간', '연 4%일 때 세금 뗀 이자(원)', table(['월 납입'].concat(SAV_N.map((nm) => `${nm / 12}년`)), rows))}
 ${section('나라가 더 얹어 주는 적금', null, list([{ href: '/youth-savings/', title: '청년미래적금', sub: '만 19~34세 · 넣은 돈의 6~25%를 더 받고 이자에 세금 없음' }, { href: '/army-savings/', title: '장병내일준비적금', sub: '군 복무 중 · 넣은 만큼 한 번 더' }]))}
 <p class="note">이자소득세 ${pct(INTEREST_TAX)}를 뺀 금액입니다. 적금은 납입한 돈이 만기까지 남은 기간만큼만 이자를 받아, 같은 금리의 예금보다 이자가 절반 정도입니다.</p>`;
-  write('/savings/', shell({ url: '/savings/', title: '적금 이자 계산표 — 월 납입액·기간·금리별 세후 이자', desc: '월 10만원부터 200만원까지, 1년부터 5년까지 적금 세후 이자와 만기 수령액, 예금과의 비교를 표로 정리했습니다.', body, nav: 'loan' }));
+  write('/savings/', shell({ url: '/savings/', title: '적금 이자 계산기 — 만기에 받는 돈, 예금 이자까지 세금 떼고', desc: '한 달에 넣는 돈과 기간, 금리만 넣으면 만기에 받는 돈과 세금 뗀 이자가 나와요. 예금도 계산합니다. 월 10만원부터 200만원까지, 1년부터 5년까지 적금 세후 이자와 만기 수령액, 예금과의 비교를 표로 정리했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 대출 한도 (DSR) ---------- */
@@ -1899,11 +1899,11 @@ function carLoanIndex() {
   const rows = CAR_PRICES.map((pm) => ({ cells: [`${manwon(pm * 10000)}`].concat(CAR_MONTHS.map((n) => `<a href="${carUrl(pm, n)}">${num(L.annuityPayment(pm * 10000, 0.05, n))}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '자동차 할부']])}
-<h1 class="title">자동차 할부 월 납입액표</h1>
-<p class="meta">차값 × 기간 · 연 5% · 선수금 없음 · 칸을 누르면 금리·선수금별 표</p>
-${section('차값 × 기간', '월 납입액(원)', table(['차값'].concat(CAR_MONTHS.map((n) => `${n}개월`)), rows))}
+<h1 class="title">자동차 할부 계산기</h1>
+${carCalc()}
+${section('차값 × 기간', '연 5%, 먼저 내는 돈 없이 한 달에(원)', table(['차값'].concat(CAR_MONTHS.map((n) => `${n}개월`)), rows))}
 ${section('이어서 계산하기', null, list([{ href: '/installment/', title: '카드 할부 수수료', sub: '카드로 나눠 내면 수수료가 얼마' }, { href: '/carcost/', title: '자동차 유지비', sub: '보험·기름값·세금까지 한 달에' }]))}`;
-  write('/car-loan/', shell({ url: '/car-loan/', title: '자동차 할부 계산표 — 차값·기간·금리·선수금별 월 납입액', desc: '1,500만원부터 1억원까지 자동차 할부 월 납입액과 총 이자를 기간·금리·선수금별로 정리했습니다.', body, nav: 'loan' }));
+  write('/car-loan/', shell({ url: '/car-loan/', title: '자동차 할부 계산기 — 한 달에 얼마, 이자는 모두 얼마', desc: '차값과 먼저 내는 돈, 기간, 금리를 넣으면 한 달 할부금과 이자가 나와요. 1,500만원부터 1억원까지 자동차 할부 월 납입액과 총 이자를 기간·금리·선수금별로 정리했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 요율표 ---------- */
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/savings/">적금·예금 이자</a>와 <a href="/car-loan/">자동차 할부</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/goal/">1억 모으기</a>에 계산기를 넣었습니다. 한 달에 모을 돈을 넣으면 몇 년 몇 월에 모이는지, 기간을 정하면 한 달에 얼마인지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값으로 보는 대출 한도</a>에 계산기를 넣었습니다. 동네와 집값을 고르면 규제지역인지, 얼마까지 빌리는지 나옵니다.' },
   { date: '2026-12-26', text: '<a href="/ltv/">집값 대출 한도(LTV)</a>를 바로잡았습니다. 2026년 7월부터 규제지역이 된 화성 동탄·용인 기흥·구리를 더하고, 수도권 생애최초를 80%에서 70%로 고쳤습니다.' },

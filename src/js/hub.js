@@ -25,6 +25,15 @@
       var v = D.dsrView({ income: man('hb-income'), other: Math.max(0, man('hb-other')), rate: D.numOf($('hb-rate')), years: D.numOf($('hb-years')), stress: pick('hb-stress') });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
+    save: function () {
+      var k = pick('hb-kind'), v = D.saveView({ kind: k, amount: Math.max(0, man('hb-amount')), months: +pick('hb-months'), rate: D.numOf($('hb-rate')) });
+      $('hb-amount-t').textContent = k === 'dep' ? '한 번에 넣는 돈' : '한 달에 넣는 돈';
+      if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
+    },
+    car: function () {
+      var v = D.carView({ price: Math.max(0, man('hb-price')), down: Math.max(0, man('hb-down')), months: +pick('hb-months'), rate: D.numOf($('hb-rate')) });
+      if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
+    },
     goal: function () {
       var t = new Date(), v = D.goalView({ target: man('hb-target'), have: Math.max(0, man('hb-have')), monthly: man('hb-monthly'), rate: D.numOf($('hb-rate')), from: [t.getFullYear(), t.getMonth() + 1] });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-plus', v.more); set('hb-ways', v.ways); }

@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, leaveCalc, jeonseCalc, propCalc, incCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, rankCalc, ageCalc, leaveCalc, jeonseCalc, propCalc, incCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -1412,16 +1412,16 @@ function rankPage() {
   const rows2 = SALARIES.filter((m) => m % 500 === 0 || m > 10000).map((m) => { const r = RK.rank(m * 10000); return { cells: [`<a href="${salaryUrl(m)}">연봉 ${manwon(m * 10000)}</a>`, `상위 ${r.topPct}%`, num(r.people)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '연봉 순위']])}
-<h1 class="title">연봉 순위표 — 내 연봉은 상위 몇 %</h1>
-<p class="meta">국세청 ${RK.STAT.year}년 귀속 근로소득 연말정산 통계 기준 · 신고 ${num(RK.STAT.workers)}명 · 중위 ${manwon(RK.STAT.median)} · 평균 ${manwon(RK.STAT.mean)}</p>
-${hero({ label: '근로소득자 중위 연봉', value: RK.STAT.median, sub: `절반은 이보다 적게, 절반은 이보다 많이 받습니다 · 평균은 ${manwon(RK.STAT.mean)}, 1억원 초과는 ${pct(RK.STAT.over100m)}` })}
+<h1 class="title">내 연봉은 상위 몇 %</h1>
+${rankCalc()}
+<p class="note">국세청 ${RK.STAT.year}년 근로소득 통계예요. 연말정산을 한 직장인 ${manwon(RK.STAT.workers).replace('원', '명')} 기준이고, 가운데는 ${manwon(RK.STAT.median)}, 평균은 ${manwon(RK.STAT.mean)}이에요.</p>
 ${section('상위 몇 %의 연봉 경계', '이 연봉 이상이면 해당 상위 비율에 듭니다', table(['상위', '연봉 경계', '해당 인원'], rows))}
 ${section('연봉별 상위 비율', '연봉 페이지에서 실수령액과 함께 볼 수 있습니다', table(['연봉', '상위', '이보다 많이 받는 사람'], rows2))}
 ${ad()}
 <div class="callout"><b>어떻게 계산했나</b>: 국세청이 공개한 세 요약값(중위 ${manwon(RK.STAT.median)}, 평균 ${manwon(RK.STAT.mean)}, 1억원 초과 ${pct(RK.STAT.over100m)})을 모두 재현하는 로그정규 분포로 그 사이를 채웠습니다. 백분위 원자료 그대로는 아니라 몇 %p 오차가 있을 수 있고, 연말정산을 한 근로소득자만 대상이라 자영업자·일용직·무직은 들어 있지 않습니다. 연령·성별·지역 구분 없는 전체 기준입니다.</div>
 ${section('나이대·성별로 보면', null, list([{ href: '/age/', title: '나이대별 평균 월급표', sub: `통계청 ${AGE.year}년 임금근로일자리 소득 · 20대 ${manwon(AGE.groups[1].mean)}, 30대 ${manwon(AGE.groups[2].mean)}, 40대 ${manwon(AGE.groups[3].mean)}` }]))}
 <p class="note">국세청 국세통계(근로소득 연말정산 신고 현황) · <a href="/method/">계산 기준 보기</a></p>`;
-  write('/rank/', shell({ url: '/rank/', title: `연봉 순위표 — 내 연봉은 근로소득자 상위 몇 %? (국세청 ${RK.STAT.year}년 귀속)`, desc: `국세청 근로소득 통계로 연봉별 상위 비율과 상위 1%·10%·30%의 연봉 경계를 정리했습니다. 중위 ${manwon(RK.STAT.median)}, 평균 ${manwon(RK.STAT.mean)}.`, body, nav: 'salary' }));
+  write('/rank/', shell({ url: '/rank/', title: `내 연봉은 상위 몇 % — 연봉 순위 계산기 (국세청 ${RK.STAT.year}년 통계)`, desc: `연봉을 넣으면 직장인 가운데 상위 몇 %인지 바로 나와요. 국세청 근로소득 통계로 연봉별 상위 비율과 상위 1%·10%·30%의 연봉 경계를 정리했습니다. 중위 ${manwon(RK.STAT.median)}, 평균 ${manwon(RK.STAT.mean)}.`, body, nav: 'salary', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 최저임금 ---------- */
@@ -1971,9 +1971,9 @@ function agePage() {
   const posRows = sal.map((m) => ({ cells: [`<a href="${salaryUrl(m)}">연봉 ${manwon(m * 10000)}</a>`].concat(keys.map((k) => `상위 ${AG.ageRank(m * 10000 / 12, k).topPct}%`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '나이대별 평균 월급']])}
-<h1 class="title">나이대별 평균 월급 — 20대부터 60대까지</h1>
-<p class="meta">통계청 ${AGE.year}년 임금근로일자리 소득(보수) 결과 · ${AGE.year}년 12월 월평균 세전 보수 · ${AGE.year + 2}년 2월 발표</p>
-${hero({ label: '임금근로자 평균 월소득', value: AGE.overall.mean, sub: `중위 ${won(AGE.overall.median)} · 남자 ${won(AGE.gender.male)} · 여자 ${won(AGE.gender.female)} · 전년 대비 ${pct(AGE.overall.mean / AGE.overall.prevMean - 1)} 증가` })}
+<h1 class="title">나이대별 평균 월급</h1>
+${ageCalc(G)}
+<p class="note">통계청 ${AGE.year}년 12월 임금근로자 월급(세전)이에요. 전체 평균은 ${manwon(AGE.overall.mean)}, 가운데는 ${manwon(AGE.overall.median)}이에요.</p>
 ${section('나이대별 평균과 중위', '중위는 소득구간 분포로 추정한 값', table(['나이대', '평균', '남자', '여자', '전년 대비', '중위(추정)'], rows))}
 ${section('나이대별 소득 분포', '월소득 구간에 드는 근로자 비율', table(['월소득'].concat(keys.map((k) => G.find((g) => g.key === k).label), ['전체']), distRows))}
 ${ad()}
@@ -1985,7 +1985,7 @@ ${section('이어서 보기', null, list([
   { href: '/minimum-wage/', title: `${YEAR}년 최저임금`, sub: `월급 ${num(R0.minWage * MONTH_HOURS)}원` },
 ]))}
 <p class="note">${AGE.source} · <a href="/method/">계산 기준 보기</a></p>`;
-  write('/age/', shell({ url: '/age/', title: `나이대별 평균 월급 ${AGE.year} — 20대 ${manwon(G[1].mean)}, 30대 ${manwon(G[2].mean)}, 40대 ${manwon(G[3].mean)} (통계청)`, desc: `통계청 임금근로일자리 소득 결과로 본 20대·30대·40대·50대·60대 평균 월급과 남녀 차이, 소득 분포, 연봉별로 내 나이대에서 상위 몇 %인지 정리했습니다.`, body, nav: 'salary' }));
+  write('/age/', shell({ url: '/age/', title: `나이대별 평균 월급 ${AGE.year} — 20대 ${manwon(G[1].mean)}, 30대 ${manwon(G[2].mean)}, 40대 ${manwon(G[3].mean)} (통계청)`, desc: `월급과 나이대를 고르면 또래 가운데 상위 몇 %인지 나와요. 통계청 임금근로일자리 소득 결과로 본 20대·30대·40대·50대·60대 평균 월급과 남녀 차이, 소득 분포, 연봉별로 내 나이대에서 상위 몇 %인지 정리했습니다.`, body, nav: 'salary', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 서재 ---------- */
@@ -2010,6 +2010,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-26', text: '<a href="/rank/">연봉 순위</a>와 <a href="/age/">나이대별 월급</a>에 내 연봉·월급을 넣는 칸을 달았습니다. 상위 몇 %인지 그림으로 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/leave/">연차수당</a>, <a href="/jeonse/">전세대출 이자</a>, <a href="/property-tax/">재산세</a>, <a href="/income-tax/">종합소득세</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/acquisition-tax/">주택 취득세</a>와 <a href="/overtime/">연장·야간·휴일수당</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/savings/">적금·예금 이자</a>와 <a href="/car-loan/">자동차 할부</a>에 계산기를 넣었습니다.' },

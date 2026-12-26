@@ -3,6 +3,9 @@
 import { loanPlan, borrowLimit, annuityPayment, STRESS } from './loan.mjs';
 import { brokerFee, acquisitionTax } from './realty.mjs';
 import { partTime } from './hourly.mjs';
+import { rank as rankOf, incomeAt, STAT } from './rank.mjs';
+import { ageRank, medianOf as ageMedian } from './age.mjs';
+import { AGE_INCOME } from '../data/age-income.mjs';
 import { propertyTax } from './property.mjs';
 import { settle as incSettle } from './income.mjs';
 import { netPay } from './tax.mjs';
@@ -159,6 +162,33 @@ export function incView({ revenue, exp, paid = true }) {
   return { label: !paid ? '5월에 낼 세금' : x.out < 0 ? '5월에 돌려받는 돈' : '5월에 더 낼 돈', value: Math.abs(x.out), sub: '나 혼자 공제만 넣은 금액이에요. 부양가족이나 연금이 있으면 세금이 더 줄어요',
     rows: lgRow('번 돈', '', num(revenue)) + lgRow('경비 뺀 소득', `경비 ${rateText(exp / 100)}`, num(x.income)) + lgRow('세금 매기는 금액', '기본공제 150만원을 뺀 것', num(x.base)) + lgRow('소득세', `세율 ${pct(x.rate, 0)} 구간`, num(x.tax)) + lgRow('지방소득세', '소득세의 10%', num(x.local)) + (paid ? lgRow('이미 뗀 3.3%', '', '−' + num(x.prepaid)) : ''),
     ways: [...new Set([20, 40, 60, 80, exp])].sort((a, b) => a - b).map((e) => { const y = of(e); return lgRow(`경비 ${rateText(e / 100)}`, paid ? say(y.out) : '', num(Math.abs(y.out)), e === exp); }).join('') };
+}
+
+/* 연봉 순위 — annual: 1년 세전. 그림은 근로소득 분포(engine/rank.mjs 와 같은 로그정규, σ 0.739) */
+function rankSvg(annual, topPct) {
+  const W = 320, H = 118, B = 96, MAX = 150000000, X = (v) => Math.min(v, MAX) / MAX * W, S = 0.739, M = Math.log(STAT.median);
+  const f = (v) => (v <= 0 ? 0 : Math.exp(-((Math.log(v) - M) ** 2) / (2 * S * S)) / v), peak = f(Math.exp(M - S * S)), Y = (v) => B - f(v) / peak * 78;
+  const line = (to) => { let d = `M0 ${B}`; for (let v = 0; v <= to; v += MAX / 100) d += `L${X(v).toFixed(1)} ${Y(v).toFixed(1)}`; return d + `L${X(to).toFixed(1)} ${Y(to).toFixed(1)}`; };
+  const me = Math.min(annual, MAX), x = X(me), end = x > W - 60;
+  return `<svg viewBox="0 0 ${W} ${H}" class="hb-dist" role="img" aria-label="근로소득 분포에서 내 자리, 상위 ${topPct}%"><path d="${line(MAX)}L${W} ${B}Z" class="d0"/><path d="${line(me)}L${x.toFixed(1)} ${B}Z" class="d1"/><path d="M${x.toFixed(1)} 8V${B}" class="d2"/><text x="${(end ? x - 6 : x + 6).toFixed(1)}" y="17"${end ? ' text-anchor="end"' : ''} class="d3">나</text>${[[0, '0', 'start'], [50000000, '5천만', 'middle'], [100000000, '1억', 'middle'], [MAX, '1억 5천만', 'end']].map(([v, t, a]) => `<text x="${X(v).toFixed(1)}" y="${H - 6}" text-anchor="${a}">${t}</text>`).join('')}</svg>`;
+}
+export function rankView({ annual }) {
+  const ask = !(annual > 0) ? '1년 연봉을 넣어 주세요' : annual < 1000000 ? '연봉은 만원 단위로 넣어 주세요. 5,000만원이면 5,000' : unitHint(annual / 10000, 10000000, 5000);
+  if (ask) return { ask };
+  const r = rankOf(annual), near = Math.min(100, Math.max(1, Math.ceil(r.top * 100)));
+  return { label: `연봉 ${money(annual)}이면`, text: `상위 ${r.topPct}%`, sub: r.top < 0.01 ? `직장인 1,000명 가운데 앞에서 ${Math.max(1, Math.ceil(r.top * 1000))}번째쯤이에요` : `직장인 100명 가운데 앞에서 ${near}번째쯤이에요`, svg: rankSvg(annual, r.topPct),
+    ways: [0.5, 0.3, 0.2, 0.1, 0.05, 0.01].map((t) => { const at = Math.round(incomeAt(t) / 100000) * 100000; return lgRow(`상위 ${Math.round(t * 100)}%`, annual >= at ? '넘었어요' : `${money(at - annual)} 더`, money(at), annual >= at); }).join('') };
+}
+/* 나이대 안에서 — monthly: 세전 월급, key: AGE_INCOME.groups 의 key */
+export function ageView({ monthly, key }) {
+  const ask = !(monthly > 0) ? '한 달 월급을 넣어 주세요' : monthly < 100000 ? '월급은 만원 단위로 넣어 주세요. 300만원이면 300' : unitHint(monthly / 10000, 100000, 300);
+  if (ask) return { ask };
+  const A = AGE_INCOME, g = A.groups.find((x) => x.key === key) || A.groups[2], d = A.dist[g.key], b = A.brackets, r = ageRank(monthly, g.key), mid = Math.round(ageMedian(g.key) / 10000) * 10000;
+  const mine = b.reduce((k, v, i) => (monthly >= v ? i : k), 0), top = Math.max(...d), gap = monthly - mid;
+  const W = 320, w = 28, bars = d.map((p, i) => { const h = Math.max(1.5, p / top * 74); return `<rect x="${i * 32 + 2}" y="${(96 - h).toFixed(1)}" width="${w}" height="${h.toFixed(1)}" rx="3" class="${i === mine ? 'b1' : 'b0'}"/>${i === mine ? `<text x="${i * 32 + 16}" y="${(90 - h).toFixed(1)}" text-anchor="middle" class="d3">나</text>` : ''}<text x="${i * 32 + 16}" y="112" text-anchor="middle">${i ? (b[i] / 10000 >= 1000 ? '1천~' : b[i] / 10000) : '0'}</text>`; }).join('');
+  return { label: `${g.label} 가운데`, text: `상위 ${r.topPct}%`, sub: Math.abs(gap) < 50000 ? `${g.label}의 딱 중간쯤이에요` : `${g.label} 중간 월급 ${money(mid)}보다 ${money(Math.round(Math.abs(gap) / 10000) * 10000)} ${gap > 0 ? '많아요' : '적어요'}`,
+    svg: `<svg viewBox="0 0 ${W} 118" class="hb-dist" role="img" aria-label="${g.label} 월급 분포에서 내 자리, 상위 ${r.topPct}%">${bars}</svg>`,
+    ways: A.groups.map((x) => lgRow(x.label, `평균 ${money(x.mean)}`, `상위 ${ageRank(monthly, x.key).topPct}%`, x.key === g.key)).join('') };
 }
 
 export const BOKBI_DEALS = { sale: '매매', jeonse: '전세', wolse: '월세' };

@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, leaveView, jeonseView, propView, incView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, rankView, ageView, leaveView, jeonseView, propView, incView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -71,6 +71,17 @@ ${box('hb-night', '밤 10시~아침 6시', '0', '시간')}
 ${box('hb-hol', '휴일', '0', '시간')}</div>`, two(otView({ monthly: 3000000, ext: 20 }), '어떻게 나온 금액인가요', '한 시간에 얼마'));
 }
 
+const pic = (v, cap, t2, unit = '') => `${hero(v.label, v.text, '', v.sub)}
+<div id="hb-more"><div class="hb-pic"><div class="hb-key"><b>${cap}</b></div><div id="hb-svg">${v.svg}</div></div>
+<div class="ledger jan-kr"><div class="lg-head"><h2>${t2}</h2>${unit ? `<span>${unit}</span>` : ''}</div><div id="hb-ways">${v.ways}</div></div></div>`;
+export function rankCalc() {
+  return wrap('rank', `${box('hb-annual', '내 연봉 (세전)', '5,000', '만원')}
+${picks('hb-annual', [[3000, '3천만'], [4000, '4천만'], [5000, '5천만', true], [7000, '7천만'], [10000, '1억']])}`, pic(rankView({ annual: 50000000 }), '직장인 연봉은 이렇게 퍼져 있어요', '여기까지 얼마나 남았나'));
+}
+export function ageCalc(groups) {
+  return wrap('age', `${box('hb-pay', '내 월급 (세전)', '350', '만원')}
+${seg('hb-age', groups.filter((g) => !/^(10|70)s$/.test(g.key)).map((g) => [g.key, g.label]), '30s', '나이대')}`, pic(ageView({ monthly: 3500000, key: '30s' }), '같은 나이대 월급 (만원)', '다른 나이대라면'));
+}
 export function leaveCalc() {
   return wrap('leave', `<div class="ye-grid ye-grid2">${box('hb-pay', '월급 (세전)', '300', '만원')}
 ${box('hb-days', '못 쓴 연차', '5', '일')}</div>`, two(leaveView({ monthly: 3000000, days: 5 }), '어떻게 나온 금액인가요', '며칠 남았느냐에 따라')) + `

@@ -65,7 +65,7 @@ export function makeBundle(NT = 200000) {
     wrap('RE', strip(read('realty.mjs')), ['brokerFee', 'acquisitionTax']),
     wrap('IC', strip(read('retire.mjs')) + '\n' + strip(read('income.mjs')), ['incSettle: settle']),
     wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
-    wrap('HV', 'const { ltvLimit } = LV, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
+    wrap('HV', 'const { ltvLimit } = LV, { rank: rankOf, incomeAt, STAT } = K, { ageRank, medianOf: ageMedian } = A, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'rankView', 'ageView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
     `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;

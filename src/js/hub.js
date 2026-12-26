@@ -25,6 +25,8 @@
       var v = D.dsrView({ income: man('hb-income'), other: Math.max(0, man('hb-other')), rate: D.numOf($('hb-rate')), years: D.numOf($('hb-years')), stress: pick('hb-stress') });
       if (show(v, v.text, '')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
+    rank: function () { var v = D.rankView({ annual: Math.max(0, man('hb-annual')) }); if (show(v, v.text, '')) { set('hb-svg', v.svg); set('hb-ways', v.ways); } },
+    age: function () { var v = D.ageView({ monthly: Math.max(0, man('hb-pay')), key: pick('hb-age') }); if (show(v, v.text, '')) { set('hb-svg', v.svg); set('hb-ways', v.ways); } },
     leave: function () { var v = D.leaveView({ monthly: Math.max(0, man('hb-pay')), days: D.numOf($('hb-days')) }); if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); } },
     jeonse: function () { var v = D.jeonseView({ deposit: Math.max(0, man('hb-deposit')), own: Math.max(0, man('hb-own')), rate: D.numOf($('hb-rate')), conv: D.numOf($('hb-conv')) || 0 }); if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); } },
     prop: function () { var v = D.propView({ price: Math.max(0, man('hb-price')), oneHome: pick('hb-one') === '1' }); if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); } },

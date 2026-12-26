@@ -665,3 +665,4 @@ details.fold .ledger .lg-head { display: none; }
 .hb-pay .btn { width: 100%; }
 .title + .hb, .title + .hb-pay { margin-top: 10px; }
 .hb-ticks { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; } .hb-tick { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; font-size: 14.5px; }
+.hb-dist { display: block; width: 100%; height: auto; margin-top: 8px; } .hb-dist text { font-size: 11px; fill: var(--muted); font-family: var(--sans); } .hb-dist .d0, .hb-dist .b0 { fill: var(--line); } .hb-dist .d1, .hb-dist .b1 { fill: var(--green); } .hb-dist .d1 { opacity: .75; } .hb-dist .d2 { stroke: var(--ink); stroke-width: 1.5; fill: none; } .hb-dist .d3 { font-size: 13px; font-weight: 700; fill: var(--ink); }

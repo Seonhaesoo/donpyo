@@ -852,5 +852,10 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const i1 = V.incView({ revenue: 3e7, exp: 0, paid: false }), i2 = V.incView({ revenue: 3e7, exp: 0 }), i3 = V.incView({ revenue: 3e7, exp: 60 });
   ok(i1.value === 3239500 && i2.value === 3239500 - 990000 && i2.label.includes('더 낼') && i3.label.includes('돌려받는'), '종소세 3,000만', JSON.stringify([i1.value, i2.value, i3.label, i3.value]));
 }
+{ /* 연봉 순위·나이대 (2026-12-26) */
+  const V = await import('../engine/hubview.mjs'), K2 = await import('../engine/rank.mjs'), A2 = await import('../engine/age.mjs');
+  ok(V.rankView({ annual: 5e7 }).text === `상위 ${K2.rank(5e7).topPct}%` && V.rankView({ annual: 33020000 }).text === '상위 50%' && V.rankView({ annual: 0 }).ask && !/NaN|undefined/.test(V.rankView({ annual: 9e8 }).svg), '연봉 순위', V.rankView({ annual: 33020000 }).text);
+  ok(V.ageView({ monthly: 3.5e6, key: '30s' }).text === `상위 ${A2.ageRank(3.5e6, '30s').topPct}%` && !/NaN|undefined/.test(V.ageView({ monthly: 5e7, key: '60s' }).svg + V.ageView({ monthly: 2e5, key: '20s' }).ways) && V.ageView({ monthly: 0, key: '20s' }).ask, '나이대 순위');
+}
 console.log(`test: ${pass} pass, ${fail} fail`);
 if (fail) process.exit(1);

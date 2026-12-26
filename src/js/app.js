@@ -203,6 +203,13 @@
 
   var forms = document.querySelectorAll('form[data-quick]:not([data-quick="smart"])');
   Array.prototype.forEach.call(forms, function (f) {
+    Array.prototype.forEach.call(f.querySelectorAll('[data-add]'), function (bt) {
+      bt.addEventListener('click', function () {
+        var i = f.querySelector('input'), n = parseInt((i.value || i.placeholder || '').replace(/[^0-9]/g, ''), 10) || 0;
+        n += parseInt(bt.getAttribute('data-add'), 10);
+        i.value = Math.min(parseInt(f.getAttribute('data-max'), 10), Math.max(parseInt(f.getAttribute('data-min'), 10), n));
+      });
+    });
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = f.querySelector('input');

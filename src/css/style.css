@@ -217,6 +217,7 @@ textarea.copybox { resize: vertical; min-height: 120px; }
 .quick-ex { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick-ex button { font: inherit; font-size: 12px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); cursor: pointer; }
 .quick-ex button:hover { border-color: var(--green); color: var(--green); }
+.quick-add button { min-height: 40px; padding: 0 14px; font-size: 14px; }
 
 /* 연말정산 미리보기 */
 .ye-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; align-items: end; }   /* 2026-11-28 라벨이 두 줄이어도 입력칸 높이를 맞춤 */

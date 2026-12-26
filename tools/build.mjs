@@ -267,6 +267,8 @@ const hero = (o) => `<div class="hero"><div class="hero-label">${o.label}</div><
 const ledger = (title, unit, rows, total) => `<div class="ledger"><div class="lg-head"><h2>${title}</h2><span>${unit}</span></div>${rows.map((r) => `<div class="lg-row"><div class="lbl"><span>${r.label}</span>${r.note ? `<small>${r.note}</small>` : ''}</div>${n(r.value)}</div>`).join('')}${total ? `<div class="lg-total"><span>${total.label}</span>${n(total.value)}</div>` : ''}</div>`;
 /* 값이 11자(1억 이상) 넘는 타일이 있으면 좁은 화면에서 2열로 — 숫자가 두 줄로 꺾이지 않게 */
 const tiles = (items) => `<div class="tiles${items.some((t) => (typeof t.value === 'number' ? num(t.value) : String(t.value)).length >= 11) ? ' tiles-wide' : ''}">${items.map((t) => `<div class="tile"><small>${t.label}</small>${typeof t.value === 'number' ? n(t.value) : `<span class="num">${t.value}</span>`}</div>`).join('')}</div>`;
+/* 숫자를 치지 않고 금액을 올리고 내리는 버튼(만원) — app.js 가 움직인다. 빈칸이면 예시 금액에서 시작 (2026-12-26) */
+const quickAdd = (...v) => `<div class="quick-ex quick-add" role="group" aria-label="금액 바꾸기">${v.map((x) => `<button type="button" data-add="${x}">${x > 0 ? '+' : '−'}${Math.abs(x)}만</button>`).join('')}</div>`;
 const chips = (items) => `<div class="chips">${items.map((c) => c.on ? `<span class="chip on"><small>${c.label}</small>${n(c.value)}</span>` : `<a class="chip" href="${c.href}"><small>${c.label}</small>${n(c.value)}</a>`).join('')}</div>`;
 const cells = (items, cols = 3) => `<div class="grid${cols === 2 ? ' grid-2' : cols === 4 ? ' grid-4' : ''}">${items.map((c) => c.on ? `<span class="cell on"><small>${c.label}</small>${n(c.value)}</span>` : `<a class="cell" href="${c.href}"><small>${c.label}</small>${n(c.value)}</a>`).join('')}</div>`;
 const list = (items) => `<div class="list">${items.map((i) => `<a href="${i.href}"><span class="t"><b>${i.title}</b>${i.sub ? `<small>${i.sub}</small>` : ''}</span>${i.value != null ? n(i.value) : CHEV}</a>`).join('')}</div>`;
@@ -530,7 +532,7 @@ ${crumb([['/', '홈'], [null, '연봉 실수령액']])}
 <h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표`}</h1>
 <p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면 월 실수령액이 조금 줄어듭니다. 연봉 4,200만원이면 ${YEAR}년 월 ${won(a42.net)}에서 ${NY}년 월 <b>${won(b42.net)}</b>으로 ${won(a42.net - b42.net)} 적어집니다. 연봉을 누르면 부양가족·비과세별 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="salary" data-step="100" data-min="2000" data-max="30000"><label for="q-salary">연봉으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div></form>
+<form class="quick" data-quick="salary" data-step="100" data-min="2000" data-max="30000"><label for="q-salary">연봉으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-salary" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-100, 100, 500, 1000)}</form>
 ${yearendFeature()}
 ${NY_ON
   ? section(`연봉별 월 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지`, table(['연봉', '세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이'], rows))
@@ -594,7 +596,7 @@ ${crumb([['/', '홈'], [null, '월급 실수령액']])}
 <h1 class="title">${NY_ON ? `${NY}년 월급 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 월급 실수령액표`}</h1>
 <p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 월급이 그대로면 실수령액이 조금 줄어듭니다. 세전 월급 300만원이면 ${YEAR}년 ${won(a300.net)}에서 ${NY}년 <b>${won(b300.net)}</b>으로 ${won(a300.net - b300.net)} 적어집니다. 월급을 누르면 4대보험·소득세 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="monthly" data-step="10" data-min="150" data-max="1000"><label for="q-monthly">월급으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-monthly" type="text" inputmode="numeric" placeholder="350"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div></form>
+<form class="quick" data-quick="monthly" data-step="10" data-min="150" data-max="1000"><label for="q-monthly">월급으로 바로 찾기</label><div class="quick-row"><div class="quick-in"><input id="q-monthly" type="text" inputmode="numeric" placeholder="350"><span>만원</span></div><button class="btn" type="submit">실수령액 보기</button></div>${quickAdd(-10, 10, 50, 100)}</form>
 ${yearendFeature()}
 ${NY_ON
   ? section(`월급별 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 월급을 누르면 공제 내역`, table(['세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이', '연봉 환산'], rows))
@@ -659,7 +661,7 @@ ${crumb([['/', '홈'], [null, '실수령 역산']])}
 <h1 class="title">실수령액으로 연봉 찾기${NY_ON ? ` — ${NY}년·${YEAR}년` : ''}</h1>
 <p class="meta">"월 300만원은 받고 싶다"를 세전 연봉으로 옮기는 표 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히` : `${YEAR}년 요율`} · 본인 1인 · 식대 비과세 20만원 포함</p>
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 같은 실수령액을 받으려면 연봉이 조금 더 높아야 합니다. 월 300만원을 손에 쥐려면 ${YEAR}년 요율로 연봉 ${won(a300 * 12)}, ${NY}년에는 <b>${won(b300 * 12)}</b>이 필요해 연 ${won((b300 - a300) * 12)} 차이가 납니다. 금액을 누르면 부양가족·비과세별 필요 연봉과 공제 내역을 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="net" data-step="10" data-min="150" data-max="800"><label for="q-net">원하는 월 실수령액</label><div class="quick-row"><div class="quick-in"><input id="q-net" type="text" inputmode="numeric" placeholder="300"><span>만원</span></div><button class="btn" type="submit">필요 연봉 보기</button></div></form>
+<form class="quick" data-quick="net" data-step="10" data-min="150" data-max="800"><label for="q-net">원하는 월 실수령액</label><div class="quick-row"><div class="quick-in"><input id="q-net" type="text" inputmode="numeric" placeholder="300"><span>만원</span></div><button class="btn" type="submit">필요 연봉 보기</button></div>${quickAdd(-10, 10, 50, 100)}</form>
 ${yearendFeature()}
 ${NY_ON
   ? section(`실수령액별 필요 연봉 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년에 더 필요한 연봉 · 세전 월급은 연봉 ÷ 12`, table(['월 실수령', `${NY}년 연봉`, `${YEAR}년 연봉`, '차이'], rows))

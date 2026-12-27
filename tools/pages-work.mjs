@@ -29,7 +29,7 @@ export const netBox = () => box('net', grid(field('want', '한 달에 받고 싶
   + '\n<p class="note">부양가족에는 나도 들어갑니다. 2명이면 나와 한 사람이에요.</p>';
 
 export function buildWork({ write, shell, crumb, section, table, list, ad }) {
-  const scripts = ['/js/engine.js', '/js/work.js'];
+  const scripts = ['/js/engine-w.js', '/js/work.js'];
   const years = [...new Set([NY, YEAR])].map((y) => [String(y), `${y}년`]);
   const qa = (items) => `<div class="doc wk-qa">${items.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}</div>`;
 

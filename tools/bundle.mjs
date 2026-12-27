@@ -19,7 +19,11 @@ const wrap = (name, src, names) => `const ${name} = (() => {\n${src}\nreturn { $
 /* 엔진을 싣지 않는 페이지(홈·찾기 칸)도 같은 방법으로 읽도록 app.js 앞에 붙인다 */
 export const numinJs = () => `window.donpyoNum = (() => {\n${strip(read('numin.mjs'))}\nreturn { readNum, unitOf, numOf, valOf };\n})();\n`;
 
-export function makeBundle(NT = 200000) {
+/* 한 줄을 통째로 차지하는 주석은 보내지 않는다(2026-12-27, 압축해서 111KB → 104KB, 작은 묶음은 38KB) */
+const slim = (s) => s.replace(/^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n/gm, '');
+/* /js/work.js 를 쓰는 쪽은 여기 적힌 것만 싣는다. work.mjs 가 다른 엔진을 쓰게 되면 더한다(빠지면 시험이 멈춘다) */
+export const WORK_PARTS = ['YEAR', 'NI', 'F', 'T', 'HW', 'UI', 'MD', 'WK'];
+export function makeBundle(NT = 200000, only) {
   const rates = { ...RATES };
   for (const [y, r] of Object.entries(PENSION_SCHEDULE)) if (!rates[y]) rates[y] = { ...RATES[YEAR], pension: r };
   const table = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'ganyi.json'), 'utf8')).rows;
@@ -69,5 +73,10 @@ export function makeBundle(NT = 200000) {
     wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
     `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
   ];
-  return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;
+  if (only) {
+    const keep = parts.filter((x) => { const m = x.match(/^const (\w+)/); return m && only.includes(m[1]); });
+    if (keep.length !== only.length) throw new Error('작은 엔진 묶음에 빠진 것이 있습니다');
+    parts.splice(0, parts.length, ...keep, `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, ${only.slice(1).join(', ')});`);
+  }
+  return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${slim(parts.join('\n'))}\n})();\n`;
 }

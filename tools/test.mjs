@@ -476,6 +476,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(lv.live === 525533 && lv.home === 381000 && W.livingAid({ n: 4 }).caps.live === 2217563 && W.livingAid({ n: 4 }).caps.house === 3326345 && l2.live === 0 && l2.home === Math.round(381000 - (1050000 - 875533) * 0.3), '생계·주거급여 2027');
   const sp = W.stockProfit({ buy: 50000, sell: 60000, n: 100, fee: 0.015 });
   ok(sp.tax === 12000 && Math.round(sp.fees) === 1650 && Math.round(sp.net) === 986350 && Math.abs(W.stockProfit({ buy: 50000, sell: W.stockProfit({ buy: 50000, sell: 1, n: 1, fee: 0.015 }).even, n: 1, fee: 0.015 }).net) < 1e-6, '주식 수익률 — 본전 값에 팔면 0원');
+  { const vmw2 = await import('node:vm'), { makeBundle: mbw, WORK_PARTS } = await import('./bundle.mjs'), run = (o) => { const c = { window: {}, Date }; vmw2.runInNewContext(mbw(200000, o), c); return c.window.Donpyo; }, big = run(), sm = run(WORK_PARTS);
+    const src = (await import('node:fs')).readFileSync(new URL('../engine/work.mjs', import.meta.url), 'utf8'), kinds = [...new Set([...src.matchAll(/kind === '(\w+)'/g)].map((m) => m[1]))];
+    const v = { pay: 300, amount: 300, want: 300, money: 1000, rate: 3, years: 10, year: '2026', hours: 8, days: 5, day: 5, price: 3000, wage: 10000, before: 40, after: 30, y: 2026, m: 3, d: 10, buy: 100, sell: 120, n: 5, nontax: '0', dep: '1', kids: '0', now: '2026-12-27' };
+    const out = (D, k) => { try { return JSON.stringify(D.workView(k, { ...v, kind: { discharge: 'army', baby27: '1', living: '1', carbuy: 'car' }[k] || '' })); } catch (e) { return 'ERR ' + (/is not defined/.test(e.message) ? e.message + ' SMALL' + (D === sm) : 'x'); } };
+    const diff = kinds.filter((k) => out(big, k) !== out(sm, k)); ok(kinds.length > 20 && !diff.length, `작은 엔진 묶음도 같은 답 (${kinds.length}가지)`, diff.join()); }
   const GL = await import('../engine/govloan.mjs');
   ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
   const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });

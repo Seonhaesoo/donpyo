@@ -67,7 +67,7 @@ import * as OS from '../engine/overseas.mjs';
 import * as MD from '../engine/median.mjs';
 import * as WS from '../engine/wolse.mjs';
 import * as BN from '../engine/bonus.mjs';
-import { makeBundle, numinJs } from './bundle.mjs';
+import { makeBundle, WORK_PARTS, numinJs } from './bundle.mjs';
 import { guideContext as makeGuideContext } from './guide-context.mjs';
 import { num, won, manwon, short, pct, rate as fmtRate, rateSlug } from '../engine/fmt.mjs';
 
@@ -740,7 +740,7 @@ ${NY_ON ? nyNote() : ''}`;
   write('/net/', shell({ url: '/net/',
     title: NY_ON ? `실수령액으로 연봉 찾기 ${NY} — 월 150만원부터 800만원까지, ${YEAR}년과 비교` : `실수령액으로 연봉 찾기 — 월 150만원부터 800만원까지 (${YEAR}년)`,
     desc: NY_ON ? `월 300만원을 손에 쥐려면 연봉이 얼마여야 할까요? ${NY}년에는 ${manwon(b300 * 12)}, ${YEAR}년 요율로는 ${manwon(a300 * 12)}입니다(${nyShort()} 반영). 월 실수령액 150만원부터 800만원까지 10만원 단위로 필요한 연봉을 두 해 나란히 거꾸로 계산한 표예요. 부양가족 수와 비과세 식대에 따른 차이까지.` : `월 300만원을 손에 쥐려면 연봉이 얼마여야 할까요? 월 실수령액 150만원부터 800만원까지 10만원 단위로 필요한 세전 월급과 연봉을 거꾸로 계산한 표예요. 부양가족 수와 비과세 식대에 따른 차이까지.`,
-    body, nav: 'monthly', scripts: ['/js/engine.js', '/js/work.js'] }));
+    body, nav: 'monthly', scripts: ['/js/engine-w.js', '/js/work.js'] }));
 }
 
 /* ---------- 대출 페이지 ---------- */
@@ -1730,7 +1730,7 @@ ${section('이어서 계산하기', null, list([
 ]))}
 ${guideLinks(['withholding-table', 'net-pay-steps', 'insurance-rates'])}
 <p class="note"><a href="${SOURCES.lawIncomeDecree}" target="_blank" rel="noopener">소득세법 시행령</a> 제146조(상여등에 대한 징수세액)와 국세청 근로소득 간이세액표(2026년 2월 개정, 100% 기준), ${YEAR}년 4대보험 요율로 계산했습니다. 가정: 지급대상기간 동안 월급이 같았고 회사가 간이세액의 100%를 뗐으며, 건강·장기요양·고용보험은 지급 달에 떼는 것으로 보았습니다. 잉여금 처분에 따른 상여(기본세율 적용), 퇴직 뒤 받는 상여, 매달 나눠 과세하는 방식은 다루지 않습니다. 참고용이며 실제 금액은 급여명세서와 회사 급여 담당자, 국세청 상담센터(126)에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
-  write(url, shell({ url, title: `성과급·상여금 실수령액 계산기 — 세금 얼마 떼나 (지급대상기간 방식 원천징수·4대보험, ${YEAR}년)`, desc: `성과급·상여금을 받으면 세금을 얼마나 떼는지 소득세법 시행령 제146조의 지급대상기간 방식으로 계산합니다. 월급 350만원에 성과급 350만원이면 소득세·지방소득세 ${won(ex.taxTotal)}과 건강·고용보험 ${won(ex.insurance)}을 떼고 ${won(ex.net)}. 월급별·금액별·지급대상기간별 표와 국민연금 상한 영향까지.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/bonus.js'] }));
+  write(url, shell({ url, title: `성과급·상여금 세금 계산기 ${YEAR} — 떼고 얼마 받나`, desc: `성과급·상여금을 받으면 세금을 얼마나 떼는지 소득세법 시행령 제146조의 지급대상기간 방식으로 계산합니다. 월급 350만원에 성과급 350만원이면 소득세·지방소득세 ${won(ex.taxTotal)}과 건강·고용보험 ${won(ex.insurance)}을 떼고 ${won(ex.net)}. 월급별·금액별·지급대상기간별 표와 국민연금 상한 영향까지.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/bonus.js'] }));
 }
 
 /* ---------- 프리랜서 3.3% 원천징수 ---------- */
@@ -3555,7 +3555,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, PL_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/baby-benefit/', title: '출산·양육 지원금 총정리', sub: '첫만남이용권·부모급여·아동수당은 얼마' }, { href: '/monthly/', title: '월급 실수령액표', sub: '복직하면 손에 쥐는 돈' }, { href: '/unemployment/', title: '실업급여표', sub: '같은 고용보험에서 나오는 구직급여' }]))}
 ${PL_NOTE}`;
-  write(url, shell({ url, title: `육아휴직 급여 계산기 — 통상임금별 월 급여·12개월 총액·6+6 부모육아휴직제 (${YEAR}년)`, desc: `통상임금과 사용 개월을 넣으면 육아휴직 급여를 월별로 계산합니다. 1~3개월 상한 250만, 4~6개월 200만, 7개월부터 80% 160만, 6+6 부모육아휴직제 상한 450만, 한부모 300만, 하한 70만원. ${YEAR}년 시행령 기준.`, body, scripts: ['/js/engine.js', '/js/parental.js'] }));
+  write(url, shell({ url, title: `육아휴직 급여 계산기 ${YEAR} — 한 달 얼마, 1년이면 얼마 (6+6 포함)`, desc: `통상임금과 사용 개월을 넣으면 육아휴직 급여를 월별로 계산합니다. 1~3개월 상한 250만, 4~6개월 200만, 7개월부터 80% 160만, 6+6 부모육아휴직제 상한 450만, 한부모 300만, 하한 70만원. ${YEAR}년 시행령 기준.`, body, scripts: ['/js/engine.js', '/js/parental.js'] }));
 }
 
 function babyPage() {
@@ -3676,7 +3676,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/time/', title: '내 시간으로 사는 물건', sub: '전기요금은 몇 시간 일한 값인가' }, { href: '/monthly/', title: '월급 실수령액표', sub: '한 달 손에 쥐는 돈' }, { href: '/savings/', title: '적금 세후 이자', sub: '아낀 전기요금을 모으면' }]))}
 ${EL_NOTE}`;
-  write(url, shell({ url, title: `전기요금 계산기 — 주택용 누진제 100~1,000kWh 청구액 (여름·기타계절, ${EL.ELECTRIC_ASOF})`, desc: '한 달 사용량(kWh)과 계절, 저압·고압을 넣으면 기본요금·누진 단계별 전력량요금·기후환경요금·연료비조정요금·부가세·전력산업기반기금까지 계산해 청구액을 보여줍니다. 100~1,000kWh 요금표.', body, scripts: ['/js/engine.js', '/js/electric.js'] }));
+  write(url, shell({ url, title: `전기요금 계산기 — 주택용 누진제, 몇 kWh면 얼마 (${EL.ELECTRIC_ASOF})`, desc: '한 달 사용량(kWh)과 계절, 저압·고압을 넣으면 기본요금·누진 단계별 전력량요금·기후환경요금·연료비조정요금·부가세·전력산업기반기금까지 계산해 청구액을 보여줍니다. 100~1,000kWh 요금표.', body, scripts: ['/js/engine.js', '/js/electric.js'] }));
 }
 
 /* ---------- 근로장려금·자녀장려금 ---------- */
@@ -3907,7 +3907,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, PEN_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/retire/', title: '퇴직금 세후', sub: '은퇴 자금의 다른 한 축' }, { href: '/salary/', title: '연봉 실수령액표', sub: '국민연금 보험료가 빠진 월 실수령' }, { href: '/rates/', title: `${YEAR}년 4대보험 요율표`, sub: '국민연금 근로자 부담률' }]))}
 ${PEN_NOTE}`;
-  write(url, shell({ url, title: `국민연금 예상 수령액 계산기 — 월 소득·가입기간별 노령연금 월 수령액 (${YEAR}년 어림)`, desc: '가입기간 평균 소득월액과 가입기간, 출생연도를 넣으면 국민연금 노령연금 예상 수령액을 기본연금액 산식으로 어림합니다. 소득 100~600만원 × 가입 10~40년 표, 조기·연기 수령액, 수급 개시 연령, 2033년까지 보험료 인상 일정.', body, nav: 'retire', scripts: ['/js/engine.js', '/js/pension.js'] }));
+  write(url, shell({ url, title: `국민연금 예상 수령액 계산기 ${YEAR} — 월 소득과 낸 햇수로`, desc: '가입기간 평균 소득월액과 가입기간, 출생연도를 넣으면 국민연금 노령연금 예상 수령액을 기본연금액 산식으로 어림합니다. 소득 100~600만원 × 가입 10~40년 표, 조기·연기 수령액, 수급 개시 연령, 2033년까지 보험료 인상 일정.', body, nav: 'retire', scripts: ['/js/engine.js', '/js/pension.js'] }));
 }
 
 /* ---------- 양도소득세 ---------- */
@@ -4028,7 +4028,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, CAP_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/acquisition-tax/', title: '주택 취득세', sub: '살 때 내는 세금 · 필요경비' }, { href: '/property-tax/', title: '주택 재산세', sub: '보유하는 동안 해마다' }, { href: '/gift-tax/', title: '증여세', sub: '팔지 않고 넘길 때' }, { href: '/inheritance-tax/', title: '상속세', sub: '상속받은 집을 팔 때 취득가액은 상속 당시 평가액' }]))}
 ${CAP_NOTE}`;
-  write(url, shell({ url, title: `양도소득세 계산기 — 주택 양도가·취득가별 세금, 1세대 1주택 12억 비과세·장특공제 (${CG.CAP_ASOF})`, desc: '양도가액·취득가액·필요경비·보유·거주 기간을 넣으면 1세대 1주택 비과세와 12억 초과분 과세, 장기보유특별공제, 기본공제, 누진세율, 지방소득세까지 계산합니다. 양도가 3억~20억 × 취득가별 세액표, 다주택 중과 옵션, 단기세율.', body, scripts: ['/js/engine.js', '/js/capgain.js'] }));
+  write(url, shell({ url, title: `양도소득세 계산기 — 집 팔면 세금 얼마, 1주택 12억 비과세 (${CG.CAP_ASOF})`, desc: '양도가액·취득가액·필요경비·보유·거주 기간을 넣으면 1세대 1주택 비과세와 12억 초과분 과세, 장기보유특별공제, 기본공제, 누진세율, 지방소득세까지 계산합니다. 양도가 3억~20억 × 취득가별 세액표, 다주택 중과 옵션, 단기세율.', body, scripts: ['/js/engine.js', '/js/capgain.js'] }));
 }
 
 /* ---------- 자동차 유지비 ---------- */
@@ -4127,7 +4127,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, CARCOST_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/car-loan/', title: '자동차 할부', sub: '차값·개월별 월 납입액' }, { href: '/car-tax/', title: '배기량별 자동차세', sub: '연식별 세금과 연납 할인' }, { href: '/monthly/', title: '월급 실수령액표', sub: '유지비는 실수령의 몇 %인지' }, { href: '/time/', title: '내 시간으로 사는 물건', sub: '자동차는 몇 시간 일한 값인가' }]))}
 ${CARCOST_NOTE}`;
-  write(url, shell({ url, title: `자동차 유지비 계산기 — 차량가 2,000~8,000만원 월·연 비용 (유류비·보험·자동차세·감가, ${CC.CARCOST_ASOF})`, desc: '차량가·연식·연료·연비·주행거리·보험료·배기량을 넣으면 유류비, 자동차세, 보험료, 정비비, 주차비, 감가상각을 더한 월·연 유지비와 km당 비용을 계산합니다. 차량가별 표, 주행거리·연식·연료별 비교, 감가 제외 현금 지출.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/carcost.js'] }));
+  write(url, shell({ url, title: `자동차 유지비 계산기 — 한 달에 얼마 드나, 기름값·보험·세금 (${CC.CARCOST_ASOF})`, desc: '차량가·연식·연료·연비·주행거리·보험료·배기량을 넣으면 유류비, 자동차세, 보험료, 정비비, 주차비, 감가상각을 더한 월·연 유지비와 km당 비용을 계산합니다. 차량가별 표, 주행거리·연식·연료별 비교, 감가 제외 현금 지출.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/carcost.js'] }));
 }
 
 /* ---------- 연차휴가·연차수당 ---------- */
@@ -4443,7 +4443,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/pension/', title: '국민연금 예상 수령액', sub: '내는 돈과 받는 돈' },
 ]))}
 ${NHIS_NOTE}`;
-  write(url, shell({ url, title: `건강보험료 계산기 — 직장가입자 보수월액·지역가입자 소득 재산 (${NH.NHIS_ASOF})`, desc: `${NH.NHIS_ASOF} 건강보험료율 ${pct(NH.HEALTH_RATE, 2)}와 장기요양 ${pct(NH.CARE_RATE, 2)}로 직장가입자 보수월액별 근로자·사업주 부담과 지역가입자 소득·재산 보험료를 계산합니다. 보수월액 200~1,000만원 표, 연소득 500~10,000만원 표, 재산 부과점수 근사표. 정확한 금액은 공단 모의계산에서 확인하세요.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/nhis.js'] }));
+  write(url, shell({ url, title: `건강보험료 계산기 — 직장·지역가입자 (${NH.NHIS_ASOF})`, desc: `${NH.NHIS_ASOF} 건강보험료율 ${pct(NH.HEALTH_RATE, 2)}와 장기요양 ${pct(NH.CARE_RATE, 2)}로 직장가입자 보수월액별 근로자·사업주 부담과 지역가입자 소득·재산 보험료를 계산합니다. 보수월액 200~1,000만원 표, 연소득 500~10,000만원 표, 재산 부과점수 근사표. 정확한 금액은 공단 모의계산에서 확인하세요.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/nhis.js'] }));
 }
 
 /* 숫자로 찾을 때 실제로 있는 쪽만 고르게 하는 금액 목록 — app.js 앞에 붙인다 */
@@ -4509,6 +4509,7 @@ buildVatPro({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO })
 buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
 buildWork({ write, shell, crumb, section, table, list, ad });   /* 2026-12-27 4대보험 · 주휴수당 · 시급 바꾸기 · 복리 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
+fs.writeFileSync(path.join(OUT, 'js', 'engine-w.js'), makeBundle(NT, WORK_PARTS));
 docs();
 
 /* noindex 페이지(위젯·약관·연봉 축 부가 페이지)는 사이트맵에서 뺀다 */

@@ -32,7 +32,7 @@ export function buildJongbu(ctx) {
     const body = `
 ${crumb([['/jongbu/', '종부세'], [null, `공시가 ${manwon(P)}`]])}
 <h1 class="title">공시가격 ${manwon(P)} 종합부동산세</h1>
-<p class="meta">${Y}년 귀속 · 과세기준일 6월 1일 · 12월 1~15일 납부 · 농어촌특별세 포함</p>
+<p class="meta">${Y}년 기준 · 6월 1일에 가진 집으로 12월에 내요</p>
 ${lead(a.total
   ? `공시가격 ${manwon(P)}인 집 한 채를 1세대 1주택으로 가지면 12억원을 뺀 ${manwon(P - a.deduct)}의 60%인 ${manwon(a.base)}이 과세표준입니다. 세율을 곱한 ${won(a.calc)}에서 재산세로 이미 낸 몫 ${won(a.propDeduct)}를 빼면 종부세 ${won(a.tax)}, 농어촌특별세 ${won(a.rural)}을 더해 ${won(a.total)}입니다. 재산세 ${won(pr.total)}까지 합친 보유세는 1년에 ${won(pr.total + a.total)}입니다.`
   : `공시가격 ${manwon(P)}인 집 한 채를 1세대 1주택으로 가지면 공제 12억원을 넘지 않아 종부세가 없습니다. 다만 두 채 이상을 합산한 공시가격이 ${manwon(P)}이면 공제가 9억원이라 ${won(b.total)}을 냅니다.`)}

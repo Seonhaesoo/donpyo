@@ -826,7 +826,7 @@ function loanPage(a, y, r) {
   const body = `
 ${crumb([['/loan/', '대출 상환'], [`/loan/${a}/`, manwon(P)]])}
 <h1 class="title">대출 ${manwon(P)} ${y}년 상환 · 연 ${fmtRate(r)}</h1>
-<p class="meta">원리금균등 · 거치 없음 · 고정금리 가정 · 매달 말 상환</p>
+<p class="meta">매달 같은 돈을 내고 금리가 그대로일 때</p>
 ${lead(`${manwon(P)}을 연 ${fmtRate(r)}로 ${y}년 동안 원리금균등으로 갚으면 매달 ${won(s.monthly)}이고, ${months}번 갚는 동안 이자만 ${won(s.totalInterest)}으로 원금의 ${pct(s.totalInterest / P, 0)}입니다. 원금균등을 고르면 첫 달 ${won(e.first)}부터 시작해 총 이자가 ${won(s.totalInterest - e.totalInterest)} 줄고, 금리가 0.5%p 낮아지면 월 ${won(s.monthly - L.annuityPayment(P, r - 0.005, months))} 절약됩니다.`)}
 ${hero({ label: '매달 갚는 돈', value: s.monthly, sub: `${months}회 · 총 이자 ${won(s.totalInterest)} · 총 상환 ${won(s.totalPayment)}`, bars: [P / s.totalPayment, s.totalInterest / s.totalPayment], legendL: `원금 ${pct(P / s.totalPayment)}`, legendR: `이자 ${pct(s.totalInterest / s.totalPayment)}` })}
 ${section('상환 방식 비교', '원리금균등은 매달 같은 금액, 원금균등은 첫 달이 많고 점점 줄어듦, 만기일시는 이자만 내다 만기에 원금', table(['방식', '월 상환액', '총 이자'], [
@@ -895,7 +895,7 @@ function retirePage(pm, y) {
   const body = `
 ${crumb([['/retire/', '퇴직금'], [null, `월급 ${manwon(pay)}`]])}
 <h1 class="title">월급 ${manwon(pay)} · ${y}년 근속 퇴직금</h1>
-<p class="meta">평균임금 = 월급(상여·수당 없음 가정) · 퇴직소득세는 ${YEAR}년 기준 근속연수공제·환산급여 방식</p>
+<p class="meta">상여금이 없을 때 · 세금까지 뺀 돈</p>
 ${lead(`월급 ${manwon(pay)}으로 ${y}년을 채우고 퇴직하면 퇴직금은 세전 ${won(s.amount)}, 퇴직소득세와 지방소득세 ${won(t.total)}을 뺀 ${won(t.net)}을 받습니다. 세금은 퇴직금의 ${pct(t.total / s.amount)}로, 근속연수공제와 환산급여 방식 덕분에 같은 금액의 월급보다 훨씬 가볍습니다.`)}
 ${hero({ label: '세후 퇴직금', value: t.net, sub: `세전 ${won(s.amount)}에서 퇴직소득세 ${won(t.incomeTax)}과 지방소득세 ${won(t.localTax)}을 뺀 금액`, bars: [t.net / s.amount], legendL: `실수령 ${pct(t.net / s.amount)}`, legendR: `세금 ${pct(t.total / s.amount)}` })}
 ${ledger('퇴직소득세 계산', '원', [
@@ -962,7 +962,7 @@ function hourlyPage(w, h) {
   const body = `
 ${crumb([['/hourly/', '알바 월급'], [null, `시급 ${num(w)}원`]])}
 <h1 class="title">시급 ${num(w)}원 · 주 ${h}시간 알바 월급</h1>
-<p class="meta">${isMin ? `${YEAR}년 최저임금 · ` : ''}한 달 = ${WEEKS_PER_MONTH.toFixed(3)}주 · 주휴수당은 주 15시간 이상·개근 조건</p>
+<p class="meta">${isMin ? `${YEAR}년 최저임금 · ` : ''}주 15시간 이상 일하면 주휴수당까지</p>
 ${lead(`시급 ${num(w)}원으로 주 ${h}시간 일하면 ${eligible ? `주휴수당 ${won(weeklyHoliday)}을 더해 주급 ${won(weekly)}` : `주 15시간 미만이라 주휴수당 없이 주급 ${won(weekly)}`}, 한 달이면 약 ${won(monthly)}입니다. ${insured ? `월 ${monthHours.toFixed(0)}시간이라 4대보험에 들어가 실수령은 ${won(p.net)}입니다.` : '월 60시간 미만이라 4대보험 의무가입 대상은 아닙니다.'}`)}
 ${hero({ label: '월급 (세전)', value: monthly, sub: `주급 ${won(weekly)} × ${WEEKS_PER_MONTH.toFixed(3)}주 · ${eligible ? `주휴수당 주 ${won(weeklyHoliday)} 포함` : '주 15시간 미만이라 주휴수당 없음'}`, bars: eligible ? [weeklyBase / weekly, weeklyHoliday / weekly] : null, legendL: `기본급 ${pct(weeklyBase / weekly)}`, legendR: `주휴수당 ${pct(weeklyHoliday / weekly)}` })}
 ${ledger('한 주 계산', '원', [
@@ -1541,7 +1541,7 @@ function dsrPage(m) {
   const body = `
 ${crumb([['/dsr/', '대출 한도'], [null, `연봉 ${manwon(annual)}`]])}
 <h1 class="title">연봉 ${manwon(annual)} 대출 한도 (DSR 40%)</h1>
-<p class="meta">연간 원리금 상환액이 연봉의 40%를 넘지 않는 원금 · 다른 대출이 없다고 가정</p>
+<p class="meta">한 해 갚는 돈이 연봉의 40%까지 · 다른 대출이 없을 때</p>
 ${lead(`연봉 ${manwon(annual)}이면 DSR 40% 기준 매달 ${won(cap)}까지 갚을 수 있고, 30년·연 4.5% 원리금균등으로 ${manwon(Math.floor(base.principal / 10000) * 10000)}까지 빌릴 수 있습니다. 수도권·규제지역 변동금리 주택담보대출은 스트레스 금리 3.0%p를 얹어 7.5%로 계산해 ${manwon(Math.floor(stressed / 10000) * 10000)}으로 줄고, 배우자 연봉을 합치면 그만큼 늘어납니다.`)}
 ${hero({ label: '최대 대출 (30년 · 연 4.5% · 원리금균등)', value: base.principal, sub: `월 상환 여력 ${won(cap)} = 연봉 × 40% ÷ 12 · 월 실수령 ${won(p.net)}의 ${pct(cap / p.net, 0)}` })}
 ${section('기간 × 금리', '원리금균등 최대 원금(원)', table(['기간'].concat(DSR_RATES.map(fmtRate)), rows))}
@@ -1866,7 +1866,7 @@ function freelancePage(mm) {
   const body = `
 ${crumb([['/freelance/', '프리랜서 3.3%'], [null, manwon(gross)]])}
 <h1 class="title">프리랜서 ${manwon(gross)}, 3.3%·2.2% 떼면</h1>
-<p class="meta">2027년 1월 1일부터 받는 돈은 2.2% · 2026년에 받는 돈은 3.3% · 4대보험은 지역가입자로 따로</p>
+<p class="meta">2027년 1월 1일부터 받는 돈은 2.2%만 떼요</p>
 ${lead(`${manwon(gross)}을 받기로 한 프리랜서는 2027년 1월 1일부터 2.2%인 ${won(b.total)}(소득세 ${won(b.tax)} + 지방소득세 ${won(b.local)})을 떼고 ${won(b.net)}을 받습니다. 2026년 12월 31일까지 받는 돈은 3.3%를 떼어 ${won(b6.net)}입니다. 매달 이 금액을 받으면 1년에 ${won(y.total)}을 미리 내는 셈이고, 5월 종합소득세 신고에서 필요경비율에 따라 일부를 돌려받거나 더 냅니다. 같은 돈이 ${o.exempt ? '기타소득이면 과세최저한(건당 12만 5천원 이하)이라 세금이 없고' : `기타소득(강연료·원고료)으로 신고되면 8.8%인 ${won(o.total)}을 떼어 ${won(o.net)}`}, 직장인이 세전 월급으로 받으면 4대보험까지 떼고 ${won(emp.net)}입니다.`)}
 ${hero({ label: '실수령액 (2027년부터 · 2.2%)', value: b.net, sub: `${won(gross)}에서 ${won(b.total)} 원천징수 · 매달이면 연 ${won(y.net)}`, bars: [b.net / gross], legendL: `실수령 ${pct(b.net / gross)}`, legendR: '원천징수 2.2%' })}
 ${tiles([{ label: '2026년에 받으면 (3.3%)', value: b6.net }, { label: '2027년에 받으면 (2.2%)', value: b.net }, { label: '더 받는 돈', value: b.net - b6.net }])}
@@ -2014,7 +2014,7 @@ function leavePage(pm) {
   const body = `
 ${crumb([['/leave/', '연차수당'], [null, `월급 ${manwon(pay)}`]])}
 <h1 class="title">월급 ${manwon(pay)} 연차수당</h1>
-<p class="meta">1일 통상임금 = 월급 ÷ 209시간 × 8시간 · 월급 전체가 통상임금이라고 가정</p>
+<p class="meta">하루 8시간 일할 때</p>
 ${lead(`월급 ${manwon(pay)}이면 연차 하루 수당은 ${won(daily)}입니다. 1년 이상 근속의 기본 연차 15일을 하나도 쓰지 않으면 ${won(daily * 15)}을 받고, 근속이 길어져 연차가 25일이 되면 ${won(daily * 25)}까지 늘어납니다.`)}
 ${hero({ label: '연차 하루 수당', value: daily, sub: `통상시급 ${won(LB.ordinaryHourly(pay))} × 8시간 · 15일이면 ${won(daily * 15)}` })}
 ${section('미사용 연차별 수당', null, table(['미사용 연차', '수당'], dayRows))}
@@ -2057,7 +2057,7 @@ function carLoanPage(pm, n) {
   const body = `
 ${crumb([['/car-loan/', '자동차 할부'], [null, manwon(P)]])}
 <h1 class="title">자동차 ${manwon(P)} · ${n}개월 할부</h1>
-<p class="meta">원리금균등 · 선수금 없음 · 연 5% 기준 · 취득세·보험 별도</p>
+<p class="meta">금리 5% · 먼저 내는 돈이 없을 때</p>
 ${lead(`차값 ${manwon(P)}을 ${n}개월 할부(연 5%)로 사면 매달 ${won(s.monthly)}, 이자만 ${won(s.totalInterest)}입니다. 선수금 30%를 내면 월 ${won(L.annuityPayment(Math.round(P * 0.7), 0.05, n))}으로 줄고, 기간을 줄이면 이자는 줄지만 월 부담은 커집니다.`)}
 ${hero({ label: '월 납입액 (연 5%)', value: s.monthly, sub: `${n}회 · 총 이자 ${won(s.totalInterest)} · 총 납입 ${won(s.totalPayment)}`, bars: [P / s.totalPayment, s.totalInterest / s.totalPayment], legendL: `차값 ${pct(P / s.totalPayment)}`, legendR: `이자 ${pct(s.totalInterest / s.totalPayment)}` })}
 ${section('금리 × 선수금', '월 납입액(원) · 선수금을 내면 그만큼 뺀 금액으로 계산', table(['금리', '선수금 0', '20%', '30%'], rows))}
@@ -2741,7 +2741,7 @@ function yearendSalaryPages() {
     const body = `
 ${crumb([['/', '홈'], ['/yearend/', '연말정산 미리보기'], [null, `연봉 ${yeLab(m)}원`]])}
 <h1 class="title">연봉 ${yeLab(m)}원 연말정산</h1>
-<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 1~2월 정산 · 식대 비과세 월 20만원 · 본인 1인 · 1년 동안 미리 낸 세금 = 간이세액표 12개월분</p>
+<p class="meta">${YEAR + 1}년 1~2월에 정산 · 혼자일 때</p>
 ${tiles([{ label: '카드 공제 문턱 (총급여 25%)', value: won(th) }, { label: '카드 소득공제 한도', value: won(cap) }, { label: '1년 동안 미리 낸 소득세', value: won(base.prepaid) }])}
 ${lead(`연봉 ${yeLab(m)}원이면 식대를 뺀 총급여는 ${won(gross)}입니다. 신용카드·체크카드는 이 금액의 25%인 <b>${won(th)}</b>을 넘게 쓴 부분부터 공제되고, 카드를 연봉의 40%쯤(${won(typ.creditCard + typ.checkCard)}) 쓰면 연말정산 결과는 <b>${res(s1)}</b>(지방소득세 포함) 정도입니다. 아래 표에서 연금저축·주택청약·월세를 더하면 얼마나 달라지는지 보세요.`)}
 <p style="margin:14px 0"><a class="btn" href="/yearend/?a=${m}">내 숫자로 계산하기 →</a></p>
@@ -2942,7 +2942,7 @@ function giftPage(rel, m) {
   const body = `
 ${crumb([['/gift-tax/', '증여세'], [giftUrl(rel), R.label], [null, manwon(A)]])}
 <h1 class="title">${REL_TO[rel]} ${manwon(A)} 증여하면 증여세는</h1>
-<p class="meta">${REL_FROM[rel]} 주는 경우 · 10년 안에 다른 증여가 없다고 가정 · 신고세액공제 3% 반영</p>
+<p class="meta">${REL_FROM[rel]} 주는 경우 · 10년 안에 준 적이 없을 때</p>
 ${lead(g.base === 0 ? `${manwon(A)}은 ${R.label} 공제 ${manwon(GT.freeLimit(rel))} 안에 들어 과세표준이 없고 증여세도 없습니다. 세금이 없어도 신고는 해 두는 편이 나중에 자금 출처를 밝힐 때 편합니다.` : `${g.deduction ? `${manwon(A)} 중 ${manwon(g.deduction)}은 공제되어 과세표준은 ${manwon(g.base)}` : `${manwon(A)}은 공제 없이 전액인 ${manwon(g.base)}이 과세표준`}, 여기에 ${pct(g.rate, 0)} 세율${g.progressiveDeduct ? `(누진공제 ${manwon(g.progressiveDeduct)})` : ''}을 적용한 ${won(g.calc)}${g.surcharge ? `에 세대생략 할증 30%를 더하고` : '에서'} 신고세액공제 3%를 빼면 ${won(g.tax)}, 증여액의 ${pct(g.effective, 1)}입니다.`)}
 ${hero({ label: '납부할 증여세', value: g.tax, sub: g.tax ? `증여액의 ${pct(g.effective, 1)} · 받는 사람 손에 ${won(g.net)}` : `${R.label} 공제 ${manwon(R.deduction)} 안이라 세금 없음` })}
 ${led('계산 흐름', '원', rows)}
@@ -3082,7 +3082,7 @@ function acqPage(m) {
   const body = `
 ${crumb([['/acquisition-tax/', '취득세'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 주택 취득세</h1>
-<p class="meta">유상 취득(매매) · 1주택 · ${YEAR}년 지방세법 · 취득일부터 60일 안에 신고·납부</p>
+<p class="meta">집 한 채를 살 때 · 60일 안에 내요</p>
 ${lead(`${manwon(P)}짜리 집을 사면 취득세율은 ${rateTxt(a.rate)}${a.rate > 0.01 && a.rate < 0.03 ? '(6억 초과 9억 이하 사잇값)' : ''}이고 취득세는 ${won(a.tax)}, 여기에 지방교육세 ${rateTxt(a.educRate)} ${won(a.educ)}을 더해 ${won(a.total)}입니다. 전용면적 85㎡를 넘으면 농어촌특별세 0.2% ${won(aL.rural)}이 더 붙어 ${won(aL.total)}이 되고, ${aF.cut ? `생애최초로 집을 사는 사람은 취득세에서 최대 200만원을 빼 ${won(aF.total)}만 냅니다.` : '취득가액이 12억원을 넘어 생애최초 감면은 받지 못합니다.'}`)}
 ${hero({ label: '취득세 합계 (1주택 · 85㎡ 이하)', value: a.total, sub: `취득세 ${rateTxt(a.rate)} + 지방교육세 ${rateTxt(a.educRate)} = ${rateTxt(a.totalRate)} · 85㎡ 초과 ${won(aL.total)}` })}
 ${led('계산 흐름', '원', [['취득가액', num(P)], [`취득세 ${rateTxt(a.rate)}`, num(a.tax), a.rate > 0.01 && a.rate < 0.03 ? `(${short(P)} × 2/3억 − 3)%` : ''], [`지방교육세 ${rateTxt(a.educRate)}`, '+' + num(a.educ), '취득세율의 1/10'], ['농어촌특별세 (85㎡ 이하)', '0', '85㎡ 초과면 0.2% = ' + won(aL.rural)], ['합계', num(a.total)]].concat(aF.cut ? [['생애최초 감면 시', num(aF.total), `취득세 −${won(aF.cut)} (12억원 이하)`]] : []))}
@@ -3208,7 +3208,7 @@ function inhPage(c, m) {
   const body = `
 ${crumb([['/inheritance-tax/', '상속세'], [inhUrl(c), C.label], [null, manwon(E)]])}
 <h1 class="title">상속재산 ${manwon(E)} · ${C.label} — 상속세는</h1>
-<p class="meta">${C.spouse ? '배우자가 법정상속분만큼 받고' : '배우자 없이'} 자녀 ${C.children}명이 상속 · 사전증여·채무 없음 가정 · 신고세액공제 3% 반영</p>
+<p class="meta">${C.spouse ? '배우자가 법정상속분만큼 받고' : '배우자 없이'} 자녀 ${C.children}명이 상속 · 빚과 미리 준 재산이 없을 때</p>
 ${lead(r.base === 0 ? `${manwon(E)}은 ${r.lumpType === 'lump' ? '일괄공제 5억원' : `기초·자녀공제 ${manwon(r.lump)}`}${C.spouse ? `과 배우자상속공제 ${manwon(r.spouseDed)}` : ''} 안에 들어 과세표준이 없고 상속세도 없습니다. ${C.spouse ? `배우자가 법정상속분보다 적게 받아 배우자공제가 최소 5억원만 인정되더라도 ${manwon(r.lump + IH.SPOUSE_MIN)}까지는 세금이 없습니다.` : '세금이 없어도 6개월 안에 신고해 두면 나중에 부동산을 팔 때 취득가액을 시가로 인정받아 양도세가 줄어듭니다.'}` : `${manwon(E)}에서 ${r.lumpType === 'lump' ? '일괄공제 5억원' : `기초·자녀공제 ${manwon(r.lump)}`}${C.spouse ? `과 배우자상속공제 ${manwon(r.spouseDed)}` : ''}을 빼면 과세표준 ${manwon(r.base)}, 여기에 ${pct(r.rate, 0)} 세율${r.progressiveDeduct ? `(누진공제 ${manwon(r.progressiveDeduct)})` : ''}을 적용한 ${won(r.calc)}에서 신고세액공제 3%를 빼면 ${won(r.tax)}, 상속재산의 ${pct(r.effective, 1)}입니다.`)}
 ${hero({ label: '납부할 상속세', value: r.tax, sub: r.tax ? `상속재산의 ${pct(r.effective, 1)} · 상속인들 손에 ${won(r.net)}` : `공제 ${manwon(r.deductions)} 안이라 세금 없음` })}
 ${led('계산 흐름', '원', rows)}
@@ -3294,7 +3294,7 @@ function incPage(m) {
   const body = `
 ${crumb([['/income-tax/', '종합소득세'], [null, `소득 ${manwon(I)}`]])}
 <h1 class="title">종합소득금액 ${manwon(I)} — 종합소득세는</h1>
-<p class="meta">소득금액 = 수입 − 필요경비 · 기본공제 본인 150만원 · 표준세액공제 7만원 · ${YEAR}년 5월 신고분 기준</p>
+<p class="meta">번 돈에서 비용을 뺀 금액으로 · 혼자일 때</p>
 ${lead(`1년 소득금액이 ${manwon(I)}이면 기본공제 150만원을 뺀 과세표준 ${manwon(t.base)}에 ${pct(t.rate, 0)} 세율${t.progressiveDeduct ? `(누진공제 ${manwon(t.progressiveDeduct)})` : ''}을 적용해 소득세 ${won(t.tax)}, 여기에 지방소득세 10%를 더해 ${won(t.total)}을 냅니다. 소득의 ${pct(t.effective, 1)}입니다. 프리랜서로 3.3%를 미리 뗐다면 아래 표에서 환급인지 추가 납부인지 확인하세요.`)}
 ${hero({ label: '종합소득세 + 지방소득세', value: t.total, sub: `소득세 ${won(t.tax)} + 지방소득세 ${won(t.local)} · 소득금액의 ${pct(t.effective, 1)}` })}
 ${led('계산 흐름', '원 · 1년', [['종합소득금액', num(I), '수입 − 필요경비'], ['기본공제 (본인)', neg(IC.BASIC_DEDUCTION)], ['과세표준', num(t.base)], ['산출세액', num(t.calc), `${pct(t.rate, 0)}${t.progressiveDeduct ? ` − 누진공제 ${manwon(t.progressiveDeduct)}` : ''}`], ['표준세액공제', neg(t.credit)], ['소득세', num(t.tax)], ['지방소득세 10%', '+' + num(t.local)], ['합계', num(t.total)]])}
@@ -3344,7 +3344,7 @@ function propPage(m) {
   const body = `
 ${crumb([['/property-tax/', '재산세'], [null, `공시가 ${manwon(P)}`]])}
 <h1 class="title">공시가격 ${manwon(P)} 주택 재산세</h1>
-<p class="meta">주택분 · 도시지역분·지방교육세 포함 · 과세기준일 6월 1일 · 7월·9월 절반씩 납부</p>
+<p class="meta">6월 1일에 가진 사람이 7월과 9월에 절반씩 내요</p>
 ${lead(`공시가격 ${manwon(P)}인 집을 1세대 1주택으로 갖고 있으면 과세표준은 공시가격의 ${pct(a.ratio, 0)}인 ${manwon(a.base)}이고, ${a.special ? '9억원 이하 특례세율' : '표준세율'}로 재산세 ${won(a.tax)}에 도시지역분 ${won(a.urban)}, 지방교육세 ${won(a.educ)}이 붙어 1년에 ${won(a.total)}입니다. 7월에 ${won(a.july)}, 9월에 ${won(a.september)}이 고지됩니다. 2주택 이상이면 비율 60%와 표준세율이 적용되어 ${won(b2.total)}으로 ${b2.total > a.total ? `${pct(b2.total / a.total - 1, 0)} 더` : '같게'} 냅니다.`)}
 ${hero({ label: '1세대 1주택 연간 재산세 (도시지역분·교육세 포함)', value: a.total, sub: `7월 ${won(a.july)} + 9월 ${won(a.september)} · 공시가격의 ${pct(a.effective, 3)}` })}
 ${led('계산 흐름 (1주택)', '원', [['공시가격', num(P)], [`공정시장가액비율 ${pct(a.ratio, 0)}`, '', '1세대 1주택 특례 (일반 60%)'], ['과세표준', num(a.base)], [`재산세 (${a.special ? '특례세율' : '표준세율'})`, num(a.tax), a.special ? '9억 이하 1주택 · 구간별 0.05%p 인하' : '0.1~0.4% 누진'], ['도시지역분 0.14%', '+' + num(a.urban), '과세표준 기준'], ['지방교육세 20%', '+' + num(a.educ), '재산세 기준'], ['합계', num(a.total)]])}
@@ -3400,7 +3400,7 @@ function carTaxPage(cc) {
   const body = `
 ${crumb([['/car-tax/', '자동차세'], [null, `${num(cc)}cc`]])}
 <h1 class="title">${num(cc)}cc 자동차세${CAR_EX[cc] ? ` — ${CAR_EX[cc]}` : ''}</h1>
-<p class="meta">비영업용 승용차 · cc당 ${t.unit}원 · 지방교육세 30% 포함 · 6월·12월 절반씩 또는 1월 연납</p>
+<p class="meta">6월과 12월에 절반씩 내요 · 1월에 한 번에 내면 깎아 줘요</p>
 ${lead(`배기량 ${num(cc)}cc는 cc당 ${t.unit}원 구간이라 자동차세 ${won(t.tax)}에 지방교육세 ${won(t.educ)}을 더해 1년에 ${won(t.total)}입니다. 6월과 12월에 ${won(t.half)}씩 나오고, 1월에 한 번에 내면 ${pct(t.rate, 0)}(2~12월분)를 깎아 ${won(t.prepaid)}만 냅니다. 등록 3년차부터 해마다 5%씩 줄어 5년차에는 ${won(t5.total)}, 12년차부터는 절반인 ${won(t12.total)}입니다.`)}
 ${hero({ label: '연간 자동차세 (1~2년차 · 교육세 포함)', value: t.total, sub: `자동차세 ${won(t.tax)} + 지방교육세 ${won(t.educ)} · 6월·12월 각 ${won(t.half)}` })}
 ${led('계산 흐름', '원 · 1년', [[`배기량 × cc당 세액`, num(t.gross), `${num(cc)}cc × ${t.unit}원`], ['차령 경감', neg(t.gross - t.tax), '1~2년차 없음 · 3년차부터 5%씩'], ['자동차세', num(t.tax)], ['지방교육세 30%', '+' + num(t.educ)], ['합계', num(t.total)], [`1월 연납 시 (${pct(t.rate, 0)} × 334일/365일 공제)`, num(t.prepaid), `−${won(t.prepay)}`]])}
@@ -3424,7 +3424,7 @@ function carTaxEvPage() {
   const body = `
 ${crumb([['/car-tax/', '자동차세'], [null, '전기차']])}
 <h1 class="title">전기차·수소차 자동차세 — 연 ${won(t.total)}</h1>
-<p class="meta">배기량 없음 · 자동차세 10만원 정액 + 지방교육세 3만원 · 차령 경감 없음</p>
+<p class="meta">전기차는 차값이나 나이와 상관없이 같아요</p>
 ${lead(`전기차와 수소차는 배기량이 없어 자동차세가 연 10만원 정액이고 지방교육세 30%를 더해 ${won(t.total)}입니다. 같은 값의 휘발유차(2,000cc 안팎)가 ${won(CT.carTax(1999).total)}인 것과 비교하면 4분의 1입니다. 6월·12월에 ${won(t.half)}씩 내고 1월 연납은 ${won(t.prepaid)}입니다.`)}
 ${hero({ label: '연간 자동차세 (교육세 포함)', value: t.total, sub: `자동차세 ${won(t.tax)} + 지방교육세 ${won(t.educ)} · 6월·12월 각 ${won(t.half)}` })}
 ${section('휘발유·디젤차와 비교', '1~2년차 연간 합계', table(['차종', '연간 자동차세'], [{ cls: 'on', cells: ['전기차·수소차', num(t.total)] }].concat([998, 1598, 1999, 2497, 3470].map((cc) => ({ cells: [`<a href="${carTaxUrl(cc)}">${num(cc)}cc</a>${CAR_EX[cc] ? ` (${CAR_EX[cc]})` : ''}`, num(CT.carTax(cc).total)] })))))}
@@ -3469,7 +3469,7 @@ function ltvPage(m) {
   const body = `
 ${crumb([['/ltv/', 'LTV 한도'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 집, 주택담보대출은 얼마까지</h1>
-<p class="meta">LTV(담보인정비율) 기준 · ${LV.LTV_ASOF} · 무주택자 기준, 1주택자는 기존 집 처분 조건</p>
+<p class="meta">집이 없는 사람 기준 · 한 채 있으면 그 집을 파는 조건이에요</p>
 ${lead(`${manwon(P)}짜리 집을 담보로 빌릴 수 있는 돈은 지역에 따라 다릅니다. 서울 전역과 경기 15곳 같은 규제지역은 LTV 40%로 ${manwon(reg.raw)}${reg.capped ? `이지만 한도 ${manwon(reg.cap)}에 걸려 ${manwon(reg.limit)}` : ''}, 수도권 비규제지역은 70%로 ${manwon(met.raw)}${met.capped ? `이지만 6억원 한도에 걸려 ${manwon(met.limit)}` : ''}, 지방은 ${manwon(oth.limit)}입니다. 생애최초라면 규제지역 ${manwon(regF.limit)}, 지방 ${manwon(othF.limit)}까지 올라갑니다. 다만 연봉이 낮으면 DSR이 먼저 걸리니 아래 표를 함께 보세요.`)}
 ${hero({ label: '규제지역 LTV 한도 (무주택 · 40%)', value: reg.limit, sub: `${reg.capped ? `40%면 ${manwon(reg.raw)}이지만 ${manwon(reg.cap)} 한도 적용 · ` : ''}나머지 ${manwon(reg.cash)}은 현금 · 생애최초 ${manwon(regF.limit)}` })}
 ${section('지역·조건별 한도', `집값 ${manwon(P)}`, table(['지역', 'LTV', '한도', '생애최초 LTV', '생애최초 한도'], [
@@ -3536,7 +3536,7 @@ function subPage(h, f) {
   const body = `
 ${crumb([['/subscription/', '청약 가점'], [null, `${hText(h)} · ${fText(f)}`]])}
 <h1 class="title">${hText(h)} · ${fText(f)}이면 청약 가점은</h1>
-<p class="meta">주택공급에 관한 규칙 별표 1 · 84점 만점 (무주택기간 32 + 부양가족 35 + 통장 가입기간 17)</p>
+<p class="meta">84점이 만점이에요</p>
 ${lead(`무주택기간 ${hRange(h)}은 ${hs}점, ${fText(f)}은 ${fs}점입니다. 여기에 청약통장 가입기간 점수를 더하면 통장 6개월 미만일 때 ${min}점, 15년 이상이면 ${max}점입니다. ${g.text}`)}
 ${hero({ label: '청약 가점 합계 (통장 15년 이상일 때)', value: max, unit: '점', sub: `무주택 ${hs}점 + 부양가족 ${fs}점 + 통장 17점 · 84점 만점의 ${pct(max / 84, 0)} · ${g.label}` })}
 ${tiles([{ label: '무주택기간 점수', value: hs }, { label: '부양가족 점수', value: fs }, { label: '통장 가입기간 (최대)', value: SB.SUB_MAX.account }])}
@@ -3624,7 +3624,7 @@ function plPage(w) {
   const body = `
 ${crumb([['/parental-leave/', '육아휴직 급여'], [null, `통상임금 ${manwon(W)}`]])}
 <h1 class="title">통상임금 ${manwon(W)}이면 육아휴직 급여는</h1>
-<p class="meta">2025년 고용보험법 시행령 · 1~3개월 100% (상한 250만) · 4~6개월 100% (상한 200만) · 7개월부터 80% (상한 160만) · 사후지급금 없이 휴직 중 전액</p>
+<p class="meta">쉬는 동안 다달이 모두 나와요 · 세금은 없어요</p>
 ${lead(`통상임금이 월 ${manwon(W)}이면 육아휴직 첫 3개월은 ${r.rows[0].capped ? '상한에 걸려' : '통상임금 전액인'} ${won(p1)}, 4~6개월은 ${won(p4)}, 7개월째부터는 ${won(p7)}을 받습니다. 12개월을 다 쓰면 ${won(r.total)}으로 같은 기간 통상임금 ${manwon(W * 12)}의 ${pct(r.total / (W * 12), 0)}입니다. 아이가 생후 18개월 안이고 부모가 모두 휴직하면 6+6 제도로 각자 첫 6개월에 ${won(b.total)}씩, 두 사람 합쳐 ${won(bt.total)}까지 받습니다. 급여는 비과세라 세금을 떼지 않습니다.`)}
 ${hero({ label: '12개월 육아휴직 급여 합계', value: r.total, sub: `월평균 ${won(r.average)} · 통상임금 12개월분의 ${pct(r.total / (W * 12), 0)} · 소득세 없음` })}
 ${tiles([{ label: '1~3개월 (월)', value: p1 }, { label: '4~6개월 (월)', value: p4 }, { label: '7개월부터 (월)', value: p7 }])}
@@ -3743,7 +3743,7 @@ function elPage(k) {
   const body = `
 ${crumb([['/electric/', '전기요금'], [null, `${num(k)}kWh`]])}
 <h1 class="title">한 달 ${num(k)}kWh 쓰면 전기요금은</h1>
-<p class="meta">주택용 저압 · 누진 3단계 · 부가세 10% · 전력산업기반기금 2.7% 포함 · ${EL.ELECTRIC_ASOF} 한전 요금표</p>
+<p class="meta">${EL.ELECTRIC_ASOF} 한전 요금표 · 부가세까지 더한 돈</p>
 ${lead(`${num(k)}kWh는 기타계절(1~6월·9~12월) 기준 ${o.tier}단계라 기본요금 ${won(o.base)}에 전력량요금 ${won(o.energy)}, 기후환경요금 ${won(o.climate)}, 연료비조정요금 ${won(o.fuel)}을 더한 전기요금계가 ${won(o.subtotal)}이고, 부가세 ${won(o.vat)}과 기금 ${won(o.fund)}을 얹은 청구액은 ${won(o.total)}입니다. ${same ? `여름(7~8월)에도 1단계 안이라 요금은 같은 ${won(s.total)}입니다.` : `여름(7~8월)에는 구간이 300·450kWh로 넓어져 ${s.tier}단계가 되고 청구액은 ${won(s.total)}으로 ${won(o.total - s.total)} 줄어듭니다.`} kWh당 평균 ${won(o.perKwh)}입니다.`)}
 ${hero({ label: '청구액 (기타계절 · 1~6월, 9~12월)', value: o.total, sub: `${o.tier}단계 · kWh당 평균 ${won(o.perKwh)} · 여름(7~8월)에는 ${won(s.total)}` })}
 ${tiles([{ label: '여름 (7~8월)', value: s.total }, { label: '누진 단계 (기타 / 여름)', value: `${o.tier} / ${s.tier}` }, { label: 'kWh당 평균', value: o.perKwh }])}
@@ -3845,7 +3845,7 @@ function eitcPage(type, m) {
   const body = `
 ${crumb([['/eitc/', '근로장려금'], [eitcUrl(type), T.label], [null, `총급여 ${manwon(W)}`]])}
 <h1 class="title">총급여 ${manwon(W)} ${T.label}의 근로장려금은</h1>
-<p class="meta">${EI.EITC_ASOF} · 조세특례제한법 · 재산 1.7억원 미만 · 5월 정기 신청 → 8월 말 지급 기준</p>
+<p class="meta">${EI.EITC_ASOF} · 재산이 1억 7,000만원보다 적을 때</p>
 ${lead(`총급여액 등이 ${manwon(W)}인 ${T.label}는 ${EI.phaseText(W, type)}이라 근로장려금이 ${won(r0.work)}입니다. ${isSingle ? `단독 가구 최대 지급액 ${manwon(T.max)}의 ${pct(r0.work / T.max, 0)}입니다. 배우자나 18세 미만 자녀, 70세 이상 부모를 부양하면 홑벌이 가구가 되어 최대 ${manwon(EI.TYPES.one.max)}까지 늘어납니다.` : `18세 미만 부양자녀가 있으면 자녀장려금이 1명당 ${won(r1.perChild)} 더해져 자녀 1명이면 합계 ${won(r1.total)}, 2명이면 ${won(kids[2].total)}입니다.`} 가구원 재산이 1.7억원 이상 2.4억원 미만이면 절반인 ${won(half.work)}${isSingle ? '' : `(자녀 1명 포함 ${won(half.total)})`}을 받고, 2.4억원 이상이면 받지 못합니다. 5월에 신청하면 8월 말에 들어옵니다.`)}
 ${hero({ label: '근로장려금 예상액 (연 1회)', value: r0.work, sub: `${T.label} · 총급여액 등 ${manwon(W)} · 최대 ${manwon(T.max)}의 ${pct(r0.work / T.max, 0)} · ${eitcPhaseLabel(r0.phase)} 구간` })}
 ${tiles(isSingle ? [{ label: '재산 1.7억~2.4억이면', value: half.work }, { label: '월로 나누면', value: Math.round(r0.work / 12) }, { label: '단독 가구 최대', value: T.max }] : [{ label: '자녀장려금 (자녀 1명당)', value: r1.perChild }, { label: '자녀 1명 합계', value: r1.total }, { label: '재산 1.7억~2.4억이면 (자녀 1명)', value: half.total }])}
@@ -4082,7 +4082,7 @@ function capPage(s, c) {
   const body = `
 ${crumb([['/capgain/', '양도소득세'], [null, `양도가 ${short(S)} · 취득가 ${short(C)}`]])}
 <h1 class="title">양도가 ${manwon(S)} · 취득가 ${manwon(C)} 주택의 양도소득세는</h1>
-<p class="meta">${CG.CAP_ASOF} 소득세법 · 필요경비 0원 · 보유 5년 · 거주 5년 · 지방소득세 10% 포함 · 중과는 따로 비교</p>
+<p class="meta">5년 갖고 5년 살았을 때 · 지방소득세까지</p>
 ${lead(`양도차익은 ${manwon(S)} − ${manwon(C)} = ${manwon(one.gain)}입니다. ${over ? `1세대 1주택으로 2년 이상 보유·거주했다면 양도가액 12억원을 넘는 비율(${pct((S - CG.EXEMPT_PRICE) / S, 1)})만큼인 ${won(one.taxableGain)}만 과세하고, 장기보유특별공제 ${pct(one.ltRate, 0)}(보유 5년 ${pct(one.ltHold, 0)} + 거주 5년 ${pct(one.ltLive, 0)}) ${won(one.ltd)}과 기본공제 250만원을 빼면 과세표준 ${won(one.base)}, 양도소득세 ${won(one.tax)}에 지방소득세 ${won(one.local)}을 더해 총 ${won(one.total)}입니다.` : `1세대 1주택으로 2년 이상 보유(조정대상지역 취득분은 2년 이상 거주)했다면 양도가액이 12억원 이하라 전액 비과세, 세금이 0원입니다.`} 비과세 요건을 채우지 못한 일반 과세라면 장기보유특별공제 ${pct(gen.ltRate, 0)}(5년 보유)만 적용되어 총 ${won(gen.total)}이고, 조정대상지역 2주택 중과(+20%p, 장특공제 없음)를 적용하면 ${won(sur.total)}입니다. 다주택 중과 유예는 ${CG.SURCHARGE_UNTIL}에 끝나, 조정대상지역에서 두 채 이상을 가진 채 팔면 이 금액이 적용됩니다.`)}
 ${hero({ label: '1세대 1주택 총 세액 (양도세 + 지방소득세)', value: one.total, sub: over ? `양도차익 ${manwon(one.gain)} 가운데 12억 초과분 ${manwon(one.taxableGain)} 과세 · 장특공제 ${pct(one.ltRate, 0)} · 실효세율 ${pct(one.effective, 1)}` : `양도가액 12억원 이하 · 2년 이상 보유(조정대상지역은 거주 2년)면 전액 비과세` })}
 ${tiles([{ label: '양도차익', value: one.gain }, { label: '일반 과세 (비과세 아닐 때)', value: gen.total }, { label: '2주택 중과 시', value: sur.total }])}
@@ -4293,7 +4293,7 @@ function annualYearPage(y) {
   const body = `
 ${crumb([['/annual/', '연차·연차수당'], [null, `근속 ${y}년`]])}
 <h1 class="title">근속 ${y}년 연차는 ${d}일</h1>
-<p class="meta">근로기준법 제60조 · 1년 이상 15일 + 3년째부터 2년마다 1일 (한도 25일) · 상시 5인 이상 사업장</p>
+<p class="meta">직원이 5명 이상인 회사 기준</p>
 ${lead(`근속 ${y}년 차 근로자는 1년간 80% 이상 출근했다면 연차 유급휴가 ${d}일이 생깁니다. ${y === 1 ? '1년 이상 근무의 기본 일수인 15일이고, 3년째가 되면 16일로 하루 늘어납니다.' : d === AN.ANNUAL_MAX ? '가산 한도인 25일에 닿아 그 뒤로는 근속이 아무리 길어져도 25일로 같습니다.' : `기본 15일에 가산 ${d - AN.ANNUAL_BASE}일이 붙은 일수이고, 근속 ${bump}년이 되면 ${AN.annualDays(bump)}일로 하루 더 늘어납니다.`} 월 통상임금이 300만원이라면 1일 통상임금은 ${won(p3.daily)}이라, ${d}일을 하나도 쓰지 않았을 때 연차수당은 ${won(p3.total)}입니다.`)}
 ${hero({ label: `근속 ${y}년 연차 일수`, value: d, unit: '일', sub: `기본 15일 ${d > AN.ANNUAL_BASE ? `+ 가산 ${d - AN.ANNUAL_BASE}일` : '(가산 없음)'} · 월 통상임금 300만원이면 전부 미사용 시 ${won(p3.total)}` })}
 ${led('연차 일수 계산', '근로기준법 제60조 · 일', [
@@ -4335,7 +4335,7 @@ function annualPayPage(m) {
   const body = `
 ${crumb([['/annual/', '연차·연차수당'], [null, `월 통상임금 ${manwon(wage)}`]])}
 <h1 class="title">월 통상임금 ${manwon(wage)}의 연차수당</h1>
-<p class="meta">1일 통상임금 = 월 통상임금 ÷ 209시간 × 8시간 · 월급 전부가 통상임금이라고 가정 · 근로기준법 제60조</p>
+<p class="meta">하루 8시간 일할 때</p>
 ${lead(`월 통상임금이 ${manwon(wage)}이면 통상시급은 ${won(a10.hourly)}(÷ 209시간), 1일 통상임금은 여기에 8시간을 곱한 ${won(a10.daily)}입니다. 미사용 연차가 10일이면 ${won(a10.total)}, 1년 이상 근속의 기본 연차 15일을 하나도 쓰지 않으면 ${won(AN.annualPay(wage, 15).total)}, 가산이 한도까지 붙은 25일이면 ${won(AN.annualPay(wage, 25).total)}입니다.`)}
 ${hero({ label: '1일 통상임금 (연차 하루 값)', value: a10.daily, sub: `통상시급 ${won(a10.hourly)} × 8시간 · 10일이면 ${won(a10.total)} · 15일이면 ${won(AN.annualPay(wage, 15).total)}` })}
 ${led('1일 통상임금 계산', '원', [
@@ -4439,7 +4439,7 @@ function nhisEmpPage(m) {
   const body = `
 ${crumb([['/nhis/', '건강보험료'], [null, `보수월액 ${manwon(wage)}`]])}
 <h1 class="title">보수월액 ${manwon(wage)} 직장가입자 건강보험료</h1>
-<p class="meta">${NH.NHIS_ASOF} · 건강보험료율 ${pct(NH.HEALTH_RATE, 2)} (근로자 ${pct(NH.HALF_RATE, 3)} + 사업주 ${pct(NH.HALF_RATE, 3)}) · 장기요양 건강보험료의 ${pct(NH.CARE_RATE, 2)}</p>
+<p class="meta">${NH.NHIS_ASOF} · 회사도 같은 돈을 내요</p>
 ${lead(`보수월액 ${manwon(wage)}인 직장가입자의 건강보험료는 ${won(e.health)}이고, 회사와 절반씩 나눠 급여에서 빠지는 근로자 몫은 ${won(e.healthEmployee)}입니다. 여기에 장기요양보험료 ${won(e.care)}의 절반인 ${won(e.careEmployee)}이 더해져 매달 ${won(e.employee)}, 1년이면 ${won(e.annualEmployee)}을 냅니다. 회사도 같은 금액을 내므로 실제로는 매달 ${won(e.total)}이 국민건강보험공단에 들어갑니다.${e.capped ? ` 보수월액이 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)}을 넘어 월 보험료 상한 ${won(NH.PREMIUM_MAX)}을 적용했습니다.` : ''}`)}
 ${hero({ label: '근로자 부담 (월)', value: e.employee, sub: `건강보험 ${won(e.healthEmployee)} + 장기요양 ${won(e.careEmployee)} · 회사도 같은 금액 부담 · 연 ${won(e.annualEmployee)}`, bars: [e.employee / (e.employee + e.employer)], legendL: '근로자 50%', legendR: '사업주 50%' })}
 ${led('보험료 계산', `${NH.NHIS_ASOF} · 원`, [
@@ -4480,7 +4480,7 @@ function nhisLocalPage(m) {
   const body = `
 ${crumb([['/nhis/', '건강보험료'], [null, `지역가입자 연소득 ${manwon(income)}`]])}
 <h1 class="title">연소득 ${manwon(income)} 지역가입자 건강보험료</h1>
-<p class="meta">${NH.NHIS_ASOF} · 소득 정률 ${pct(NH.HEALTH_RATE, 2)} · 재산 부과점수당 ${NH.POINT_VALUE}원 · 자동차 부과 제외 · 재산 점수는 근사</p>
+<p class="meta">${NH.NHIS_ASOF} · 재산 보험료는 어림이에요</p>
 ${lead(`지역가입자는 2022년 9월 개편 이후 소득에 직장가입자와 같은 ${pct(NH.HEALTH_RATE, 2)}를 매깁니다. 연소득 ${manwon(income)}이면 ${l0.minimum ? `연소득 ${manwon(NH.LOCAL_MIN_INCOME)} 이하라 최저보험료 ${won(NH.LOCAL_MIN)}` : `월 ${won(l0.incomePart)}`}이고, 재산이 없다면 여기에 장기요양보험료 ${won(l0.care)}을 더해 매달 ${won(l0.total)}, 1년이면 ${won(l0.annual)}입니다. 재산과세표준이 1억원을 넘으면 초과분만큼 점수가 붙어 보험료가 올라갑니다. 직장가입자와 달리 회사가 절반을 내 주지 않아 전액을 스스로 냅니다.`)}
 ${hero({ label: '월 보험료 (재산 없을 때)', value: l0.total, sub: `건강보험 ${won(l0.health)} + 장기요양 ${won(l0.care)} · 연 ${won(l0.annual)} · 전액 본인 부담` })}
 ${led('보험료 계산', `${NH.NHIS_ASOF} · 원`, [

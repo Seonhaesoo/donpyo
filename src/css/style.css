@@ -851,3 +851,6 @@ html.fopen { overflow: hidden; }
 /* 결과 밑 안내가 여러 개면 한 장으로 붙인다 (2026-12-27) */
 [id$="-tips"] > .callout + .callout { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 2px; }
 [id$="-tips"] > .callout:has(+ .callout) { margin-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 8px; }
+.eok:not(:empty) { margin-left: 6px; font-style: normal; font-weight: 700; color: var(--green); white-space: nowrap; }
+.quick-in .eok:not(:empty) { margin: 0 8px 0 0; }
+.quick-in > span:has(.eok:not(:empty)) { white-space: nowrap; }

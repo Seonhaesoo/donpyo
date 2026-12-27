@@ -1392,7 +1392,7 @@ function unemploymentIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '실업급여']])}
 <h1 class="title">실업급여 계산기</h1>
-<p class="meta">월급 × 피보험기간별 구직급여 총액(50세 미만) · 상한 ${won(up)} · 하한 ${won(lo)}</p>
+<p class="meta">하루에 ${won(lo)}에서 ${won(up)} 사이로 나와요</p>
 <form class="quick ye-form" id="ui-form">
 <div class="ye-grid">
 <label class="ye-f"><span>세전 월급 (만원)</span><input id="ui-pay" type="text" inputmode="decimal" value="300"></label>
@@ -1785,7 +1785,7 @@ ${inp('bn-kids', '8~20세 자녀 수', 0)}
 <div class="tiles"><div class="tile"><small>소득세·지방소득세</small><span class="num" id="bn-tile-tax">0</span></div><div class="tile"><small>건강·장기요양·고용보험</small><span class="num" id="bn-tile-ins">0</span></div><div class="tile"><small>그 달 총 실수령 (월급 + 상여)</small><span class="num" id="bn-tile-month">0</span></div></div>
 <div id="bn-tips"></div>
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원</em></summary><div class="ledger"><div id="bn-rows"></div></div></details>
-${section('월급별 — 성과급이 월급 한 달치일 때', `지급대상기간 12개월(연간 성과급) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 원 · 마지막 열은 상여 중 손에 남는 비율`, table(['세전 월급', '성과급', '소득세·지방세', '건강·요양·고용', '상여 실수령', '남는 비율'], byPay))}
+${section('월급별 — 성과급이 월급 한 달치일 때', '1년 치 성과급 · 혼자일 때 · 원', table(['세전 월급', '성과급', '소득세·지방세', '건강·요양·고용', '상여 실수령', '남는 비율'], byPay))}
 ${section('월급 350만원 · 성과급 금액별', `지급대상기간 12개월 · 본인 1인 · 마지막 열은 상여에 붙는 실효 세율(소득세 + 지방소득세)`, table(['성과급', '소득세·지방세', '건강·요양·고용', '상여 실수령', '실효 세율'], byBonus))}
 ${ad()}
 ${section('지급대상기간이 다르면 — 월급 350만원 · 성과급 350만원', '기간이 길수록 월평균 급여가 낮아져 간이세액표의 낮은 구간을 적용받습니다. 1개월은 상여를 그 달 월급에 더한 것과 같습니다', table(['지급대상기간', '월평균 급여', '월평균의 간이세액', '상여 소득세', '지방소득세', '상여 실수령'], byMonths))}
@@ -1899,7 +1899,7 @@ function freelanceIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '프리랜서 3.3%']])}
 <h1 class="title">프리랜서 3.3% 계산기 — 2027년부터 2.2%</h1>
-<p class="meta">2027년 1월 1일부터 받는 돈은 2.2% · 2026년까지 3.3% · 기타소득 8.8% · 넣은 값은 이 기기 밖으로 나가지 않습니다</p>
+<p class="meta">2027년 1월 1일부터 받는 돈은 2.2%만 떼요</p>
 ${lead(`프리랜서가 받는 돈에서 미리 떼는 세금이 <b>2027년 1월 1일부터 3.3%에서 2.2%로</b> 내려갑니다. 300만원이면 지금은 ${won(ex.total)}을 떼고 ${won(ex.net)}을 받고, 2027년부터는 ${won(e7.total)}을 떼고 ${won(e7.net)}을 받습니다. 기준은 일한 날이 아니라 돈을 받는 날입니다. 강연료·원고료처럼 일시적인 일은 기타소득이라 필요경비 60%를 인정한 뒤 22%를 매겨 총액의 8.8%를 뗍니다. 어느 쪽이든 미리 내는 세금이라 다음 해 5월 종합소득세 신고로 정산합니다. 금액을 넣으면 실수령을, 실수령을 넣으면 계약금액을 거꾸로 계산합니다.`)}
 <form class="quick ye-form" id="fr-form">
 <div class="ye-grid">
@@ -1913,7 +1913,7 @@ ${lead(`프리랜서가 받는 돈에서 미리 떼는 세금이 <b>2027년 1월
 <div id="fr-tips"></div>
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원</em></summary><div class="ledger"><div id="fr-rows"></div></div></details>
 <p class="sub" style="margin-top:8px"><a id="fr-link" href="${freeUrl(300)}">300만원 표로 →</a></p>
-${section('사업소득과 기타소득', '계속·반복해서 하는 일이면 사업소득, 일시적·우발적인 일이면 기타소득입니다', table(['구분', '사업소득', '기타소득 (8.8%)'], compareRows))}
+${section('사업소득과 기타소득', '계속 하는 일이면 사업소득, 어쩌다 한 번이면 기타소득이에요', table(['구분', '사업소득', '기타소득 (8.8%)'], compareRows))}
 ${ad()}
 ${section('금액별 원천징수와 실수령', '원 · 금액을 누르면 정산 예시와 직장인 비교', table(['지급액', '3.3% 떼면', '2.2% 떼면', '2.2% 금액', '기타소득 8.8%'], rows))}
 ${section('세전 금액 역산', '손에 쥐고 싶은 금액에서 거꾸로 구한 계약금액 (2.2%는 실수령 ÷ 0.978, 3.3%는 ÷ 0.967, 기타소득은 ÷ 0.912) · 원', table(['받고 싶은 실수령', '2.2% (2027년)', '3.3% (2026년)', '기타소득'], [100, 200, 300, 500, 1000].map((mm) => { const t = mm * 10000; return { cells: [manwon(t), num(FR.grossUp(t, 'business27').gross), num(FR.grossUp(t).gross), num(FR.grossUp(t, 'other').gross)] }; })))}
@@ -2606,15 +2606,15 @@ ${inp('yc-par', `부모님 등 (${YEAR - 60}년 이전 출생)`, 0)}
 <div class="hero"><div class="hero-label" id="yc-label">부부 세금 합계 비교</div><div class="hero-num" id="yc-num"><span class="num" id="yc-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="yc-sub"></div></div>
 <div class="ledger yc-rows" id="yc-rows"></div>
 <p class="sub"><a href="/yearend/couple/">가족 의료비까지 넣어 비교하기</a></p>
-<p class="sub">식대 비과세 월 20만원, 다른 공제는 없다고 보고 지방소득세까지 더한 금액입니다. 올린 가족의 카드·의료비·교육비 공제도 같은 사람이 받아야 하고(<a href="${SOURCES.ntsCouple}" target="_blank" rel="noopener">국세청 안내</a>), 한 가족을 둘이 같이 올리면 안 됩니다.</p>`)}
-${section(`연봉 ${manwon(exAnnual)}이면 얼마나 돌려받나`, `식대 비과세 월 20만원(총급여 ${manwon(exGross)}) · 본인 1인 · 신용카드 1,500만원 + 체크카드 500만원 · 미리 낸 세금은 간이세액표 12개월분 ${won(ex0.prepaidTotal)}(지방소득세 포함)`, table(['이렇게 했다면', '결정세액 (지방세 포함)', '결과'], [
+<p class="sub">한 가족은 한 사람만 올릴 수 있어요. 그 가족의 카드값과 교육비도 올린 사람이 공제받습니다(<a href="${SOURCES.ntsCouple}" target="_blank" rel="noopener">국세청 안내</a>).</p>`)}
+${section(`연봉 ${manwon(exAnnual)}이면 얼마나 돌려받나`, `혼자이고 카드로 2,000만원 썼을 때 · 미리 낸 세금 ${won(ex0.prepaidTotal)}`, table(['이렇게 했다면', '결정세액 (지방세 포함)', '결과'], [
   { cells: ['카드만 쓰고 다른 공제 없음', won(ex0.total), exRes(ex0)] },
   { cells: ['+ 연금저축 600만원', won(exPa6.total), exRes(exPa6)] },
   { cells: ['+ 연금저축 600만 + IRP 300만원', won(exPa9.total), exRes(exPa9)] },
   { cells: ['+ 주택청약 300만원 (무주택 세대주)', won(exHouse.total), exRes(exHouse)] },
   { cells: ['연금계좌 900만 + 주택청약 300만원', won(exAll.total), exRes(exAll)] },
   { cells: ['카드 공제가 없다면 (문턱 아래)', won(exNoCard.total), exRes(exNoCard)] },
-]) + `<p class="sub">카드 공제 문턱은 총급여의 25%인 ${won(exTh)}이고, 이 예시의 카드 공제는 ${won(ex0.card)}입니다. 연금계좌 900만원은 세금을 ${won(ex0.total - exPa9.total)} 줄입니다(15% + 지방소득세 1.5%). 위 계산기 연봉 칸에 ${exAnnual / 10000}(만원)을 넣으면 같은 값이 나옵니다.</p>`)}
+]) + `<p class="sub">연금저축과 IRP에 900만원을 넣으면 세금이 ${won(ex0.total - exPa9.total)} 줄어요.</p>`)}
 ${section(`연말정산 기간 — ${YEAR + 1}년 날짜별로 할 일`, `${YEAR}년 귀속 연말정산 · 1월 날짜는 <a href="${SOURCES.ntsYearend2027}" target="_blank" rel="noopener">국세청 ${YEAR}년 12월 16일 발표</a>`, dates([
   { cells: [`${YEAR}년 12월 31일까지`, '<b>공제 지출 마감</b>', '연금저축·IRP와 주택청약 납입, 기부, 월세 이체, 혼인신고'] },
   { cells: ['1월 초', '<b>간소화에 안 뜨는 서류</b> 모으기', '임대차계약서와 월세 이체 내역, 안경 영수증, 기부금 영수증, 부모님을 새로 올리면 가족관계증명서'] },
@@ -2787,7 +2787,7 @@ ${section('원천징수영수증, 어디를 보나', `연봉 ${yeLab(5000)}원 �
   ['<b>기납부세액</b>', '1~12월 월급에서 미리 뗀 소득세 — 이직했다면 종(전)근무지 몫이 따로 적힘', `<b>${num(exPre)}</b>`],
   ['<b>차감징수세액</b>', '결정세액 − 기납부세액 · 마이너스면 환급, 플러스면 추가 납부', `<b>${sign(exDiff)}</b>`],
 ].map(([k, d, v]) => ({ cells: [`${k}<span class="ye-def">${d}</span>`, v] }))) + `<p class="sub">지방소득세 칸도 같은 순서로 결정세액 ${num(r.local)} − 기납부 ${num(r.prepaidLocal)} = ${sign(r.local - r.prepaidLocal)}원이라, 이 예시는 모두 합쳐 <b>${r.refund >= 0 ? `${won(r.refund)} 환급` : `${won(-r.refund)} 추가 납부`}</b>입니다. <a href="${yeSalUrl(5000)}">연봉 ${yeLab(5000)}원 연말정산 표</a>에서 연금저축·월세를 더한 경우도 볼 수 있습니다.</p>`)}
-${section('연봉별 보통 결정세액', '식대 비과세 월 20만원 · 본인 1인 · 카드를 연봉의 40% 사용 · 다른 공제 없음 · 소득세 기준(지방소득세 제외) · 원 · 차감징수세액 −는 환급', table(['연봉', '총급여', '결정세액', '실효세율', '미리 낸 소득세', '차감징수세액'], rows) + '<p class="sub">실효세율은 결정세액 ÷ 총급여입니다. 내 결정세액이 같은 총급여의 이 표보다 많이 낮으면 부양가족·자녀·연금저축 같은 공제를 많이 받은 것이고, 높으면 공제가 적었거나 다른 소득이 합쳐진 경우가 많습니다.</p>')}
+${section('연봉별 보통 결정세액', '혼자이고 카드를 연봉의 40% 썼을 때 · 원 · 마지막 칸이 −면 돌려받아요', table(['연봉', '총급여', '결정세액', '실효세율', '미리 낸 소득세', '차감징수세액'], rows) + '<p class="sub">실효세율은 결정세액 ÷ 총급여입니다. 내 결정세액이 같은 총급여의 이 표보다 많이 낮으면 부양가족·자녀·연금저축 같은 공제를 많이 받은 것이고, 높으면 공제가 적었거나 다른 소득이 합쳐진 경우가 많습니다.</p>')}
 ${section('더 내게 되는 흔한 이유', '차감징수세액이 플러스일 때 먼저 볼 것', `<div class="doc">
 <p><b>① 미리 뗀 세금이 적었다.</b> 회사는 매달 간이세액표로 소득세를 뗍니다. 부양가족 수를 실제보다 많이 신고해 두었거나, 원천징수 비율을 80%로 골랐다면 1년 동안 덜 떼어 2월에 한꺼번에 냅니다. 내 급여명세서의 소득세가 <a href="/guide/withholding-table/">간이세액표</a>와 맞는지 보세요.</p>
 <p><b>② 성과급·상여가 많았다.</b> 상여를 받은 달에 뗀 세금이 1년 전체 세율보다 적으면 정산 때 차이를 냅니다. <a href="/bonus/">성과급 실수령 계산기</a>로 상여 때 얼마를 뗐는지 볼 수 있습니다.</p>
@@ -3990,7 +3990,7 @@ ${crumb([['/', '홈'], [null, '국민연금 예상 수령액']])}
 ${lead(`오래 낼수록, 많이 낼수록 매달 받는 돈이 커져요. 10년 이상 내야 연금으로 받습니다. 노령연금은 기본연금액 = ${NP.DEFAULT_CONST} × (A값 + 본인 평균 소득) × (1 + 0.05 × (가입연수 − 20))으로 정해집니다. A값은 전체 가입자의 3년 평균 소득월액(${won(NP.A_VALUE)})이라 소득이 적을수록 낸 돈 대비 많이 받고, 가입기간 1년마다 5%씩 커집니다. 월 소득 300만원으로 20년 가입하면 월 약 ${won(ex.monthly)}, 40년이면 ${won(NP.pension({ avgIncome: 3000000, years: 40 }).monthly)}입니다. 1969년생 이후는 65세부터 받고, 5년 앞당기면 30% 덜, 5년 늦추면 36% 더 받습니다.`)}
 <form class="quick ye-form" id="pn-form">
 <div class="ye-grid">
-${inp('pn-income', '가입기간 평균 소득월액 (만원)', 300)}
+${inp('pn-income', '평균 월급 (만원)', 300)}
 ${inp('pn-years', '가입기간 (년)', 20)}
 ${inp('pn-birth', '출생연도', 1985)}
 <label class="ye-f"><span>수급 시기</span><select id="pn-shift">${shiftOpts.join('')}</select></label>
@@ -4103,15 +4103,15 @@ ${crumb([['/', '홈'], [null, '양도소득세']])}
 ${lead(`집을 팔아 남긴 돈에 매기는 세금이에요. 집이 한 채이고 2년 넘게 가졌다면 대개 12억원까지는 내지 않습니다. 양도소득세는 양도가액에서 취득가액과 필요경비를 빼 양도차익을 구하고, 여기서 장기보유특별공제와 기본공제 250만원을 뺀 과세표준에 6~45% 누진세율을 곱한 뒤 지방소득세 10%를 더한 금액입니다. 1세대 1주택을 2년 이상 보유(조정대상지역 취득분은 2년 거주)하고 12억원 이하에 팔면 전액 비과세이고, 12억원을 넘으면 초과 비율만큼만 과세합니다. 15억원에 판 9억원 집(보유·거주 5년)은 1주택이면 ${won(ex.one.total)}, 비과세 요건이 안 되면 ${won(ex.gen.total)}입니다. 보유 1년 미만은 70%, 2년 미만은 60% 단일세율입니다.`)}
 <form class="quick ye-form" id="cg-form">
 <div class="ye-grid">
-${inp('cg-sale', '양도가액 (만원)', 150000)}
-${inp('cg-cost', '취득가액 (만원)', 90000)}
-${inp('cg-exp', '필요경비 (만원)', 3000)}
-${inp('cg-hold', '보유기간 (년)', 5)}
-${inp('cg-live', '거주기간 (년)', 5)}
+${inp('cg-sale', '판 값 (만원)', 150000)}
+${inp('cg-cost', '산 값 (만원)', 90000)}
+${inp('cg-exp', '수리비·중개비 (만원)', 3000)}
+${inp('cg-hold', '가진 기간 (년)', 5)}
+${inp('cg-live', '들어가 산 기간 (년)', 5)}
 <label class="ye-f"><span>주택 수</span><select id="cg-house"><option value="1">1세대 1주택</option><option value="2">2주택</option><option value="3">3주택 이상</option></select></label>
 <label class="ye-f"><span>언제 파나요</span><select id="cg-year"><option value="2026">2026년</option><option value="2027" selected>2027년</option></select></label>
 </div>
-<div class="ye-checks"><label><input type="checkbox" id="cg-adj"> 조정대상지역에서 취득 (비과세에 거주 2년 필요)</label><label><input type="checkbox" id="cg-sur"> 조정대상지역 다주택 중과 적용 (유예 ${CG.SURCHARGE_UNTIL} 종료)</label><label id="cg-relief-l" hidden><input type="checkbox" id="cg-relief"> 한시 완화 요건을 갖춘 집 (+5%p · +10%p)</label></div>
+<div class="ye-checks"><label><input type="checkbox" id="cg-adj"> 조정대상지역에서 산 집</label><label><input type="checkbox" id="cg-sur"> 조정대상지역 집을 여러 채 중에서 팔아요</label><label id="cg-relief-l" hidden><input type="checkbox" id="cg-relief"> 한시 완화 요건을 갖춘 집 (+5%p · +10%p)</label></div>
 </form>
 <div class="hero"><div class="hero-label">총 세액 (양도소득세 + 지방소득세)</div><div class="hero-num"><span class="num" id="cg-total">0</span><span class="unit">원</span></div><div class="hero-sub" id="cg-sub">계산 중</div></div>
 <div class="tiles"><div class="tile"><small>양도차익</small><span class="num" id="cg-gain">0</span></div><div class="tile"><small>양도소득세</small><span class="num" id="cg-tax">0</span></div><div class="tile"><small>지방소득세</small><span class="num" id="cg-local">0</span></div></div>
@@ -4171,7 +4171,7 @@ ${crumb([['/carcost/', '자동차 유지비'], [null, `차량가 ${manwon(P)}`]]
 <p class="meta">휘발유 ${c.eff}km/L · ${num(c.fuelPrice)}원/L · 연 ${num(c.km)}km · ${num(c.cc)}cc 자동차세 · 보험 ${manwon(c.insurance)} · 정비 ${manwon(c.maintenance)} · 주차·통행 월 ${manwon(c.parking / 12)} · 첫해 감가 ${pct(c.depRate, 0)} 기준</p>
 ${lead(`차량가 ${manwon(P)} 휘발유차를 1년에 ${num(c.km)}km 타면 유류비 ${won(c.fuelCost)}, 자동차세 ${won(c.tax)}(${num(c.cc)}cc), 보험료 ${won(c.insurance)}, 정비·소모품 ${won(c.maintenance)}, 주차·통행료 ${won(c.parking)}에 첫해 감가상각 ${won(c.depreciation)}을 더해 연 ${won(c.annual)}, 월 ${won(c.monthly)}이 듭니다. 감가를 빼고 실제로 통장에서 나가는 돈은 월 ${won(c.cashMonthly)}이고 km당 ${won(c.perKm)}입니다. 2년차부터는 감가가 15%로 줄어 월 ${won(c2.monthly)}, 4년차부터 10%와 자동차세 경감으로 월 ${won(c4.monthly)}이 됩니다.`)}
 ${hero({ label: '월 유지비 (감가상각 포함 · 첫해)', value: c.monthly, sub: `연 ${won(c.annual)} · 감가 제외 현금 지출 월 ${won(c.cashMonthly)} · km당 ${won(c.perKm)}` })}
-${tiles([{ label: '현금 지출 (감가 제외) 월', value: c.cashMonthly }, { label: 'km당 비용', value: c.perKm }, { label: '연 합계', value: c.annual }])}
+${tiles([{ label: '차값 빼고 한 달', value: c.cashMonthly }, { label: 'km당 비용', value: c.perKm }, { label: '연 합계', value: c.annual }])}
 ${led('항목별 연 비용', '원 · 1년', carcostLedger(c))}
 ${section('주행거리별', `차량가 ${manwon(P)} · 휘발유 ${c.eff}km/L · 첫해 · 원`, table(['연 주행거리', '유류비 (연)', '월 유지비', '현금 지출 (월)', 'km당'], kmRows))}
 ${section('연식별', `연 ${num(c.km)}km · 감가율과 자동차세 경감이 바뀜 · 원`, table(['연식', '감가율', '감가상각 (연)', '자동차세', '월 유지비', '현금 지출 (월)'], ageRows))}
@@ -4201,20 +4201,20 @@ ${crumb([['/', '홈'], [null, '자동차 유지비']])}
 ${lead(`3,000만원짜리 휘발유차라면 한 달에 ${won(ex.monthly)}쯤 들어요. 자동차 유지비는 기름값만이 아닙니다. 차량가 3,000만원 휘발유차(12km/L)를 연 15,000km 타면 유류비 ${won(ex.fuelCost)}, 자동차세 ${won(ex.tax)}, 보험료 ${won(ex.insurance)}, 정비 ${won(ex.maintenance)}, 주차·통행료 ${won(ex.parking)}에 첫해 감가상각 ${won(ex.depreciation)}까지 연 ${won(ex.annual)}, 월 ${won(ex.monthly)}이 듭니다. 감가를 뺀 현금 지출만 봐도 월 ${won(ex.cashMonthly)}, km당 ${won(ex.perKm)}입니다. 아래에 내 차 조건을 넣으면 항목별로 다시 계산합니다.`)}
 <form class="quick ye-form" id="cc-form">
 <div class="ye-grid">
-${inp('cc-price', '차량가 (만원)', 3000)}
+${inp('cc-price', '차값 (만원)', 3000)}
 ${inp('cc-age', '연식 (구입 후 몇 년째)', 1)}
 <label class="ye-f"><span>연료</span><select id="cc-fuel">${Object.values(CC.FUELS).map((F) => `<option value="${F.key}">${F.label}</option>`).join('')}</select></label>
-${inp('cc-eff', '연비 (km/L · 전기는 km/kWh)', 12)}
+${inp('cc-eff', '연비 (km)', 12)}
 ${inp('cc-km', '연 주행거리 (km)', 15000)}
-${inp('cc-fuelprice', '연료 단가 (원/L · 원/kWh)', CC.FUELS.gasoline.price)}
-${inp('cc-cc', '배기량 (cc · 전기차는 무시)', 1999)}
+${inp('cc-fuelprice', '기름값·충전 요금 (원)', CC.FUELS.gasoline.price)}
+${inp('cc-cc', '배기량 (cc)', 1999)}
 ${inp('cc-ins', '보험료 (연 · 만원)', 80)}
 ${inp('cc-maint', '정비·소모품 (연 · 만원)', 50)}
 ${inp('cc-park', '주차·통행료 (월 · 만원)', 5)}
 </div>
 </form>
 <div class="hero"><div class="hero-label">월 유지비 (감가상각 포함)</div><div class="hero-num"><span class="num" id="cc-monthly">0</span><span class="unit">원</span></div><div class="hero-sub" id="cc-sub">계산 중</div></div>
-<div class="tiles"><div class="tile"><small>현금 지출 (감가 제외) 월</small><span class="num" id="cc-cash">0</span></div><div class="tile"><small>km당 비용</small><span class="num" id="cc-perkm">0</span></div><div class="tile"><small>연 합계</small><span class="num" id="cc-annual">0</span></div></div>
+<div class="tiles"><div class="tile"><small>차값 빼고 한 달</small><span class="num" id="cc-cash">0</span></div><div class="tile"><small>km당 비용</small><span class="num" id="cc-perkm">0</span></div><div class="tile"><small>연 합계</small><span class="num" id="cc-annual">0</span></div></div>
 <div id="cc-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>항목별 연 비용</h2><span>원 · 1년</span></div><div id="cc-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="cc-link" href="${carcostUrl(3000)}">차량가 3,000만원 표로 →</a></p>
@@ -4360,11 +4360,11 @@ ${crumb([['/', '홈'], [null, '연차·연차수당']])}
 <div class="ye-grid">
 <label class="ye-f"><span>입사일</span><input id="an-hire" type="date" value="${PREV}-03-02"></label>
 <label class="ye-f"><span>월 통상임금 (만원)</span><input id="an-wage" type="text" inputmode="numeric" value="300"></label>
-<label class="ye-f"><span>미사용 연차 (일)</span><input id="an-unused" type="text" inputmode="numeric" value="10"></label>
+<label class="ye-f"><span>못 쓴 연차 (일)</span><input id="an-unused" type="text" inputmode="numeric" value="10"></label>
 </div>
 </form>
-<div class="hero"><div class="hero-label">미사용 연차수당</div><div class="hero-num"><span class="num" id="an-total">0</span><span class="unit">원</span></div><div class="hero-sub" id="an-sub">계산 중</div></div>
-<div class="tiles"><div class="tile"><small>올해 연차 (입사일 기준)</small><span class="num" id="an-days">0</span></div><div class="tile"><small>회계연도(1/1) 기준</small><span class="num" id="an-fiscal">0</span></div><div class="tile"><small>1일 통상임금</small><span class="num" id="an-daily">0</span></div></div>
+<div class="hero"><div class="hero-label">못 쓴 연차로 받을 돈</div><div class="hero-num"><span class="num" id="an-total">0</span><span class="unit">원</span></div><div class="hero-sub" id="an-sub">계산 중</div></div>
+<div class="tiles"><div class="tile"><small>올해 연차</small><span class="num" id="an-days">0</span></div><div class="tile"><small>1월 1일로 세면</small><span class="num" id="an-fiscal">0</span></div><div class="tile"><small>하루 치</small><span class="num" id="an-daily">0</span></div></div>
 </div>
 <div id="an-tips"></div>
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원 · 일</em></summary><div class="ledger"><div id="an-rows"></div></div></details>
@@ -4376,7 +4376,7 @@ ${ad()}
 ${section('월 통상임금별 연차수당', '1일 통상임금 = 월 통상임금 ÷ 209시간 × 8시간 · 원 · 금액을 누르면 일수별 표', table(['월 통상임금', '1일', '5일', '10일', '15일', '25일'], gridRows))}
 ${section('입사 1년 미만', '1개월 개근할 때마다 1일씩 최대 11일 (제60조 제2항)', table(['근속', '연차', '수당 (월 300만)'], annualUnderRows()))}
 ${section('가산이 붙는 해', '최초 1년을 넘는 계속근로 2년마다 1일 (제60조 제4항)', table(['근속', '연차', '가산'], annualBumpRows()))}
-${section('회계연도 기준 첫해 비례연차', `${PREV}년에 입사했다면 ${YEAR}년 1월 1일에 받는 일수 · 15일 × (입사일부터 12월 31일까지 일수 ÷ 365) · 소수점 처리는 회사 규정(반올림 또는 절상)을 따릅니다`, table([`${PREV}년 입사일`, '남은 일수', '비례연차', '절상하면'], annualProratedRows()))}
+${section('회계연도 기준 첫해 비례연차', `${PREV}년에 입사했다면 ${YEAR}년 1월 1일에 받는 일수 · 소수점은 회사마다 달라요`, table([`${PREV}년 입사일`, '남은 일수', '비례연차', '절상하면'], annualProratedRows()))}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>1년 일하고 바로 퇴사하면 며칠인가요?</b> 1년 미만 동안 개근한 달마다 받은 최대 11일이 있고, 15일은 1년을 꽉 채운 뒤 하루를 더 근무해야 생깁니다. 대법원 판례(2021다227100)에 따르면 정확히 365일째에 퇴사하면 15일은 발생하지 않습니다.</p>
 <p><b>중간에 육아휴직을 썼는데 연차가 줄어드나요?</b> 육아휴직 기간과 업무상 부상·질병 요양기간, 출산전후휴가는 출근한 것으로 봅니다(제60조 제6항). 2021년 대법원 판결 이후 육아휴직 기간도 출근으로 보아 15일을 그대로 주는 것이 원칙입니다.</p>
@@ -4515,7 +4515,7 @@ ${lead(`월급 300만원이면 매달 ${won(e3.employee)}을 내요. 회사도 �
 <form class="quick ye-form" id="nh-form">
 <div class="ye-grid">
 <label class="ye-f"><span>가입 자격</span><select id="nh-type"><option value="employee" selected>직장가입자 (회사와 반씩)</option><option value="local">지역가입자 (전액 본인)</option></select></label>
-<label class="ye-f" id="nh-wage-f"><span>보수월액 (만원)</span><input id="nh-wage" type="text" inputmode="numeric" value="300"></label>
+<label class="ye-f" id="nh-wage-f"><span>월급에서 식대 뺀 돈 (만원)</span><input id="nh-wage" type="text" inputmode="numeric" value="300"></label>
 <label class="ye-f" id="nh-income-f" hidden><span>연소득 (만원)</span><input id="nh-income" type="text" inputmode="numeric" value="3000"></label>
 <label class="ye-f" id="nh-prop-f" hidden><span>재산과세표준 (만원)</span><input id="nh-prop" type="text" inputmode="numeric" value="20000"></label>
 </div>

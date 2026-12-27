@@ -444,3 +444,25 @@
     t.parentNode.insertBefore(box, t); show(Math.ceil(n / 2)); t.scrollLeft = 0;
   });
 })();
+/* 「만원」 칸에 1억이 넘는 수를 넣으면 칸 이름 옆에 「15억」처럼 읽어 준다 (2026-12-27) */
+(function () {
+  var L = [];
+  Array.prototype.forEach.call(document.querySelectorAll('label.ye-f'), function (l) {
+    var i = l.querySelector('input[type="text"]'), n = l.querySelector('span'); if (!i || !n) return;
+    var e = document.createElement('em'); e.className = 'eok'; e.setAttribute('aria-hidden', 'true'); n.appendChild(e); L.push([l, i, e]);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.quick-in'), function (q) {
+    var i = q.querySelector('input'), u = q.querySelector('span'); if (!i || !u || u.textContent !== '만원') return;
+    var e = document.createElement('em'); e.className = 'eok'; e.setAttribute('aria-hidden', 'true'); u.insertBefore(e, u.firstChild); L.push([q, i, e]);
+  });
+  if (!L.length) return;
+  function read() {
+    L.forEach(function (x) {
+      x[2].textContent = '';
+      if (x[0].textContent.indexOf('만원') < 0) return;
+      var v = Math.round(parseFloat(x[1].value.replace(/,/g, ''))); if (!(v >= 10000)) return;
+      var r = v % 10000; x[2].textContent = Math.floor(v / 10000).toLocaleString('ko-KR') + '억' + (r ? ' ' + r.toLocaleString('ko-KR') + '만' : '');
+    });
+  }
+  read(); document.addEventListener('input', read); document.addEventListener('click', function () { setTimeout(read, 0); }); window.addEventListener('pageshow', function () { setTimeout(read, 0); });
+})();

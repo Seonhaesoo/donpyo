@@ -32,6 +32,8 @@
 - 의료비 세액공제 계산기: https://donpyo.com/yearend/medical/
 - 신용카드 소득공제 계산기: https://donpyo.com/yearend/card/
 - 전세대출·주택담보대출 이자 소득공제 계산기: https://donpyo.com/yearend/home-loan/
+- 교육비 세액공제 계산기: https://donpyo.com/yearend/edu/
+- 기부금 세액공제 계산기: https://donpyo.com/yearend/donation/
 - 대출 갈아타기 계산기: https://donpyo.com/refinance/
 - 마진율 계산기: https://donpyo.com/margin/
 - 기름값(유류비) 계산기: https://donpyo.com/fuel/

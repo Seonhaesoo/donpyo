@@ -176,6 +176,17 @@ export function homeLoanDed({ salary: g, rent = 0, sub = 0, interest = 0, cap = 
   const p = g > 0 ? netPay({ annual: g, nontax: 0, year }).pension * 12 : 0, refund = yeTax(g, {}, year).total - yeTax(g, { pension: p + ded }, year).total;
   return { rentDed: r, subDed: u, first, ded, refund, limit: interest > 0 ? cap : 4e6, full: interest > 0 ? first + interest > cap : r + u > 4e6 };
 }
+/* 교육비 세액공제 — 소득세법 제59조의4③: 15%, 대학생 1명 900만·취학 전과 초중고 1명 300만까지, 본인은 한도 없음 */
+export function eduCredit({ salary, own = 0, uni = 0, uniN = 1, kids = 0, kidsN = 1, year }) {
+  const base = own + Math.min(uni, 9e6 * uniN) + Math.min(kids, 3e6 * kidsN), credit = base * 0.15, tax = yeTax(salary, {}, year).determined;
+  return { spent: own + uni + kids, base, credit, refund: Math.min(credit, tax) * 1.1, capped: credit > tax };
+}
+/* 기부금 세액공제 — 소득세법 제59조의4④: 15%(1천만원 넘는 몫 30%), 한도는 근로소득금액의 30%(종교단체가 있으면 10% + 20% 안의 그 밖 기부). 정치자금 — 조특법 제76조: 10만원까지 100/110, 넘는 몫 15%(3천만원 넘으면 25%) */
+export function donateCredit({ salary, general = 0, church = 0, party = 0, year }) {
+  const inc = salary - fiDed(salary), limit = church ? inc * 0.1 + Math.min(inc * 0.2, general) : inc * 0.3, base = Math.min(general + church, limit);
+  const gen = Math.min(base, 1e7) * 0.15 + Math.max(0, base - 1e7) * 0.3, par = Math.min(party, 1e5) * 100 / 110 + Math.max(0, Math.min(party, 3e7) - 1e5) * 0.15 + Math.max(0, party - 3e7) * 0.25, tax = yeTax(salary, {}, year).determined;
+  return { limit, base, over: general + church - base, gen: gen * 1.1, par: par * 1.1, refund: Math.min(gen + par, tax) * 1.1, capped: gen + par > tax };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -355,6 +366,22 @@ export function workView(kind, v) {
     return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.full ? `한도 ${manwon(r.limit)}을 다 채웠어요` : `소득에서 ${W(r.ded)}을 빼 줘요`,
       tiles: [['전세대출 40%', W(r.rentDed)], ['청약 40%', W(r.subDed)], ['집 대출 이자', W(o.interest)], ['소득공제', W(r.ded)]],
       head: ['연봉', '돌려받는 세금'], rows: [3000, 4000, 5000, 7000, 10000].map((s) => [manwon(s * 10000), W(homeLoanDed({ ...o, salary: s * 10000 }).refund)]) };
+  }
+  if (kind === 'edu' || kind === 'donate') {
+    if (!(v.salary > 0)) return { ask: '연봉을 넣어 주세요' };
+    const k = (x) => (x || 0) * 10000, g = k(v.salary);
+    if (kind === 'edu') {
+      const r = eduCredit({ salary: g, own: k(v.own), uni: k(v.uni), uniN: Math.max(1, Math.round(v.uniN || 1)), kids: k(v.kids), kidsN: Math.max(1, Math.round(v.kidsN || 1)), year: v.year });
+      if (!r.spent) return { ask: '1년 동안 낸 교육비를 넣어 주세요' };
+      return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : r.base < r.spent ? `한도를 넘은 ${W(r.spent - r.base)}은 빠졌어요` : '낸 교육비의 16.5%예요',
+        tiles: [['낸 교육비', W(r.spent)], ['공제 대상', W(r.base)], ['세액공제 15%', W(r.credit)], ['지방소득세까지', W(r.credit * 1.1)]],
+        head: ['낸 교육비', '돌려받는 세금'], rows: [100, 200, 300, 500, 900].map((m) => [`${m}만원`, W(eduCredit({ salary: g, own: m * 10000, year: v.year }).refund)]) };
+    }
+    const o = { salary: g, year: v.year }, r = donateCredit({ ...o, general: k(v.general), church: k(v.church), party: k(v.party) });
+    if (!(v.general || v.church || v.party)) return { ask: '1년 동안 기부한 돈을 넣어 주세요' };
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : r.over > 0 ? `한도를 넘은 ${W(r.over)}은 다음 해로 넘겨요` : '모두 공제받아요',
+      tiles: [['기부금 공제', W(r.gen)], ['정치후원금 공제', W(r.par)], ['올해 한도', W(r.limit)], ['다음 해로', W(r.over)]],
+      head: ['기부한 돈', '돌려받는 세금'], rows: [10, 50, 100, 500, 1500].map((m) => [`${num(m)}만원`, W(donateCredit({ ...o, general: m * 10000 }).refund)]) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

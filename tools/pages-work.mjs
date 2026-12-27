@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -549,5 +549,29 @@ ${section('이어서 계산하기', null, list([
   { href: '/car-loan/', title: '자동차 할부', sub: '한 달에 얼마씩' }, { href: '/car-tax/', title: '자동차세', sub: '해마다 내는 세금' },
   { href: '/carcost/', title: '자동차 유지비', sub: '기름값·보험료까지' }]))}
 <p class="note">근거: ${ext('https://www.law.go.kr/법령/지방세법/제12조', '지방세법 제12조')}, ${ext('https://www.law.go.kr/법령/지방세특례제한법/제22조의2', '지방세특례제한법 제22조의2')}·제66조·제67조. 영업용이 아닌 차 기준입니다.</p>` }));
+  }
+
+  { /* ---------- 생계·주거급여 ---------- */
+    const url = '/basic-living/', N = [1, 2, 3, 4, 5, 6], cap = (n, k) => num(livingAid({ n }).caps[k]);
+    write(url, shell({ url, title: '2027년 생계급여·주거급여 계산기 — 기초생활수급자 조건과 금액', desc: '가구원 수와 월급, 월세를 넣으면 2027년 생계급여와 주거급여로 한 달에 얼마 받는지 나옵니다. 생계급여 1인 875,533원, 4인 2,217,563원. 의료·교육급여 기준과 지역별 월세 지원 한도까지.', scripts, body: `
+${crumb([['/', '홈'], ['/median-income/', '기준 중위소득'], [null, '생계·주거급여']])}
+<h1 class="title">생계급여·주거급여 계산기</h1>
+<p class="meta">2027년 1월부터 받는 금액 · 가구원은 나까지 셉니다</p>
+${box('living', pick('kind', '가구원', N.map((n) => [n, `${n}명`, ' data-unit=""'])) + pick('area', '사는 곳', [['1', '서울'], ['2', '경기·인천'], ['3', '광역시'], ['4', '그 밖']]) + grid(field('work', '한 달 버는 돈', '만원', '50'), field('etc', '연금 등 다른 소득', '만원', '0'), field('rent', '월세', '만원', '40'), field('deposit', '보증금', '만원', '500')), { kind: '1', area: '1', work: 50, rent: 40, deposit: 500 })}
+<p class="note">재산이 없을 때 금액입니다. 집, 예금, 차가 있으면 소득에 더해져서 줄거나 못 받을 수 있어요. 광역시에는 세종시와 창원시가 들어갑니다.</p>
+${section('2027년 소득 기준', '한 달 소득이 이 금액 이하이면 · 원', table(['가구원', '생계', '의료', '주거', '교육'], N.map((n) => ({ cells: [`${n}명`, cap(n, 'live'), cap(n, 'medical'), cap(n, 'house'), cap(n, 'edu')] }))))}
+${ad()}
+${section('월세는 여기까지', '2027년 기준임대료 · 만원', table(['가구원', '서울', '경기·인천', '광역시', '그 밖'], N.map((n) => ({ cells: [`${n}명`, ...LIVING_RENT[n].map((x) => x.toFixed(1))] }))))}
+${section('어떻게 계산하나', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>일해서 번 돈은 30%를 빼 줍니다</b><p>월 50만원을 벌면 35만원으로 봅니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>생계급여는 모자란 만큼</b><p>기준 금액에서 내 소득을 뺀 돈을 줍니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>주거급여는 낸 월세만큼</b><p>지역 한도까지 줍니다. 소득이 생계급여 기준을 넘으면, 넘은 돈의 30%를 빼요.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['자녀나 부모가 있어도 되나요', '주거급여와 교육급여는 가족을 보지 않습니다. 생계급여는 따로 사는 부모나 자녀가 1년에 1억 3천만원 넘게 벌거나 재산이 12억원을 넘을 때만 빠집니다.'],
+  ['내 집에 살면 주거급여는 없나요', '월세 대신 집수리를 해 줍니다. 낡은 정도에 따라 590만원, 1,095만원, 1,601만원까지예요.'],
+  ['전세도 되나요', '됩니다. 보증금에 연 4%를 곱해 12로 나눈 돈을 월세로 봅니다.'],
+  ['어디서 신청하나요', '주민센터나 복지로에서 합니다. 되는지 애매하면 복지상담 129에 먼저 물어보세요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/median-income/', title: '기준 중위소득', sub: '우리 집은 몇 %' }, { href: '/basic-pension/', title: '기초연금', sub: '65세가 넘었다면' },
+  { href: '/eitc/', title: '근로장려금', sub: '일하고 있다면' }, { href: '/unemployment/', title: '실업급여', sub: '일을 그만뒀다면' }]))}
+<p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1491453&mid=a10503010100', '보건복지부 2027년 급여별 선정기준과 기준임대료(2026.7.28)')}, ${ext('https://www.mohw.go.kr/menu.es?mid=a10708010300', '수급자 선정기준')}. 정확한 금액은 주민센터에서 재산까지 보고 정합니다.</p>` }));
   }
 }

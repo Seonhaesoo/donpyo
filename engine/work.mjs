@@ -7,6 +7,7 @@ import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
 import { dailyBenefit, benefitDays } from './unemploy.mjs';
 import { govBuy, govRent } from './govloan.mjs';
+import { pctAmount } from './median.mjs';
 
 const W = (n) => num(Math.round(n)) + '원';
 const ASK = { ask: '숫자를 넣으면 바로 나와요' };
@@ -102,6 +103,14 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 생계·주거급여 — 복지부 2026.7.28 제80차 중앙생활보장위원회(기준임대료 만원/월, 1~4급지). 근로소득 30% 공제: 국민기초생활보장법 시행령 제5조의2.
+   생계급여 = 선정기준(32%) − 소득인정액. 임차급여 = min(기준임대료, 월세+보증금 연 4%÷12) − 자기부담 30%×(소득인정액 − 생계 기준) */
+export const LIVING_RENT = { 1: [38.1, 31.3, 25.9, 23.4], 2: [43.1, 35.2, 29.1, 26.5], 3: [51.4, 42.2, 34.7, 31.8], 4: [59.6, 48.8, 40.3, 36.9], 5: [61.8, 50.5, 41.8, 38.2], 6: [73.1, 59.9, 49.2, 45.2] };
+export function livingAid({ n = 1, area = 1, work = 0, etc = 0, rent = 0, deposit = 0 }) {
+  const income = Math.round(work * 0.7 + etc), cap = (p) => pctAmount(2027, n, p), live = cap(32), house = cap(48), real = rent + deposit * 0.04 / 12, std = Math.round(LIVING_RENT[n][area - 1] * 10000);
+  const own = Math.max(0, income - live) * 0.3, home = real > 0 && income <= house ? Math.max(10000, Math.min(std, real) - own) : 0;
+  return { income, live: Math.max(0, live - income), home: Math.round(home), std, caps: { live, medical: cap(40), house, edu: cap(50) } };
+}
 /* 자동차 취득세 — 지방세법 제12조①2, 지방세특례제한법 제22조의2(다자녀)·제66조(전기 ~2026, 수소 ~2027)·제67조(경차 ~2027). 겹치면 큰 것 하나(제180조).
    전기차 2027년 90만원 안은 2026.12.21 행안위 의결, 본회의 전 */
 export const CARBUY = { rate: { car: 0.07, light: 0.04, ev: 0.07, h2: 0.07, truck: 0.05, bike: 0.02 }, cut: { light: 750000, ev: 1400000, h2: 1400000 }, ev27: 900000 };
@@ -134,6 +143,12 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'living') {
+    const w = (k) => (v[k] || 0) * 10000, r = livingAid({ n: +v.kind || 1, area: +v.area || 1, work: w('work'), etc: w('etc'), rent: w('rent'), deposit: w('deposit') }), sum = Math.floor((r.live + r.home) / 10) * 10, C = r.caps, yes = (c) => r.income <= c ? '받을 수 있어요' : '기준을 넘어요';
+    return { label: '한 달에 받는 돈', value: num(sum), unit: '원', sub: sum ? '생계급여와 주거급여를 더한 금액' : '생계·주거급여는 받기 어려워요',
+      tiles: [['생계급여', W(r.live)], ['주거급여 (월세)', W(r.home)]], head: ['', '한 달 소득 기준', '나는'],
+      rows: [['생계급여', C.live], ['의료급여', C.medical], ['주거급여', C.house], ['교육급여', C.edu]].map(([t, c]) => [t, `${num(c)}원 이하`, yes(c)]) };
+  }
   if (kind === 'carbuy') {
     if (!(v.price > 0)) return ASK;
     if (v.price > 1e6) return { ask: '찻값을 만원 단위로 넣어 주세요 (3천만원이면 3,000)' };

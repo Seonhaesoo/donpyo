@@ -6,7 +6,7 @@
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   function read() {
     var v = {};
-    all('input[data-k]').forEach(function (i) { v[i.getAttribute('data-k')] = i.type === 'date' ? i.value : D.numOf(i); });
+    all('input[data-k]').forEach(function (i) { v[i.getAttribute('data-k')] = i.type === 'time' || i.type === 'date' ? i.value : D.numOf(i); });
     all('.seg[data-k]').forEach(function (s) { var b = s.querySelector('.on'); v[s.getAttribute('data-k')] = b ? b.getAttribute('data-v') : ''; });
     return v;
   }

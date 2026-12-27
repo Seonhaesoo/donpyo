@@ -155,7 +155,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1091,6 +1091,7 @@ ${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR +
   ex.set('/rent-raise/', '보증금 1억·월세 50만 → <span class="num">52만 5천</span>원까지');
   ex.set('/late-interest/', '밀린 월급 300만, 100일 늦으면 <span class="num">164,383</span>원');
   ex.set('/2027/loan/', '집 한 채 있으면 보증 80% → <span class="num">70</span>%');
+  ex.set('/work-hours/', '아침 9시~저녁 6시, 점심 1시간 → <span class="num">8</span>시간');
   ex.set('/refinance/', '2억을 4.5%에서 3.8%로 바꾸면 <span class="num">1,643만</span>원 절약');
   ex.set('/margin/', '2만원에 팔고 원가 1만원 → 남는 돈 <span class="num">5,691</span>원');
   ex.set('/fuel/', '100km 달리면 기름값 <span class="num">15,083</span>원');
@@ -2163,6 +2164,7 @@ const UPDATES = [
   { date: '2026-12-27', text: '<a href="/jeonse/">전세 vs 월세</a>의 기준금리를 3.25%(11월 26일 인상)로 바로잡았습니다. 전세를 월세로 돌릴 때 법정 상한은 5.25%입니다.' },
   { date: '2026-12-27', text: '<a href="/rent-raise/">전월세 5% 인상</a>, <a href="/late-interest/">지연이자</a>, <a href="/raise/">연봉 인상률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '1월 1일부터 바뀌는 <a href="/2027/loan/">2027년 전세대출·DSR</a>을 정리하고, 내가 막히는지 고르면 나오게 했습니다.' },
+  { date: '2026-12-27', text: '출근·퇴근 시각으로 일한 시간을 세는 <a href="/work-hours/">근무시간 계산기</a>를 더했습니다.' },
   { date: '2026-12-27', text: '금리를 낮춰 옮기면 얼마를 아끼는지 보는 <a href="/refinance/">대출 갈아타기</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/margin/">마진율</a>, <a href="/fuel/">기름값</a>, <a href="/rent-yield/">월세 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '새 계산기에 「결과 보내기」를 넣었습니다. 받은 사람이 링크를 열면 같은 숫자가 채워져 있어요.' },

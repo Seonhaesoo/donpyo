@@ -2,7 +2,7 @@
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay } from '../engine/tax.mjs';
-import { lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { shift, hm, lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -842,5 +842,26 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/dsr/', title: '대출 한도 DSR', sub: '연봉으로 얼마까지' }, { href: '/beotimmok/', title: '버팀목 전세대출', sub: '집 없는 사람의 싼 대출' }, { href: '/rent-raise/', title: '전월세 인상', sub: '재계약하면 얼마까지' }]))}
 <p class="note">근거: ${ext(FSC, '금융위원회 「부동산 시장 안정을 위한 금융 종합대책」(2026년 8월 13일)')}. 12월 27일에 원문을 읽고 정리했습니다. 예외가 있을 수 있으니 계약하기 전에 은행에서 꼭 확인하세요.</p>` }));
+  }
+
+  { /* ---------- 근무시간 ---------- */
+    const url = '/work-hours/', at = (k, l, v) => `<label class="ye-f ev-f"><span>${l}</span><span class="ev-in"><input data-k="${k}" type="time" value="${v}"></span></label>`;
+    const T = [['09:00', '18:00', 60], ['08:30', '17:30', 60], ['10:00', '19:00', 60], ['09:00', '16:00', 60], ['13:00', '22:00', 60], ['18:00', '23:00', 30], ['22:00', '07:00', 60], ['07:00', '19:00', 60]].map(([f, t, r]) => { const q = shift({ from: f, to: t, rest: r }); return { cells: [`${f} ~ ${t}`, `${r}분`, hm(q.work), hm(q.work * 5), q.night ? hm(q.night) : '–'] }; });
+    write(url, shell({ url, title: '근무시간 계산기 — 출근·퇴근 시각으로 일한 시간과 받을 돈', desc: '출근과 퇴근 시각, 쉬는 시간을 넣으면 하루와 일주일에 일한 시간이 나옵니다. 야간과 연장 시간을 따로 세고, 시급을 넣으면 주휴수당까지 더한 돈도 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '근무시간']])}
+<h1 class="title">근무시간 계산기</h1>
+${box('shift', grid(at('from', '출근', '09:00'), at('to', '퇴근', '18:00'), field('rest', '쉬는 시간', '분', '60'), field('days', '일주일에', '일', '5'), field('wage', '시급 (몰라도 돼요)', '원', num(MIN))) + pick('five', '직원 수', [['0', '직원 5명 미만', ' data-unit=""'], ['1', '5명 이상', ' data-unit=""']]), { from: '09:00', to: '18:00', rest: 60, days: 5, wage: MIN, five: '0' })}
+<p class="note">퇴근이 출근보다 이르면 다음 날 퇴근으로 봅니다. 야간은 밤 10시부터 아침 6시까지입니다. 밤에 쉬었다면 야간 시간이 그만큼 줄어요. 직원이 5명 이상이면 연장·야간수당을 더합니다.</p>
+${section('자주 있는 근무 시간', '일주일은 5일', table(['출근 ~ 퇴근', '휴게', '하루', '일주일', '야간'], T))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['점심시간도 일한 시간인가요', '아니요. 자유롭게 쓸 수 있는 쉬는 시간은 빼고 셉니다. 손님을 기다리거나 전화를 받아야 했다면 일한 시간이에요.'],
+  ['얼마나 쉬어야 하나요', '4시간 일하면 30분, 8시간 일하면 1시간 이상입니다. 일하는 도중에 줘야 하고, 퇴근을 앞당기는 것으로 대신할 수 없어요.'],
+  ['연장근무는 언제부터인가요', '하루 8시간 또는 일주일 40시간을 넘긴 시간입니다. 직원이 5명 이상이면 넘긴 시간에 시급의 절반을 더 줘야 합니다.'],
+  ['일주일에 몇 시간까지 일할 수 있나요', '40시간에 연장 12시간을 더해 52시간까지입니다. 직원이 30명 미만인 회사는 서로 글로 합의하면 8시간을 더할 수 있고, 5명 미만인 곳은 이 제한이 없습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/hourly/', title: '알바 월급', sub: '세금까지 떼고 받는 돈' }, { href: '/juhyu/', title: '주휴수당', sub: '일주일에 하루치 더' }, { href: '/overtime/', title: '야근·휴일수당', sub: '월급으로 계산' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/근로기준법/제50조', '근로기준법 50조')}, 53조(연장), 54조(휴게), 56조(가산수당). 5명 미만인 곳에 적용되지 않는 조항은 시행령 별표 1을 따랐습니다.</p>` }));
   }
 }

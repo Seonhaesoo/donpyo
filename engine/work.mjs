@@ -108,6 +108,13 @@ export function loanSwitch({ money, months, now, next, fee = 0, etc = 0 }) {
   const pay = (y) => { const i = y / 1200; return i ? money * i / (1 - Math.pow(1 + i, -months)) : money / months; }, a = pay(now), b = pay(next), cost = money * fee / 100 + etc, save = a - b;
   return { payNow: a, payNext: b, save, cost, gain: save * months - cost, back: save > 0 && cost > 0 ? Math.ceil(cost / save) : 0 };
 }
+/* 출근·퇴근 시각으로 일한 시간 — 퇴근이 더 이르면 다음 날로 본다. 야간은 밤 10시~아침 6시와 겹친 시간(쉬는 시간은 밤이 아닌 때에서 먼저 뺀다) */
+export function shift({ from, to, rest = 0 }) {
+  const m = (t) => { const x = /^(\d{1,2}):(\d{2})/.exec(t || ''); return x ? +x[1] * 60 + +x[2] : NaN; }, a = m(from); let b = m(to); if (b <= a) b += 1440;
+  const lap = (s, e) => Math.max(0, Math.min(b, e) - Math.max(a, s)), nightAll = lap(0, 360) + lap(1320, 1800) + lap(2760, 3240), stay = b - a, work = stay - rest;
+  return { stay, work, night: Math.min(nightAll, Math.max(0, work)), next: b >= 1440 };
+}
+export const hm = (m) => { const h = Math.floor(m / 60), x = Math.round(m % 60); return h && x ? `${h}시간 ${x}분` : x ? `${x}분` : `${h}시간`; };
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -200,6 +207,17 @@ export function workView(kind, v) {
     const metro = v.area === '1', none = v.own === '0', shut = !none && v.apt === '1' && v.let === '1' && v.lived === '0', r = none ? (metro ? 80 : 90) : metro ? 70 : 80, was = metro ? 80 : 90;
     return { label: '1월 1일부터 전세대출은', value: shut ? '막혀요' : none ? '그대로예요' : '받을 수 있어요', unit: '', sub: shut ? '새로 받는 것도, 기간을 늘리는 것도 원칙적으로 안 돼요' : none ? '집이 없으면 바뀌는 것이 없어요' : `보증 비율이 ${was}%에서 ${r}%로 줄어요`,
       tiles: [['지금 보증 비율', `${was}%`], ['1월 1일부터', shut ? '없음' : `${r}%`]], head: [], rows: [] };
+  }
+  if (kind === 'shift') {
+    const t = shift({ from: v.from, to: v.to, rest: v.rest || 0 });
+    if (!(t.stay > 0)) return { ask: '출근과 퇴근 시각을 넣어 주세요' };
+    if (!(t.work > 0)) return { ask: '쉬는 시간이 일한 시간보다 길어요' };
+    if (!(v.days > 0) || v.days > 7) return { ask: '일주일에 며칠 일하는지 1~7로 넣어 주세요' };
+    const h = t.work / 60, wk = t.work * v.days, over = Math.max(0, t.work - 480) * v.days + Math.max(0, Math.min(t.work, 480) * v.days - 2400), need = t.work >= 480 ? 60 : t.work >= 240 ? 30 : 0, five = v.five === '1';
+    const p = v.wage > 0 ? partTime({ wage: v.wage, day: h, days: v.days, night: t.night / 60, five }) : null;
+    return { label: '하루에 일한 시간', value: hm(t.work), unit: '', sub: wk > 3120 ? '일주일에 52시간을 넘어요. 직원이 5명 이상이면 52시간까지가 원칙이에요' : (v.rest || 0) < need ? `${need === 60 ? '8시간 일하면 1시간' : '4시간 일하면 30분'}은 쉬게 해 줘야 해요` : `회사에 있는 시간 ${hm(t.stay)}${t.next ? ' · 다음 날 퇴근' : ''}`,
+      tiles: [['일주일에', hm(wk)], ['한 달에', `${Math.round(wk / 60 * WEEKS_PER_MONTH)}시간`], ['하루 야간', t.night ? hm(t.night) : '없음'], ['일주일 연장', over ? hm(over) : '없음']],
+      head: p ? ['받을 돈 (세전)', '일주일', '한 달'] : [], rows: p ? [['일한 시간만큼', p.base], ['주휴수당', p.holiday]].concat(five ? [['연장 수당', p.overPay], ['야간 수당', p.latePay]] : [], [['모두', p.weekly]]).map(([n, x]) => [n, W(x), W(x * (wk === 2400 ? MONTH_HOURS / 48 : WEEKS_PER_MONTH))]) : [] };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

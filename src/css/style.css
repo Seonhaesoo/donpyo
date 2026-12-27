@@ -814,3 +814,6 @@ html.fopen { overflow: hidden; }
   .tbl.cards tr.tap > :first-child::after { content: ''; position: absolute; right: 4px; top: 17px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .tbl.cards tr.tap:not(.shut) > :first-child::after { transform: rotate(-135deg); top: 21px; }
 }
+.colpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.colpick button { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 19px; background: var(--card); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+.colpick button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }

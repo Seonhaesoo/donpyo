@@ -88,6 +88,7 @@ export const TOOLS = [
   ['/vat/', '부가세', 'tax', 'pct', '부가세계산기 공급가액 간이과세 일반과세'],
   ['/income-tax/', '종합소득세', 'tax', 'doc', '종소세 소득세계산기 5월'],
   ['/gift-tax/', '증여세', 'tax', 'gift', '증여세계산기 자녀 부모 배우자 공제'],
+  ['/inherit-share/', '상속 지분', 'tax', 'people', '상속지분계산기 법정상속분 유류분 상속순위 배우자상속 상속비율'],
   ['/inheritance-tax/', '상속세', 'tax', 'people', '상속세계산기 일괄공제'],
   ['/capgain/', '양도소득세', 'tax', 'home', '양도세계산기 집 팔 때 1주택 비과세'],
   ['/acquisition-tax/', '취득세', 'tax', 'key', '취득세계산기 집 살 때 생애최초'],

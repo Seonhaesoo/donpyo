@@ -427,3 +427,20 @@
     });
   });
 })();
+
+/* 열이 8개 넘는 표는 휴대폰에서 단추로 고른 열 근처 세 칸만 보인다 */
+(function () {
+  if (window.innerWidth > 560) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.tbl:not(.cards)'), function (t) {
+    var H = t.querySelectorAll('thead th'), n = H.length - 1; if (n < 7 || t.scrollWidth - t.clientWidth < 45) return;
+    var R = t.querySelectorAll('tr'), i, bad = false; for (i = 0; i < R.length; i++) if (R[i].children.length !== n + 1) bad = true; if (bad) return;
+    var W = 3, box = document.createElement('div'); box.className = 'colpick'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '표에서 볼 칸 고르기');
+    var B = [], show = function (k) {
+      var s = Math.max(1, Math.min(k - 1, n - W + 1));
+      Array.prototype.forEach.call(R, function (r) { for (var j = 1; j <= n; j++) r.children[j].hidden = j < s || j >= s + W; });
+      B.forEach(function (b, j) { b.classList.toggle('on', j + 1 === k); b.setAttribute('aria-pressed', String(j + 1 === k)); });
+    };
+    for (i = 1; i <= n; i++) (function (k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = H[k].textContent.replace(/^(주|부양가족) ?/, ''); b.addEventListener('click', function () { show(k); }); B.push(b); box.appendChild(b); })(i);
+    t.parentNode.insertBefore(box, t); show(Math.ceil(n / 2)); t.scrollLeft = 0;
+  });
+})();

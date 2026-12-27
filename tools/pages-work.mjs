@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -632,5 +632,29 @@ ${section('이어서 계산하기', null, list([
   { href: '/averaging/', title: '물타기 계산기', sub: '더 사면 평단가가 얼마' }, { href: '/overseas-stock/', title: '해외주식 세금', sub: '250만원 넘게 벌었다면' },
   { href: '/compound/', title: '복리', sub: '오래 두면' }]))}
 <p class="note">근거: ${ext('https://www.law.go.kr/법령/증권거래세법시행령/제5조', '증권거래세법 시행령 제5조')}, ${ext('https://www.law.go.kr/법령/농어촌특별세법/제5조', '농어촌특별세법 제5조')}. 코스피는 거래세 0.05%와 농어촌특별세 0.15%를 더한 값입니다. 투자를 권하는 글이 아니에요.</p>` }));
+  }
+
+  { /* ---------- 상속 지분 ---------- */
+    const url = '/inherit-share/', J = (n) => ext(`https://www.law.go.kr/법령/민법/제${n}조`, `제${n}조`), fr = (x) => (x ? (x.b === 1 ? '전부' : `${x.a}/${x.b}`) : '–');
+    const rows = [1, 2, 3, 4, 5].map((k) => { const L = heirShare({ spouse: true, kids: k }).list; return { cells: [`자녀 ${k}명`, `<b>${fr(L[0])}</b>`, fr(L[1]), manwon(Math.round(1e5 * L[0].a / L[0].b) * 10000)] }; });
+    write(url, shell({ url, title: '상속 지분 계산기 — 배우자·자녀 몇 대 몇, 유류분까지', desc: '배우자와 자녀 수, 남긴 재산을 넣으면 한 사람이 얼마씩 받는지 나옵니다. 배우자는 자녀의 1.5배예요. 자녀가 없을 때 부모님과 형제자매 몫, 유언이 있어도 꼭 남겨야 하는 유류분까지.', scripts, body: `
+${crumb([['/', '홈'], [null, '상속 지분']])}
+<h1 class="title">상속 지분 계산기</h1>
+${box('heir', pick('spouse', '배우자', [['1', '배우자 있음', ' data-unit=""'], ['0', '배우자 없음', ' data-unit=""']]) + grid(field('money', '남긴 재산', '만원', '70,000'), field('kids', '자녀', '명', '2'), field('parents', '살아 계신 부모님', '명', '0'), field('sibs', '형제자매', '명', '0')), { spouse: '1', money: 70000, kids: 2, parents: 0, sibs: 0 })}
+<p class="note">재산에서 빚을 뺀 금액을 넣으세요. 자녀가 있으면 부모님과 형제자매는 받지 않습니다.</p>
+${section('배우자와 자녀가 나누면', '남긴 재산 10억원일 때', table(['', '배우자', '자녀 한 사람', '배우자 금액'], rows))}
+${ad()}
+${section('누가 먼저 받나', '앞 순서가 있으면 뒤는 받지 않습니다', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>자녀</b><p>배우자와 함께 받습니다. 배우자 몫은 자녀의 1.5배예요.</p></div></li><li><i aria-hidden="true">2</i><div><b>부모님</b><p>자녀도 손주도 없을 때. 배우자 몫은 부모님 한 분의 1.5배입니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>형제자매</b><p>배우자, 자녀, 부모님이 모두 없을 때.</p></div></li><li><i aria-hidden="true">4</i><div><b>4촌 안의 친척</b><p>위에 아무도 없을 때.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['꼭 이대로 나눠야 하나요', '아닙니다. 가족이 모두 뜻을 모으면 다르게 나눠도 됩니다. 뜻이 맞지 않을 때 기준이 되는 비율이에요.'],
+  ['유언으로 한 사람에게 다 줬어요', '배우자와 자녀는 법으로 정한 몫의 절반, 부모님은 3분의 1을 돌려 달라고 할 수 있습니다. 이걸 유류분이라고 합니다. 형제자매는 2024년부터 없어졌어요. 미리 받은 재산이 있으면 금액이 달라집니다.'],
+  ['먼저 세상을 떠난 자녀가 있어요', '그 자녀의 배우자와 아이들이 대신 받습니다. 자녀 수에 넣어 계산한 뒤, 그 몫을 다시 나누면 됩니다. 이때도 배우자는 아이의 1.5배예요.'],
+  ['빚이 더 많으면요', '안 날부터 3개월 안에 가정법원에 상속 포기나 한정승인을 신청할 수 있습니다.'],
+  ['사실혼이나 이혼한 배우자도 받나요', '받지 못합니다. 혼인신고가 되어 있는 배우자만 상속인이에요. 부모가 이혼했어도 자녀는 그대로 받습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/inheritance-tax/', title: '상속세 계산기', sub: '세금은 얼마나 나올까' }, { href: '/gift-tax/', title: '증여세 계산기', sub: '미리 물려준다면' },
+  { href: '/acquisition-tax/', title: '취득세', sub: '집을 물려받을 때' }]))}
+<p class="note">근거: 민법 ${J(1000)}, ${J(1003)}, ${J(1009)}, ${J(1019)}, ${J(1112)}. 다툼이 있거나 미리 받은 재산이 있으면 법률 상담을 받으세요.</p>` }));
   }
 }

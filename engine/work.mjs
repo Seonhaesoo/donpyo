@@ -103,6 +103,14 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 법정상속분 — 민법 제1000조(순위)·제1003조(배우자)·제1009조(배우자 5할 가산)·제1112조(유류분). 2026.3.17 시행 조문으로 확인. a/b 는 한 사람 몫 */
+export function heirShare({ spouse, kids = 0, parents = 0, sibs = 0 }) {
+  const g = (a, b) => (b ? g(b, a % b) : a), fr = (a, b) => { const d = g(a, b); return { a: a / d, b: b / d }; };
+  const [who, n, keep] = kids ? ['자녀', kids, 1 / 2] : parents ? ['부모님', parents, 1 / 3] : spouse ? ['', 0, 0] : ['형제자매', sibs, 0], tot = 2 * n + (spouse ? 3 : 0), list = [];
+  if (spouse) list.push({ who: '배우자', count: 1, keep: 1 / 2, ...fr(3, tot) });
+  if (n) list.push({ who, count: n, keep, ...fr(2, tot) });
+  return { list };
+}
 /* 국내 주식 — 팔 때 0.20%: 코스피 거래세 0.05%(증권거래세법 시행령 제5조, 2025.12.31 개정) + 농특세 0.15%(농어촌특별세법 제5조①5), 코스닥 거래세 0.20%. ETF는 없음 */
 export const STOCK_TAX = 0.002;
 export function stockProfit({ buy, sell, n, fee = 0, etf = false }) {
@@ -149,6 +157,15 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'heir') {
+    if (!(v.money > 0)) return { ask: '남긴 재산을 넣어 주세요' };
+    const n = (x) => Math.min(20, Math.max(0, Math.floor(x || 0))), r = heirShare({ spouse: v.spouse === '1', kids: n(v.kids), parents: Math.min(2, n(v.parents)), sibs: n(v.sibs) }), m = v.money * 10000;
+    if (!r.list.length) return { ask: '배우자, 자녀, 부모님, 형제자매 가운데 있는 분을 넣어 주세요' };
+    const f = r.list[0], eok = (x) => manwon(Math.round(x / 10000) * 10000);
+    return { label: `${f.who}${f.count > 1 ? ' 한 사람' : ''} 몫`, value: num(Math.round(m * f.a / f.b)), unit: '원', sub: f.b === 1 ? '혼자 모두 받아요' : `전체의 ${f.a}/${f.b}`,
+      tiles: r.list.map((x) => [`${x.who}${x.count > 1 ? ` ${x.count}명 · 한 사람` : ''}`, x.b === 1 ? '전부' : `${x.a}/${x.b}`]),
+      head: ['받는 사람', '법으로 정한 몫', '꼭 남겨야 하는 몫'], rows: r.list.map((x) => [x.who + (x.count > 1 ? ' (한 사람)' : ''), eok(m * x.a / x.b), x.keep ? eok(m * x.a / x.b * x.keep) : '없음']) };
+  }
   if (kind === 'stock') {
     if (!(v.buy > 0) || !(v.sell > 0) || !(v.n > 0)) return ASK;
     const o = { buy: v.buy, sell: v.sell, n: v.n, fee: v.fee || 0, etf: v.kind === 'etf' }, r = stockProfit(o), sg = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(Math.round(x)));

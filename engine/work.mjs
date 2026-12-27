@@ -103,6 +103,13 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 일용근로자 — 소득세법 제47조②(하루 15만원 공제)·제129조①4(6%)·제59조③(산출세액의 55% 공제)·제86조(1천원 미만은 안 뗌). 지방소득세 10%. 모아서 받으면 1천원 미만인지를 합계로 본다 */
+export function dayJob({ day, n = 1, lump = true, ins = 'job', year }) {
+  const one = Math.max(0, day - 150000) * 0.06 * 0.45, t10 = (x) => Math.floor(x / 10 + 1e-9) * 10, cut = (x) => (x < 1000 ? 0 : t10(x)), local = (x) => t10(x * 0.1);
+  let tax; if (lump) { const x = cut(t10(one) * n); tax = x + local(x); } else { const x = cut(one); tax = (x + local(x)) * n; }
+  const pay = day * n, r = insuranceSplit({ pay, nontax: 0, year }), i = ins === 'all' ? r.me : ins === 'job' ? r.employment : 0;
+  return { pay, tax, ins: i, net: pay - tax - i };
+}
 /* 법정상속분 — 민법 제1000조(순위)·제1003조(배우자)·제1009조(배우자 5할 가산)·제1112조(유류분). 2026.3.17 시행 조문으로 확인. a/b 는 한 사람 몫 */
 export function heirShare({ spouse, kids = 0, parents = 0, sibs = 0 }) {
   const g = (a, b) => (b ? g(b, a % b) : a), fr = (a, b) => { const d = g(a, b); return { a: a / d, b: b / d }; };
@@ -157,6 +164,15 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'dayjob') {
+    if (!(v.day > 0)) return { ask: '하루 일당을 넣어 주세요' };
+    if (v.day > 1000) return { ask: '일당을 만원 단위로 넣어 주세요 (15만원이면 15)' };
+    const n = Math.floor(v.n || 0); if (!(n > 0) || n > 31) return { ask: '한 달에 일한 날을 1일부터 31일까지 넣어 주세요' };
+    const y = +v.year, o = { n, lump: v.how === 'lump', ins: v.ins, year: y }, r = dayJob({ day: Math.round(v.day * 10000), ...o });
+    return { label: `${n}일 일하고 받는 돈`, value: num(r.net), unit: '원', sub: r.tax || r.ins ? `번 돈 ${W(r.pay)}에서 ${W(r.tax + r.ins)} 떼요` : '떼는 돈이 없어요',
+      tiles: [['번 돈', W(r.pay)], ['세금 (지방세 포함)', W(r.tax)], [v.ins === 'all' ? '4대보험' : '고용보험', W(r.ins)], ['하루에 남는 돈', W(Math.round(r.net / n))]],
+      head: ['일당', '세금', '받는 돈'], rows: [120000, 150000, 180000, 200000, 250000, 300000].map((d) => { const x = dayJob({ day: d, ...o }); return [manwon(d), W(x.tax), W(x.net)]; }) };
+  }
   if (kind === 'heir') {
     if (!(v.money > 0)) return { ask: '남긴 재산을 넣어 주세요' };
     const n = (x) => Math.min(20, Math.max(0, Math.floor(x || 0))), r = heirShare({ spouse: v.spouse === '1', kids: n(v.kids), parents: Math.min(2, n(v.parents)), sibs: n(v.sibs) }), m = v.money * 10000;

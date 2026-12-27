@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1051,6 +1051,7 @@ function toolsPage() {
   ex.set('/didimdol/', '연 5,000만·2억 30년 → 매달 <span class="num">93</span>만원쯤');
   ex.set('/newborn-loan/', '2년 안에 아기를 낳았다면 연 <span class="num">1.8~4.5</span>%');
   ex.set('/beotimmok/', '청년 1억 → 한 달 이자 <span class="num">208,333</span>원부터');
+  ex.set('/day-job/', '일당 20만원이면 세금 하루 <span class="num">1,480</span>원쯤');
   ex.set('/inherit-share/', '배우자와 자녀 둘, 7억이면 배우자 <span class="num">3억</span>');
   ex.set('/stock-profit/', '5만원에 100주 사서 6만원 → <span class="num">98만</span>원쯤');
   ex.set('/support/', '내 상황만 누르면 받을 수 있는 돈만 모아서');
@@ -2113,6 +2114,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
   { date: '2026-12-27', text: '<a href="/2027/">2027년 달라지는 돈</a>에서 내 월급을 넣으면 내년에 받을 돈이 바로 나옵니다.' },
+  { date: '2026-12-27', text: '하루 일하고 받는 돈에서 얼마를 떼는지 보는 <a href="/day-job/">일당 세금</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '배우자와 자녀가 얼마씩 받는지 보는 <a href="/inherit-share/">상속 지분</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '거래세와 수수료를 뺀 <a href="/stock-profit/">주식 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '내 상황을 누르면 받을 수 있는 돈만 모아 주는 <a href="/support/">받을 돈 찾기</a>를 만들었습니다.' },

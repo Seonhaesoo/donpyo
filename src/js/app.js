@@ -432,7 +432,7 @@
 (function () {
   if (window.innerWidth > 560) return;
   Array.prototype.forEach.call(document.querySelectorAll('.tbl:not(.cards)'), function (t) {
-    var H = t.querySelectorAll('thead th'), n = H.length - 1; if (n < 7 || t.scrollWidth - t.clientWidth < 45) return;
+    var H = t.querySelectorAll('thead th'), n = H.length - 1; if (n < 7 || t.scrollWidth - t.clientWidth < 20) return;
     var R = t.querySelectorAll('tr'), i, bad = false; for (i = 0; i < R.length; i++) if (R[i].children.length !== n + 1) bad = true; if (bad) return;
     var W = 3, box = document.createElement('div'); box.className = 'colpick'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '표에서 볼 칸 고르기');
     var B = [], show = function (k) {

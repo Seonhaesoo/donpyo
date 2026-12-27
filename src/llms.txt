@@ -17,6 +17,7 @@
 - 출산휴가급여 계산기: https://donpyo.com/maternity/
 - 로또 세금 계산기: https://donpyo.com/lotto-tax/
 - 이자 계산기: https://donpyo.com/interest/
+- 일용직 일당 세금 계산기: https://donpyo.com/day-job/
 - 상속 지분(법정상속분·유류분) 계산기: https://donpyo.com/inherit-share/
 - 주식 수익률(거래세·수수료) 계산기: https://donpyo.com/stock-profit/
 - 받을 수 있는 지원금 찾기: https://donpyo.com/support/

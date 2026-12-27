@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -656,5 +656,27 @@ ${section('이어서 계산하기', null, list([
   { href: '/inheritance-tax/', title: '상속세 계산기', sub: '세금은 얼마나 나올까' }, { href: '/gift-tax/', title: '증여세 계산기', sub: '미리 물려준다면' },
   { href: '/acquisition-tax/', title: '취득세', sub: '집을 물려받을 때' }]))}
 <p class="note">근거: 민법 ${J(1000)}, ${J(1003)}, ${J(1009)}, ${J(1019)}, ${J(1112)}. 다툼이 있거나 미리 받은 재산이 있으면 법률 상담을 받으세요.</p>` }));
+  }
+
+  { /* ---------- 일당 세금 ---------- */
+    const url = '/day-job/', J = (n, t) => ext(`https://www.law.go.kr/법령/소득세법/제${n}조`, `제${n}조(${t})`);
+    write(url, shell({ url, title: `일용직 세금 계산기 ${NY} — 일당에서 얼마 떼나`, desc: '일당과 일한 날을 넣으면 세금과 고용보험을 떼고 받는 돈이 나옵니다. 하루 15만원까지는 세금이 없어요. 날마다 받을 때와 모아서 받을 때, 4대보험까지 떼는 8일 기준도 알려 드립니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '일당 세금']])}
+<h1 class="title">일용직 세금 계산기</h1>
+${box('dayjob', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('day', '하루 일당', '만원', '20'), field('n', '한 달에 일한 날', '일', '7')) + sets('일당 예시', [['15만', 'day=15'], ['18만', 'day=18'], ['25만', 'day=25']]) + pick('how', '받는 방법', [['lump', '모아서 받기', ' data-unit=""'], ['daily', '날마다 받기', ' data-unit=""']]) + pick('ins', '보험', [['job', '고용보험만', ' data-unit=""'], ['all', '4대보험', ' data-unit=""'], ['none', '안 뗌', ' data-unit=""']]), { year: String(NY), day: 20, n: 7, how: 'lump', ins: 'job' })}
+<p class="note">한 달에 8일 이상 일하면 국민연금과 건강보험도 떼는 곳이 많습니다. 그때는 「4대보험」을 누르세요.</p>
+${section('하루 세금은 이렇게 나옵니다', '일당 20만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>15만원을 뺍니다</b><p>200,000 − 150,000 = 50,000원. 일당이 15만원까지면 세금이 없어요.</p></div></li><li><i aria-hidden="true">2</i><div><b>6%를 곱합니다</b><p>50,000 × 6% = 3,000원</p></div></li><li><i aria-hidden="true">3</i><div><b>55%를 깎아 줍니다</b><p>3,000 − 1,650 = 1,350원</p></div></li><li><i aria-hidden="true">4</i><div><b>지방소득세 10%를 더합니다</b><p>1,350 + 130 = 1,480원</p></div></li></ol>`)}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['날마다 받으면 왜 세금이 줄어드나요', '한 번에 떼는 소득세가 1,000원이 안 되면 떼지 않습니다. 일당 18만원은 하루 810원이라 날마다 받으면 0원이고, 며칠 치를 모아 받아 1,000원이 넘으면 떼요.'],
+  ['연말정산이나 5월 신고를 해야 하나요', '아닙니다. 일당에서 세금을 떼면 그걸로 끝나요. 다른 소득이 있어도 합치지 않습니다.'],
+  ['어디까지 일용직인가요', '일한 날이나 시간으로 돈을 받고, 같은 곳에서 석 달 넘게 이어서 일하지 않는 사람입니다. 건설 현장은 1년까지예요. 그보다 길어지면 일반 직원처럼 월급 세금을 뗍니다.'],
+  ['3.3%를 떼던데요', '일용직이 아니라 프리랜서로 신고한 경우입니다. 5월에 종합소득세 신고를 하면 돌려받을 때가 많아요. 회사가 시키는 시간에 나가 일했다면 일용직이 맞는지 물어보세요.'],
+  ['근로장려금도 받을 수 있나요', '받을 수 있습니다. 회사가 일당을 국세청에 신고해야 소득으로 잡혀요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/juhyu/', title: '주휴수당', sub: '일주일에 15시간 넘게 일했다면' }, { href: '/hourly/', title: '알바 월급', sub: '시급과 주 몇 시간' },
+  { href: '/freelance/', title: '프리랜서 3.3%', sub: '3.3%를 떼고 받았다면' }, { href: '/eitc/', title: '근로장려금', sub: '받을 수 있는지' }]))}
+<p class="note">근거: 소득세법 ${J(47, '하루 15만원')}, ${J(59, '55% 공제')}, ${J(86, '1천원 미만')}, ${ext('https://www.law.go.kr/법령/소득세법시행령/제20조', '시행령 제20조(일용근로자)')}, ${ext('https://www.law.go.kr/법령/국민연금법시행령/제2조', '국민연금법 시행령 제2조(8일)')}. 원 단위를 버리는 방법에 따라 몇십 원 다를 수 있어요.</p>` }));
   }
 }

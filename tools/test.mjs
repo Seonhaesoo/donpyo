@@ -476,6 +476,8 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(lv.live === 525533 && lv.home === 381000 && W.livingAid({ n: 4 }).caps.live === 2217563 && W.livingAid({ n: 4 }).caps.house === 3326345 && l2.live === 0 && l2.home === Math.round(381000 - (1050000 - 875533) * 0.3), '생계·주거급여 2027');
   const sp = W.stockProfit({ buy: 50000, sell: 60000, n: 100, fee: 0.015 });
   ok(sp.tax === 12000 && Math.round(sp.fees) === 1650 && Math.round(sp.net) === 986350 && Math.abs(W.stockProfit({ buy: 50000, sell: W.stockProfit({ buy: 50000, sell: 1, n: 1, fee: 0.015 }).even, n: 1, fee: 0.015 }).net) < 1e-6, '주식 수익률 — 본전 값에 팔면 0원');
+  { const j = (day, n, lump) => W.dayJob({ day, n, lump, ins: 'none', year: 2026 }).tax;
+    ok(j(200000, 1, true) === 1480 && j(150000, 20, true) === 0 && j(180000, 7, false) === 0 && j(180000, 7, true) === 5670 + 560 && j(187000, 1, false) === 0 && j(188000, 1, false) === 1120, '일당 세금 — 15만원·55%·1천원 미만', [j(200000,1,true),j(180000,7,true),j(188000,1,false)].join()); }
   { const h = (o) => W.heirShare(o).list.map((x) => `${x.who}${x.count}:${x.a}/${x.b}`).join(' ');
     ok(h({ spouse: true, kids: 2, parents: 2 }) === '배우자1:3/7 자녀2:2/7' && h({ spouse: true, parents: 1 }) === '배우자1:3/5 부모님1:2/5' && h({ spouse: true, sibs: 3 }) === '배우자1:1/1' && h({ kids: 3 }) === '자녀3:1/3' && h({ sibs: 2 }) === '형제자매2:1/2' && h({}) === '', '상속 지분 — 순위와 1.5배'); }
   { const vmw2 = await import('node:vm'), { makeBundle: mbw, WORK_PARTS } = await import('./bundle.mjs'), run = (o) => { const c = { window: {}, Date }; vmw2.runInNewContext(mbw(200000, o), c); return c.window.Donpyo; }, big = run(), sm = run(WORK_PARTS);

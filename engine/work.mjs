@@ -117,6 +117,11 @@ export function shift({ from, to, rest = 0 }) {
 export const hm = (m) => { const h = Math.floor(m / 60), x = Math.round(m % 60); return h && x ? `${h}시간 ${x}분` : x ? `${x}분` : `${h}시간`; };
 /* 코인 세금 — 소득세법 64조의3제2항(250만원 빼고 20%, 지방소득세 2%)·46조의3(손실 3년), 2029.1.1 이후 파는 것부터(법률 제22151호). 만원이 아니라 원 */
 export function coinTax({ sell, buy, fee = 0, loss = 0 }) { const gain = sell - buy - fee, after = Math.max(0, gain - loss), base = Math.max(0, after - 2500000), tax = Math.floor(base * 0.2 / 10) * 10, local = Math.floor(tax * 0.1 / 10) * 10; return { gain, base, tax, local, total: tax + local }; }
+/* 중소기업 취업자 소득세 감면 — 조특법 제30조(법률 제22152호, 2027.1.1 시행): 소득세의 90%(청년)·70~90%(60세 이상·장애인·경력단절), 1년 200만원까지. 지방소득세는 줄어든 소득세의 10%. 매달 떼는 간이세액으로 어림 */
+export function smeCut({ pay, nontax = 0, rate, year }) {
+  const p = netPay({ monthly: pay, nontax: Math.min(nontax, pay), year }), tax = p.tax * 12, cut = Math.min(tax * rate, 2000000);
+  return { tax: tax * 1.1, cut: cut * 1.1, left: (tax - cut) * 1.1, capped: tax * rate > 2000000 };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -227,6 +232,13 @@ export function workView(kind, v) {
     return { label: late ? '내야 할 세금' : '2028년까지 팔면 세금', value: num(late ? r.total : 0), unit: '원', sub: !late ? `아직 세금을 매기지 않아요. 2029년에 팔면 ${W(r.total)}` : r.total ? `소득세 ${W(r.tax)} + 지방소득세 ${W(r.local)}` : r.gain > 0 ? '1년에 250만원까지는 세금이 없어요' : '신고해 두면 3년 동안 다음 이익에서 빼 줘요',
       tiles: [['번 돈', sg(r.gain)], ['세금 매기는 돈', W(late ? r.base : 0)], ['손에 남는 이익', sg(r.gain - (late ? r.total : 0))], ['세금 비율', r.gain > 0 && late ? `${(r.total / r.gain * 100).toFixed(1)}%` : '0%']],
       head: ['1년에 번 돈', '2028년까지', '2029년부터'], rows: [250, 500, 1000, 3000, 5000, 10000].map((g) => [manwon(g * 10000), '0원', W(coinTax({ sell: g * 10000, buy: 0 }).total)]) };
+  }
+  if (kind === 'sme') {
+    if (!(v.pay > 0)) return { ask: '세전 월급을 넣어 주세요' };
+    const young = v.who === '1', o = { nontax: v.nontax ? +v.nontax : 0, rate: young ? 0.9 : 0.7, year: v.year }, r = smeCut({ ...o, pay: v.pay * 10000 }), y = young ? 5 : 3;
+    return { label: '한 달에 덜 내는 세금', value: num(Math.round(r.cut / 12)), unit: '원', sub: !r.cut ? '이 월급에서는 떼는 소득세가 없어요' : r.capped ? '1년에 깎아 주는 소득세는 200만원까지예요' : `세금의 ${young ? 90 : 70}%를 깎아 줘요`,
+      tiles: [['지금 세금 (한 달)', W(r.tax / 12)], ['감면받으면', W(r.left / 12)], ['1년에', W(r.cut)], [`${y}년이면`, W(r.cut * y)]],
+      head: ['세전 월급', '한 달에', '1년에'], rows: [250, 300, 350, 400, 500].map((m) => { const q = smeCut({ ...o, pay: m * 10000 }); return [`${m}만원`, W(q.cut / 12), W(q.cut)]; }) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

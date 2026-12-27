@@ -800,6 +800,7 @@ ${section('자주 보는 조합', null, list([
   { href: loanUrl(10000, 20, 0.04), title: '1억 · 20년 · 4.0%', value: L.annuityPayment(100000000, 0.04, 240) },
   { href: loanUrl(50000, 40, 0.045), title: '5억 · 40년 · 4.5%', value: L.annuityPayment(500000000, 0.045, 480) },
 ]))}
+${section('나라에서 싸게 빌려주는 대출', null, GOV_LIST)}
 ${section('이어서 계산하기', null, list([{ href: '/prepay-fee/', title: '중도상환수수료 계산기', sub: '미리 갚으면 얼마, 언제 0원 되나' }, { href: '/dsr/', title: '대출 한도 (DSR)', sub: '내 연봉으로 얼마까지' }]))}`;
   write('/loan/', shell({ url: '/loan/', title: '대출 이자·상환 계산기 — 매달 갚는 돈, 총 이자, 상환 방식 비교', desc: '금액과 기간, 금리만 넣으면 매달 갚는 돈과 총 이자가 나옵니다. 원리금균등·원금균등·만기일시와 거치 기간을 견주고, 3천만원부터 10억원까지 10~40년, 연 2.5~7% 상환액 표도 볼 수 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
@@ -933,6 +934,8 @@ ${section('시급 × 주 시간', '월급(세전, 원) · 칸을 누르면 주�
   write('/hourly/', shell({ url: '/hourly/', title: `알바 월급 계산기 ${YEAR} — 주휴수당 포함, 4대보험·3.3% 뗀 실수령`, desc: `시급과 하루 시간, 일주일에 며칠만 넣으면 주휴수당과 월급, 4대보험이나 3.3%를 뗀 금액이 나옵니다. ${YEAR}년 최저임금 ${num(R0.minWage)}원부터 시급 2만원까지, 주 10시간부터 40시간까지 주휴수당을 포함한 알바 월급 표도 있습니다.`, body, nav: 'hourly', scripts: ['/js/engine.js', '/js/hourly.js'] }));
 }
 
+const GOV_LIST = list([{ href: '/didimdol/', title: '디딤돌대출', sub: '집 살 때 · 연 2.85~4.15%' }, { href: '/newborn-loan/', title: '신생아 특례대출', sub: '2년 안에 아기를 낳았다면 · 연 1.8~4.5%' }, { href: '/beotimmok/', title: '버팀목 전세대출', sub: '전세 얻을 때 · 청년 연 2.2~3.3%' }]);
+
 /* ---------- 홈·문서 ---------- */
 function home() {
   const popular = [3000, 3600, 4200, 5000, 6000].map((m) => ({ href: salaryUrl(m), title: `연봉 ${manwon(m * 10000)}`, value: netPay({ annual: m * 10000, nontax: NT }).net }));
@@ -944,12 +947,12 @@ function home() {
 <form class="quick fhome" data-finder data-idle="home-tools" action="/tools/"><div class="fin1"><input type="search" name="q" placeholder="퇴직금, 연봉 5000" aria-label="계산기 이름이나 금액" autocomplete="off" enterkeyhint="go"><button class="btn" type="submit">찾기</button></div><div class="quick-ex"><button type="button" data-try="연봉 4200">연봉 4200</button><button type="button" data-try="월급 300">월급 300</button><button type="button" data-try="2억 30년 4.5%">2억 30년 4.5%</button></div><div class="fbox" hidden></div></form>
 <div id="home-tools"><section class="section tsec" id="recent" hidden><h2>최근 쓴 계산기</h2><div class="tls"></div></section>
 <section class="section tsec"><h2>많이 찾는 계산기</h2><div class="tls">${POP.map(tlTile).join('')}</div></section>
-<section class="section tsec"><h2>갈래별로 보기</h2><div class="cats" data-cats role="group" aria-label="갈래">${Object.entries(CATS).map(([k, t], i) => `<button type="button" data-cat="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>${Object.keys(CATS).map((k, i) => `<div class="tls" data-pane="${k}"${i ? ' hidden' : ''}>${TOOLS.filter((t) => t[2] === k).map(tlTile).join('')}</div>`).join('')}<p class="tmore"><a href="/tools/">예시와 함께 모두 보기 →</a></p></section></div>
 <section class="section"><h2>이번 달 챙길 것</h2><div class="todo">
 ${yearendFeature()}
 <a class="feature" href="/2027/"><span class="feature-mark">27</span><span class="feature-text"><b>2027년 달라지는 돈 — 최저임금 10,700원, 국민연금 10%</b><span>건강보험은 동결 · 내 월급 실수령이 얼마나 달라지는지 표로</span></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-<a class="feature" href="/couple/"><span class="feature-mark">둘</span><span class="feature-text"><b>둘이 합쳐 얼마까지 빌릴 수 있을까</b><span>링크 하나 보내면 상대는 연봉만 넣으면 끝. 합산 대출 한도와 전세 여력까지</span></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="#8A948E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<a class="feature" href="/2027/tax/"><span class="feature-mark">세</span><span class="feature-text"><b>2027년 바뀌는 세금 — 프리랜서 2.2%, 월세 공제 1,400만원</b><span>근로장려금·양도세·종부세까지 한 표로</span></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="#8A948E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 </div></section>
+<section class="section tsec"><h2>갈래별로 보기</h2><div class="cats" data-cats role="group" aria-label="갈래">${Object.entries(CATS).map(([k, t], i) => `<button type="button" data-cat="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>${Object.keys(CATS).map((k, i) => `<div class="tls" data-pane="${k}"${i ? ' hidden' : ''}>${TOOLS.filter((t) => t[2] === k).map(tlTile).join('')}</div>`).join('')}<p class="tmore"><a href="/tools/">예시와 함께 모두 보기 →</a></p></section></div>
 ${section('많이 보는 연봉표', null, list(popular))}
 ${section('읽을거리', '계산 뒤에 있는 규칙을 풀어 쓴 글', list(GUIDES.slice(0, 6).map((g) => ({ href: guideUrl(g.slug), title: gtitle(g) }))) + `<p class="sub" style="margin-top:8px"><a href="/guide/">서재 전체 보기 →</a></p>`)}
 <section class="section intro"><p class="intro-label">돈표 이야기</p><h2>돈표는 이렇게 계산해요</h2><ol class="steps"><li><i aria-hidden="true">1</i><div><b>공식 기준으로 직접 계산합니다</b><p>소득세는 국세청 근로소득 간이세액표 원문을 그대로 조회하고, 4대보험은 ${YEAR}년 고시 요율을, 세금·수당·연금은 법령 조문의 산식을 씁니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>원 단위까지 맞춰 봅니다</b><p>금액별 표와 계산기는 같은 계산 엔진에서 나옵니다. 공식 계산 사례와 원 단위까지 맞는지 확인하는 자동 테스트를 배포할 때마다 돌립니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>요율이 바뀌면 다시 계산합니다</b><p>최저임금·4대보험 요율·구직급여 상한·기준금리는 매달 공식 발표를 확인하고, 바뀐 값은 모든 페이지에 한 번에 반영됩니다. 결과는 참고용이며 상여·수당 구조나 개인별 공제에 따라 실제 금액은 다를 수 있습니다.</p></div></li></ol><div class="intro-links"><a href="/method/">계산 기준과 출처</a><a href="/guide/">서재: 숫자 뒤의 규칙</a><a href="/about/">돈표 소개</a></div></section>
@@ -1446,7 +1449,8 @@ ${crumb([['/', '홈'], [null, '대출 한도']])}
 <h1 class="title">대출 한도 계산기 (DSR)</h1>
 ${dsrCalc()}
 ${section('이어서 계산하기', null, list([{ href: '/loan/', title: '대출 이자·상환 계산기', sub: '매달 얼마씩, 이자는 모두 얼마' }, { href: '/ltv/', title: '집값으로 보는 한도 (LTV)', sub: '규제지역·수도권·지방' }]))}
-${section('연봉별 대출 한도표 (DSR 40%)', '30년 원리금균등 · 다른 대출이 없고 스트레스 금리를 얹지 않았을 때(원) · 연봉을 누르면 기간·금리별 표와 부부 합산', table(['연봉', '월 상환 여력', '3.5%', '4.5%', '5.5%'], rows))}`;
+${section('나라에서 싸게 빌려주는 대출', null, GOV_LIST)}
+<details class="fold"><summary><span>연봉별 대출 한도표</span><em>30년, DSR 40%</em></summary>${table(['연봉', '월 상환 여력', '3.5%', '4.5%', '5.5%'], rows)}</details>`;
   write('/dsr/', shell({ url: '/dsr/', title: '대출 한도 계산기 — 연봉으로 얼마까지, DSR 40%·스트레스 금리', desc: '연봉과 다른 대출, 금리, 기간을 넣으면 DSR 40%로 빌릴 수 있는 돈과 매달 갚는 돈이 나옵니다. 수도권·지방 스트레스 금리를 얹은 한도와 연봉 2,000만원부터 3억원까지 한도표도 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
@@ -1541,17 +1545,17 @@ function year2027Pages() {
       { cells: ['최저임금 월급 (209시간)', won(mw1), `<b>${won(mw2)}</b>`, `+${won(mw2 - mw1)}`] },
       { cells: ['국민연금 (근로자)', pct(R0.pension, 2), `<b>${pct(R2.pension, 2)}</b>`, '합계 9.5% → 10%'] },
       { cells: ['건강보험 (근로자)', pct(R0.health, 3), `<b>${pct(R2.health, 3)}</b>`, '7.19% 동결'] },
-      { cells: ['장기요양', `건강보험료의 ${pct(R0.care, 2)}`, `<b>${pct(R2.care, 2)}</b>`, '12월 22일 확정'] },
-      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), pct(R2.employment, 1), '정부안 1.0% (시행령 개정 전)'] },
+      { cells: ['장기요양 (건강보험료의)', pct(R0.care, 2), `<b>${pct(R2.care, 2)}</b>`, '12월 22일 확정'] },
+      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), `${pct(R2.employment, 1)}<br>1.0% 검토 중`, ''] },
       { cells: ['월급 300만원 실수령', won(p300a.net), `<b>${won(p300.net)}</b>`, `${won(p300.net - p300a.net)} (국민연금 +${won(p300.pension - p300a.pension)} · 장기요양 +${won(p300.care - p300a.care)})`] },
       { cells: ['연봉 4,200만원 월 실수령', won(s42a.net), `<b>${won(s42b.net)}</b>`, won(s42b.net - s42a.net)] },
     ];
     const body = `
 ${crumb([['/', '홈'], [null, '2027년 달라지는 돈']])}
 <h1 class="title">2027년 달라지는 돈 — 최저임금·4대보험·실수령액</h1>
-<p class="meta">확정: 최저임금 ${num(w2)}원(7월 14일 의결) · 국민연금 10% · 건강보험료율 7.19% 동결(9월 8일) · 장기요양 ${pct(R2.care, 2)}(12월 22일) · 아직: 고용보험료율</p>
-${lead(`2027년 1월부터 최저임금이 시급 <b>${num(w2)}원</b>(월급 ${won(mw2)})으로 ${pct(w2 / R0.minWage - 1)} 오르고, 국민연금 보험료율은 연금개혁 일정대로 <b>10%</b>(근로자 ${pct(R2.pension, 2)})가 됩니다. 건강보험료율은 7.19%로 동결이지만 장기요양보험료율은 건강보험료의 ${pct(R0.care, 2)}에서 <b>${pct(R2.care, 2)}</b>로 오릅니다. 월급이 그대로면 실수령액은 이 두 가지 인상분만큼 줄어듭니다. 월급 300만원이면 한 달 ${won(p300a.net - p300.net)}이 덜 들어옵니다.`)}
-${section('2026년 → 2027년', null, table(['항목', '2026년', '2027년', '차이·비고'], rows))}
+<p class="meta">최저임금 ${num(w2)}원 · 국민연금 10% · 건강보험 동결 · 고용보험은 아직</p>
+${lead(`월급이 그대로면 2027년에는 손에 쥐는 돈이 조금 줄어듭니다. 월급 300만원이면 한 달 <b>${won(p300a.net - p300.net)}</b>이에요. 국민연금과 장기요양보험료가 오르기 때문입니다.`)}
+${section('2026년 → 2027년', null, table(['', '2026년', '2027년'], rows.map((x) => ({ cells: x.cells.slice(0, 3) }))))}
 ${ad()}
 ${section('세금도 바뀝니다', '12월 22일 공포', list([{ href: '/2027/tax/', title: '2027년 바뀌는 세금 모아 보기', sub: '프리랜서 3.3% → 2.2%, 월세 공제 1,400만원, 근로장려금 최대 360만원' }]))}
 ${section('무엇이 확정됐나', null, `<div class="doc">

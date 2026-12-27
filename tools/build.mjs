@@ -388,6 +388,8 @@ const NT = 200000;                                  /* 기본 비과세 식대 �
 const nearest = (arr, v) => arr.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
 const salaryUrl = (m) => `/salary/${m}/`;
 const monthlyUrl = (m) => `/monthly/${m}/`;
+/* 금액 쪽에서 다른 금액으로 바로 건너가는 칸 */
+const otherPay = (kind, ex) => `<form class="quick q-mini" data-quick="${kind}" ${kind === 'salary' ? `data-pages="${SALARIES.join()}"` : 'data-step="10"'} data-min="${kind === 'salary' ? 2000 : 150}" data-max="${kind === 'salary' ? 30000 : 1000}"><div class="quick-row"><label for="q-other">다른 ${kind === 'salary' ? '연봉' : '월급'}</label><div class="quick-in"><input id="q-other" type="text" inputmode="numeric" placeholder="${ex}"><span>만원</span></div><button class="btn" type="submit">보기</button></div></form>`;
 const netUrl = (m) => `/net/${m}/`;
 const loanUrl = (a, y, r) => `/loan/${a}/${y}/${rateSlug(r)}/`;
 const retireUrl = (p, y) => `/retire/${p}/${y}/`;
@@ -471,9 +473,9 @@ function nextYearBlock(gross, { nontax = NT, dependents = 1, tail = '' } = {}) {
   else why = `가장 큰 변화는 국민연금입니다. 보험료율이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}로 0.25%p 오르면서 과세 급여 ${won(a.taxable)} × 0.25%p = ${won(diff('pension'))}이 매달 더 나갑니다. 건강보험료율(7.19%)과 간이세액표는 그대로입니다.`;
   if (biggest.k === 'pension' && biggest.d !== 0) why += careTxt;
   const prov = provisionalNote(R2, Y2);
-  return section(`${Y2}년 1월부터 달라지는 내 월급`, `세전 월급 ${won(gross)}이 그대로일 때 · ${Y2}년 요율 · 부양가족 ${dependents === 1 ? '본인' : dependents + '인'} · 비과세 ${nontax ? won(nontax) : '없음'} · 월 기준 · 원`,
+  return section(`${Y2}년 1월부터 달라지는 내 월급`, `세전 월급 ${won(gross)}이 그대로일 때 · 원`,
     table(['항목', `${YEAR}년`, `${Y2}년`, '차이'], rows)
-    + `<p class="sub" style="margin-top:8px">${why}${prov ? ' ' + prov : ''}</p>${tail}`
+    + `<div class="doc"><details class="qa-d"><summary>${b.net < a.net ? '왜 줄어드나요' : '무엇이 바뀌나요'}</summary><p>${why}${prov ? ' ' + prov : ''}</p></details></div>${tail}`
     + list([{ href: '/2027/rates/', title: `${Y2}년 4대보험 요율표`, sub: `국민연금 ${pct(R2.pension * 2, 0)} · 건강보험 7.19% 동결 · 무엇이 확정됐는지` }]));
 }
 
@@ -555,6 +557,7 @@ ${crumb([['/salary/', '연봉 실수령액'], [null, m >= 10000 ? `${Math.floor(
 <h1 class="title">연봉 ${manwon(annual)} 실수령액</h1>
 <p class="meta">${NY_ON ? `${NY}년 요율(${nyShort()})` : `${YEAR}년 1월 요율`} · 국세청 간이세액표 · 부양가족 본인 1인 · 식대 비과세 20만원 포함 기준</p>
 ${payVariants(annual)}
+${otherPay('salary', m + 500 > 30000 ? 5000 : m + 500)}
 <button class="btn btn-share" type="button" data-share-card data-l1="연봉 ${manwon(annual)}" data-l2="${num(NY_ON ? netNY({ annual, nontax: NT }).net : p.net)}" data-l3="월 실수령액 · ${NY_ON ? `${NY}년 1월부터` : `${YEAR}년`} · 식대 20만원 포함" data-l4="근로소득자 중 상위 ${rk.topPct}%">실수령액 카드 저장</button>
 ${lead(`연봉 ${manwon(annual)}은 세전 월급 ${won(p.gross)}이고, ${NY_ON ? `${YEAR}년 요율로 ` : ''}4대보험 ${won(p.insurance)}과 소득세·지방소득세 ${won(p.taxTotal)}을 빼면 매달 ${won(p.net)}을 받습니다. 연말정산 근로소득자 가운데 상위 ${rk.topPct}%에 해당하고, 30대 평균 월소득 ${manwon(AGE.groups[2].mean)}보다 ${p.gross >= AGE.groups[2].mean ? won(p.gross - AGE.groups[2].mean) + ' 많습니다' : won(AGE.groups[2].mean - p.gross) + ' 적습니다'}. 연봉이 300만원 오르면 손에 오는 돈은 월 ${won(netPay({ annual: annual + 3000000, nontax: NT }).net - p.net)} 늘어납니다.`)}
 ${nextYearBlock(p.gross)}
@@ -631,6 +634,7 @@ ${crumb([['/monthly/', '월급 실수령액'], [null, `${num(Math.floor(m / 100)
 <h1 class="title">월급 ${manwon(gross)} 세후 실수령액</h1>
 <p class="meta">세전 월급 기준 · 식대 비과세 20만원 포함 · ${NY_ON ? `${NY}년 요율(${nyShort()})` : `${YEAR}년 1월 요율`} · 연봉으로는 ${manwon(gross * 12)}</p>
 ${payVariants(gross * 12)}
+${otherPay('monthly', m + 50 > 1000 ? 300 : m + 50)}
 ${lead(`월급 ${manwon(gross)}은 4대보험 ${won(p.insurance)}과 소득세·지방소득세 ${won(p.taxTotal)}을 빼면 ${NY_ON ? `${YEAR}년 기준 ${won(p.net)}이 통장에 들어오고, ${NY}년 1월부터는 <b>${won(q.net)}</b>${q.net !== p.net ? `(월 ${won(Math.abs(p.net - q.net))} ${q.net < p.net ? '감소' : '증가'})` : ''}입니다` : `${won(p.net)}이 통장에 들어옵니다`}. 연봉으로는 ${manwon(gross * 12)}이고 연말정산 근로소득자 가운데 상위 ${RK.rank(gross * 12).topPct}% 수준입니다. 부양가족이 많으면 실수령이 늘고, 식대 비과세가 없으면 줄어듭니다. 위 버튼으로 바꿔 보세요.`)}
 ${nextYearBlock(gross)}
 ${section('이웃 월급', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ monthly: v * 10000, nontax: NT }).net, href: monthlyUrl(v), on: v === m }))))}

@@ -821,3 +821,9 @@ html.fopen { overflow: hidden; }
 .send { position: absolute; right: 14px; top: 12px; min-height: 36px; padding: 0 13px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 18px; background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .send:hover { background: rgba(255, 255, 255, 0.14); }
 [data-work] .hero-label { padding-right: 104px; }
+.quick.q-mini { margin: 10px 0; padding: 10px 12px 10px 16px; box-shadow: none; }
+.q-mini label { flex: none; font-size: 14px; font-weight: 600; }
+.q-mini .quick-in { min-width: 0; }
+.q-mini .quick-in input { font-size: 19px; }
+.q-mini .btn { flex: none; margin: 0; width: auto; padding: 0 18px; min-height: 44px; }
+.q-mini input::placeholder { color: var(--ghost); font-weight: 400; }

@@ -817,3 +817,7 @@ html.fopen { overflow: hidden; }
 .colpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .colpick button { min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 19px; background: var(--card); color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
 .colpick button.on { background: var(--green); border-color: var(--green); color: #fff; font-weight: 700; }
+[data-work] .hero { position: relative; }
+.send { position: absolute; right: 14px; top: 12px; min-height: 36px; padding: 0 13px; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 18px; background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.send:hover { background: rgba(255, 255, 255, 0.14); }
+[data-work] .hero-label { padding-right: 104px; }

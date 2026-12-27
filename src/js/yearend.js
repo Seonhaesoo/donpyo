@@ -121,7 +121,7 @@
     if (r.usedStandard) rows.push(['표준세액공제', '−' + num(r.standard)]);
     else rows.push(['보험료', '−' + num(r.ins)], ['의료비', '−' + num(r.med)], ['교육비', '−' + num(r.edu)], ['월세', '−' + num(r.rent)], ['기부금', '−' + num(r.don)]);
     rows.push(['결정세액 (소득세)', num(r.determined)], ['지방소득세', num(r.local)], ['미리 낸 세금 (' + (prepaidIn > 0 ? '직접 넣은 소득세' : '간이세액 12개월') + ' + 지방세)', num(r.prepaidTotal)]);
-    $('ye-rows').innerHTML = rows.map(function (x) { return '<div class="lg-row"><div class="lbl"><span>' + x[0] + '</span></div><span class="num">' + x[1] + '</span></div>'; }).join('');
+    $('ye-rows').innerHTML = rows.filter(function (x) { return !/^[−-]0$/.test(x[1]); }).map(function (x) { return '<div class="lg-row"><div class="lbl"><span>' + x[0] + '</span></div><span class="num">' + x[1] + '</span></div>'; }).join('');
     var tips = [];
     var th = Math.round(gross * 0.25);
     var used = val('ye-credit') * 10000 + val('ye-check') * 10000;

@@ -23,8 +23,8 @@ export function buildDec(ctx) {
     const rows = gains.map((g) => { const t = OS.overseasTax(g); return { cells: [manwon(g), num(t.base), `<b>${num(t.total)}</b>`] }; });
     const body = `
 ${crumb([['/', '홈'], [null, '해외주식 양도세']])}
-<h1 class="title">해외주식 양도세 계산기 — 연말에 손실 정리하면 얼마 줄까</h1>
-<p class="meta">${2026}년 귀속 · 기본공제 연 250만원 · 세율 22%(양도소득세 20% + 지방소득세 2%) · 결제일 기준 · 신고 2027년 5월 1~31일</p>
+<h1 class="title">해외주식 세금 계산기</h1>
+<p class="meta">1년에 250만원 넘게 번 돈에 22% · 신고는 2027년 5월</p>
 ${tiles([{ label: '기본공제 (1년)', value: '250만원' }, { label: '세율', value: '22%' }, { label: '1,000만원 벌면', value: won(OS.overseasTax(10000000).total) }])}
 ${lead(`해외주식은 1년 동안 판 종목의 <b>이익과 손실을 모두 더한 뒤</b> 250만원을 빼고 22%를 매깁니다. 그래서 연말 전에 손실 난 종목을 팔면 그만큼 세금이 줄고, 이익이 250만원에 못 미치면 남은 공제만큼 이익을 확정해 둘 수 있습니다. 손실은 다음 해로 넘어가지 않으니 <b>올해 안에(결제일 기준)</b> 정리해야 합니다. 1,000만원을 벌고 손실 300만원을 정리하면 세금이 ${won(ex.now.total)}에서 ${won(ex.afterLoss.total)}으로 ${won(ex.saveByLoss)} 줄어듭니다.`)}
 <form class="quick ye-form" id="os-form">
@@ -116,7 +116,7 @@ ${section('이어서 계산하기', null, list([
     const e45 = WS.wolseCredit({ annual: 45000000, rent: 600000 }), e28 = WS.wolseCredit({ annual: 28000000, rent: 600000 });
     const body = `
 ${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '월세 세액공제']])}
-<h1 class="title">월세 세액공제 계산기 — 연말정산에서 얼마 돌려받나</h1>
+<h1 class="title">월세 세액공제 계산기</h1>
 <p class="meta">2026년 귀속 · 총급여 8,000만원 이하 무주택 세대주 · 연 1,000만원 한도 · 총급여 5,500만원 이하 17% · 그 초과 15% · 지방소득세 10% 별도</p>
 ${tiles([{ label: '공제율 (총급여 5,500만 이하)', value: '17%' }, { label: '공제율 (5,500만~8,000만)', value: '15%' }, { label: '1년 한도', value: '1,000만원' }])}
 ${lead(`월세 세액공제는 낸 월세의 15~17%를 세금에서 바로 빼 줍니다. 다만 <b>내가 낼 세금(결정세액)보다 많이 돌려받을 수는 없고</b>, 월세를 받으면 표준세액공제 13만원 대신이라 실제로 줄어드는 금액은 계산해 봐야 압니다. 연봉 4,500만원에 월세 60만원이면 계산상 최대 ${won(e45.maxWithLocal)}(지방소득세 포함)이고 실제로도 ${won(e45.save)} 줄지만, 연봉 2,800만원이면 낼 세금이 적어 ${won(e28.save)}만 줄어듭니다.`)}

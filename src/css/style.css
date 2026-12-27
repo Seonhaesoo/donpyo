@@ -769,3 +769,13 @@ html.fopen { overflow: hidden; }
   .tlist b { font-size: 14.5px; line-height: 1.35; letter-spacing: -.3px; word-break: keep-all; }
 }
 .ye-grid.ye-grid3 { grid-template-columns: 1.3fr 1fr 1fr; }
+.qa-d { border-bottom: 1px dashed var(--line); }
+.qa-d > summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; padding: 10px 2px; font-weight: 600; line-height: 1.45; cursor: pointer; list-style: none; }
+.qa-d > summary::-webkit-details-marker { display: none; }
+.qa-d > summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: .5; }
+.qa-d[open] > summary::after { transform: rotate(-135deg); }
+.qa-d > p { margin: 0 0 14px; padding: 0 2px; }
+.tbl:not(.all) tr.xr { display: none; }
+.tbl-more { display: block; width: 100%; min-height: 46px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--green); font: 600 14.5px var(--sans); cursor: pointer; }
+.tbl-more:hover { border-color: var(--green); }
+@media print { .tbl:not(.all) tr.xr { display: table-row; } .tbl-more { display: none; } }

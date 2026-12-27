@@ -326,7 +326,11 @@ const quickAdd = (...v) => `<div class="quick-ex quick-add" role="group" aria-la
 const chips = (items) => `<div class="chips">${items.map((c) => c.on ? `<span class="chip on"><small>${c.label}</small>${n(c.value)}</span>` : `<a class="chip" href="${c.href}"><small>${c.label}</small>${n(c.value)}</a>`).join('')}</div>`;
 const cells = (items, cols = 3) => `<div class="grid${cols === 2 ? ' grid-2' : cols === 4 ? ' grid-4' : ''}">${items.map((c) => c.on ? `<span class="cell on"><small>${c.label}</small>${n(c.value)}</span>` : `<a class="cell" href="${c.href}"><small>${c.label}</small>${n(c.value)}</a>`).join('')}</div>`;
 const list = (items) => `<div class="list">${items.map((i) => `<a href="${i.href}"><span class="t"><b>${i.title}</b>${i.sub ? `<small>${i.sub}</small>` : ''}</span>${i.value != null ? n(i.value) : CHEV}</a>`).join('')}</div>`;
-const section = (title, sub, inner) => `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${inner}</section>`;
+/* 묻고 답하기는 물음만 보이고 누르면 펼쳐진다 */
+const FOLD = new Set(['자주 묻는 것', '알아두면 좋은 것']);
+const foldQa = (h) => { const d = (q, a) => `<details class="qa-d"><summary>${q}</summary><p>${a.trim()}</p></details>`;
+  return h.replace(/<h3>((?:(?!<\/h3>).)*)<\/h3>\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => d(q, a)).replace(/<p><b>((?:(?!<\/b>).)*)<\/b>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => a.trim().length > 20 ? d(q.replace(/[.:]$/, ''), a) : m); };
+const section = (title, sub, inner) => `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${FOLD.has(title) ? foldQa(inner) : inner}</section>`;
 const ad = () => `<div class="adslot" aria-hidden="true"></div>`;
 const lead = (s) => `<p class="lead">${s}</p>`;
 const gtitle = (g) => g.title.replace(/\$\{YEAR\}/g, YEAR);
@@ -351,7 +355,13 @@ const hoursText = (h) => h < 1 ? `${Math.max(1, Math.round(h * 60))}분` : h < 8
 const guideLinks = (slugs) => section('더 읽기', null, list(slugs.map((s) => GUIDES.find((g) => g.slug === s)).filter(Boolean).map((g) => ({ href: guideUrl(g.slug), title: gtitle(g), sub: '서재' }))));
 /* 글이 긴 칸은 휴대폰에서 줄을 바꾼다 — 한 줄로 두면 표가 화면 밖으로 길게 나간다 (2026-12-27) */
 const longCell = (c) => { const n = String(c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').length; return n > 34 ? ' class="w w2"' : n > 13 ? ' class="w"' : ''; };
-const table = (head, rows, opts = {}) => `<div class="tbl${opts.cls ? ' ' + opts.cls : ''}"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => `<td${longCell(c)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/* 긴 표는 앞 10줄과 짚어 준 줄 둘레만 보이고 나머지는 단추로 편다. 줄은 모두 html 에 있다 */
+const foldRows = (rows, opts) => { if (rows.length <= 16 || opts.all) return []; const T = rows.map((r) => String(r.cells[0]).replace(/<[^>]+>/g, '').trim()), V = T.map((t) => { const m = t.match(/(?:([\d,]+)억)?\s*(?:([\d,]+)만)?원$/) || []; return +(m[1] || '0').replace(/,/g, '') * 10000 + +(m[2] || '0').replace(/,/g, ''); });
+  /* 금액 표는 앞줄이 아니라 500·1,000만원처럼 딱 떨어지는 줄을 남긴다 */
+  const step = T.every((t) => /^[^0-9]*(?:[\d,]+억\s*)?(?:[\d,]+만)?원$/.test(t)) ? [50, 100, 500, 1000, 5000].find((g) => { const c = V.filter((v) => v % g === 0).length; return c >= 6 && c <= 22; }) : 0;
+  const F = rows.map((r, k) => (step ? V[k] % step !== 0 : k >= 10) && ![k - 1, k, k + 1].some((j) => rows[j] && rows[j].cls)); F.n = F.filter(Boolean).length; return F.n < 5 ? [] : F; };
+const moreBtn = (n) => `<button type="button" class="tbl-more" onclick="this.previousElementSibling.classList.add('all');this.remove()">${n}줄 더 보기</button>`;
+const table = (head, rows, opts = {}) => { const F = foldRows(rows, opts); return `<div class="tbl${opts.cls ? ' ' + opts.cls : ''}"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr${r.cls || F[k] ? ` class="${[r.cls, F[k] ? 'xr' : ''].filter(Boolean).join(' ')}"` : ''}>${r.cells.map((c, i) => `<td${longCell(c)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${F.n ? moreBtn(F.n) : ''}`; };
 
 /* ---------- 격자 ---------- */
 const SALARIES = [];
@@ -1663,8 +1673,8 @@ function bonusPage() {
   const inp = (id, label, value) => `<label class="ye-f"><span id="${id}-label">${label}</span><input id="${id}" type="text" inputmode="numeric" value="${value}"></label>`;
   const body = `
 ${crumb([['/', '홈'], [null, '성과급·상여금 실수령']])}
-<h1 class="title">성과급·상여금 실수령액 계산기 — 세금은 얼마나 떼나</h1>
-<p class="meta">${YEAR}년 요율 · 소득세법 시행령 제146조 지급대상기간 방식 · 건강·장기요양·고용보험 포함 · 국민연금 상한 영향 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">성과급 세금 계산기</h1>
+<p class="meta">성과급을 받으면 세금과 보험료를 떼고 얼마가 남을까</p>
 ${lead(`상여·성과급의 소득세는 그 달 월급에 더해 세금표를 보는 게 아니라, <b>지급대상기간</b>(보통 성과 평가 기간)의 월급과 합쳐 월평균을 내고 그 평균의 간이세액에 월수를 곱한 뒤 이미 낸 세금을 빼는 방식으로 뗍니다. 월급 350만원(식대 20만원 포함)인 사람이 연간 성과급 350만원을 받으면 소득세·지방소득세 ${won(ex.taxTotal)}과 건강·장기요양·고용보험 ${won(ex.insurance)}을 떼고 <b>${won(ex.net)}</b>을 손에 쥡니다. 지급대상기간을 보지 않고 그 달 월급에 그냥 더했다면 소득세가 ${won(r1.tax)}으로 ${won(r1.tax - ex.tax)} 더 떼였을 것입니다 — 어느 쪽이든 연말정산에서 똑같이 정산됩니다.`)}
 <form class="quick ye-form" id="bn-form">
 <div class="ye-grid">
@@ -2411,8 +2421,8 @@ function historyIndex() {
   const rows = SALARIES.filter((m) => m % 500 === 0 || m > 10000).map((m) => { const a = m * 10000; const b = netPay({ annual: a, nontax: NT, year: 2020 }).net, c = netPay({ annual: a, nontax: NT }).net, l = netPay({ annual: a, nontax: NT, year: 2033 }).net; return { cells: [`<a href="${histUrl(m)}">연봉 ${manwon(a)}</a>`, num(b), num(c), num(l), (c - b >= 0 ? '+' : '−') + num(Math.abs(c - b))] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '실수령 변화']])}
-<h1 class="title">같은 연봉의 실수령 변화 — 2020년부터 2033년까지</h1>
-<p class="meta">4대보험 요율 인상으로 같은 연봉의 손에 쥐는 돈이 어떻게 바뀌었고 바뀔지 · 월 기준</p>
+<h1 class="title">같은 연봉, 실수령은 이렇게 변했다</h1>
+<p class="meta">2020년부터 2033년까지 · 한 달 기준</p>
 <form class="quick" data-quick="history" data-pages="${SALARIES.join()}" data-min="2000" data-max="30000"><label for="q-history">내 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-history" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">변화 보기</button></div></form>
 ${section('연봉별', '원', table(['연봉', '2020년', `${YEAR}년`, '2033년 (예정)', `${YEAR} − 2020`], rows))}
 <p class="note">국민연금 근로자 부담률이 2033년 6.5%까지 오르는 일정만 반영한 예정치입니다.</p>`;
@@ -2436,7 +2446,7 @@ function yearendPage() {
   const body = `
 ${crumb([['/', '홈'], [null, '연말정산 미리보기']])}
 <h1 class="title">${YEAR} 연말정산 환급 계산기 — 돌려받을까, 더 낼까</h1>
-<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 1~2월 정산 · 연봉만 넣어도 바로 나오고, 카드·의료비·월세를 더 넣으면 정확해집니다 · 추정치이며 입력값은 이 기기 밖으로 나가지 않습니다 · <a href="#card">카드, 얼마나 더 써야 공제될까</a></p>
+<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 1~2월 정산 · 연봉만 넣어도 나와요 · <a href="#card">카드, 얼마나 더 써야 공제될까</a></p>
 <form id="ye-form">
 <div class="quick ye-form"><div class="ye-grid">
 ${inp('ye-annual', '연봉 (세전 · 만원)', 4200)}
@@ -2624,8 +2634,8 @@ function yearendResultPage() {
   const rows = typical.map((t) => ({ cells: [`<a href="${yeSalUrl(t.a)}">연봉 ${yeLab(t.a)}원</a>`, num(t.g), num(t.d), `${(t.d / t.g * 100).toFixed(1)}%`, num(t.p), sign(t.d - t.p)] }));
   const body = `
 ${crumb([['/', '홈'], ['/yearend/', '연말정산 미리보기'], [null, '결과 보는 법']])}
-<h1 class="title">연말정산 결과 보는 법 — 차감징수세액이 마이너스면 환급</h1>
-<p class="meta">${YEAR}년 귀속 · ${YEAR + 1}년 2월 무렵 회사가 주는 근로소득 원천징수영수증 기준 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">연말정산 결과 보는 법</h1>
+<p class="meta">차감징수세액이 마이너스면 돌려받고, 플러스면 더 냅니다</p>
 ${lead(`연말정산 결과는 원천징수영수증 아래쪽 <b>세액 명세</b>의 세 줄로 정해집니다. <b>결정세액</b>은 1년 동안 실제로 내야 할 소득세, <b>기납부세액</b>은 매달 월급에서 미리 뗀 소득세, <b>차감징수세액</b>은 둘의 차이(결정세액 − 기납부세액)입니다. 차감징수세액이 마이너스(−)면 그만큼 돌려받고, 플러스면 더 냅니다. 소득세·지방소득세 칸이 따로 있으니 둘을 더한 것이 실제로 오가는 돈입니다.`)}
 <form class="quick ye-form" id="yr-form">
 <div class="ye-grid">
@@ -3346,7 +3356,7 @@ function ltvIndex() {
   const rows = LTV_P.map((m) => { const P = m * 10000; return { cells: [`<a href="${ltvUrl(m)}">${manwon(P)}</a>`, num(LV.ltvLimit(P, 'regulated').limit), num(LV.ltvLimit(P, 'regulated', { firstHome: true }).limit), num(LV.ltvLimit(P, 'metro').limit), num(LV.ltvLimit(P, 'other').limit), num(LV.ltvLimit(P, 'other', { firstHome: true }).limit)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, 'LTV 한도']])}
-<h1 class="title">LTV 계산기 — 집값으로 보는 대출 한도</h1>
+<h1 class="title">집값으로 보는 대출 한도 (LTV)</h1>
 ${ltvCalc(LV.LTV_ASOF)}
 ${section('집값별 한도', '원 · 집값을 누르면 연봉별 DSR과 필요 현금', table(['집값', '규제지역 40%', '규제 생애최초 70%', '수도권 비규제 70%', '지방 70%', '지방 생애최초 80%'], rows))}
 ${ad()}
@@ -3407,8 +3417,8 @@ function subIndex() {
   const gridRows = SUB_H.map((h) => ({ cells: [`${hRange(h)}<br><small>${SB.homelessScore(h)}점</small>`].concat(SUB_F.map((f) => `<a href="${subUrl(h, f)}">${subTotal(h, f)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '청약 가점']])}
-<h1 class="title">청약 가점 계산기 — 무주택기간·부양가족·통장 가입기간</h1>
-<p class="meta">주택공급에 관한 규칙 별표 1 · 84점 만점 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">청약 가점 계산기</h1>
+<p class="meta">84점 만점 · 무주택 기간 32점, 부양가족 35점, 통장 17점</p>
 ${lead(`청약 가점은 무주택기간(최대 32점), 부양가족 수(최대 35점), 청약통장 가입기간(최대 17점)을 더한 84점 만점입니다. 무주택 10년·부양가족 2명·통장 15년이면 ${ex.homeless} + ${ex.family} + ${ex.account} = ${ex.total}점입니다. 4인 가족이 모든 항목을 채우면 69점, 1인 가구는 54점이 최대라 가족 수가 점수 상한을 정합니다.`)}
 <form class="quick ye-form" id="sb-form">
 <div class="ye-grid">
@@ -3496,8 +3506,8 @@ function plIndex() {
   const ex = PL.parentalLeave({ wage: 3000000, months: 12 });
   const body = `
 ${crumb([['/', '홈'], [null, '육아휴직 급여']])}
-<h1 class="title">육아휴직 급여 계산기 — 통상임금별 월 급여와 12개월 총액</h1>
-<p class="meta">2025년 1월 1일 시행 고용보험법 시행령 · 일반 · 6+6 부모육아휴직제 · 한부모 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">육아휴직 급여 계산기</h1>
+<p class="meta">처음 3개월은 월 250만원까지, 6개월까지 200만원, 그 뒤 160만원</p>
 ${lead(`육아휴직 급여는 통상임금의 100%(1~3개월 상한 250만원, 4~6개월 상한 200만원), 7개월째부터 80%(상한 160만원)이고 하한은 월 70만원입니다. 통상임금 300만원이면 12개월에 ${won(ex.total)}, 부모가 모두 6개월씩 쓰는 6+6 제도로는 두 사람 합쳐 ${won(PL.bothTotal(3000000).total)}입니다. 2025년부터 사후지급금이 없어져 휴직 중에 전액 받고, 급여는 비과세입니다.`)}
 <form class="quick ye-form" id="pl-form">
 <div class="ye-grid">
@@ -3535,8 +3545,8 @@ function babyPage() {
   const first = PL.babyBenefits('2025-01-01', 1, '2025-01-01'), second = PL.babyBenefits('2025-01-01', 2, '2025-01-01');
   const body = `
 ${crumb([['/', '홈'], [null, '출산·양육 지원금']])}
-<h1 class="title">출산·양육 지원금 총정리 — 첫만남이용권·부모급여·아동수당</h1>
-<p class="meta">2026년 전국 공통 지원 · 아기 생년월일을 넣으면 이번 달 받는 것과 만 2세까지 총액 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">출산·양육 지원금 계산기</h1>
+<p class="meta">아기 생일을 넣으면 이번 달 받는 돈과 두 돌까지 받는 돈이 나와요</p>
 ${lead(`아이가 태어나면 첫만남이용권 200만원(둘째부터 300만원)을 바우처로 받고, 0세에는 부모급여 월 100만원과 아동수당 월 10만원, 1세에는 부모급여 월 50만원과 아동수당 10만원을 현금으로 받습니다. 첫째 기준 만 2세까지 ${won(first.total24)}, 둘째는 ${won(second.total24)}입니다. 아동수당은 만 9세 전까지(2026년 기준, 해마다 1세씩 늘어납니다) 이어지고, 어린이집·유치원에 다니지 않으면 24개월부터 양육수당 월 10만원이 더 붙습니다. 지역 출산장려금은 여기에 별도입니다.`)}
 <form class="quick ye-form" id="bb-form">
 <div class="ye-grid">
@@ -3620,8 +3630,8 @@ function elIndex() {
   rateRows.push({ cells: ['슈퍼유저', '1,000 초과분 (여름·겨울)', '—', L.superUser.toFixed(1), '—', H.superUser.toFixed(1)] });
   const body = `
 ${crumb([['/', '홈'], [null, '전기요금']])}
-<h1 class="title">전기요금 계산기 — 주택용 누진제 kWh별 청구액</h1>
-<p class="meta">한국전력 주택용 저압·고압 요금표 (${EL.ELECTRIC_ASOF}) · 기타계절·여름·겨울 구간 · 부가세·전력산업기반기금 포함 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">전기요금 계산기</h1>
+<p class="meta">한국전력 집 전기 요금표 · 2027년 1분기도 동결</p>
 ${lead(`주택용 전기요금은 쓸수록 kWh당 단가가 오르는 3단계 누진제입니다. 기타계절은 200kWh까지 120원, 400kWh까지 214.6원, 그 위로 307.3원이고 여름(7~8월)에는 구간이 300·450kWh로 넓어집니다. 한 달 300kWh면 ${won(EL.electricBill(300).total)}, 400kWh면 ${won(EL.electricBill(400).total)}, 500kWh면 ${won(EL.electricBill(500).total)}(여름 ${won(EL.electricBill(500, { season: 'summer' }).total)})입니다. 여기에 기후환경요금 9원과 연료비조정요금 5원이 kWh마다 붙고, 부가세 10%와 전력산업기반기금 2.7%가 더해집니다.`)}
 <form class="quick ye-form" id="el-form">
 <div class="ye-grid">
@@ -3846,8 +3856,8 @@ function penIndex() {
   for (let s = -5; s <= 5; s++) shiftOpts.push(`<option value="${s}"${s === 0 ? ' selected' : ''}>${s === 0 ? '정상 개시' : s < 0 ? `${-s}년 조기 (−${pct(-s * NP.EARLY_CUT, 0)})` : `${s}년 연기 (+${pct(s * NP.DEFER_ADD, 1)})`}</option>`);
   const body = `
 ${crumb([['/', '홈'], [null, '국민연금 예상 수령액']])}
-<h1 class="title">국민연금 예상 수령액 계산기 — 소득·가입기간별 월 수령액</h1>
-<p class="meta">국민연금법 기본연금액 산식 · ${YEAR}년 기준 어림 (비례상수 ${NP.DEFAULT_CONST} · A값 ${won(NP.A_VALUE)}) · 조기·연기 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">국민연금 예상 수령액</h1>
+<p class="meta">${YEAR}년 기준 어림 · 정확한 금액은 국민연금공단 「내 연금 알아보기」에서</p>
 ${lead(`노령연금은 기본연금액 = ${NP.DEFAULT_CONST} × (A값 + 본인 평균 소득) × (1 + 0.05 × (가입연수 − 20))으로 정해집니다. A값은 전체 가입자의 3년 평균 소득월액(${won(NP.A_VALUE)})이라 소득이 적을수록 낸 돈 대비 많이 받고, 가입기간 1년마다 5%씩 커집니다. 월 소득 300만원으로 20년 가입하면 월 약 ${won(ex.monthly)}, 40년이면 ${won(NP.pension({ avgIncome: 3000000, years: 40 }).monthly)}입니다. 1969년생 이후는 65세부터 받고, 5년 앞당기면 30% 덜, 5년 늦추면 36% 더 받습니다.`)}
 <form class="quick ye-form" id="pn-form">
 <div class="ye-grid">
@@ -3959,8 +3969,8 @@ function capIndex() {
   const groups = CAP_SALES.map((s) => section(`양도가 ${manwon(s * 10000)}`, `보유 5년 · 필요경비 0원 · 원 · 취득가를 누르면 계산 흐름과 보유기간별 표`, table(['취득가', '양도차익', '1세대 1주택', '일반 과세', '2주택 중과'], capCosts(s).map((c) => { const t = capThree(s * 10000, c * 10000); return { cells: [`<a href="${capUrl(s, c)}">${manwon(c * 10000)}</a>`, num(t.one.gain), num(t.one.total), num(t.gen.total), num(t.sur.total)] }; })))).join('\n');
   const body = `
 ${crumb([['/', '홈'], [null, '양도소득세']])}
-<h1 class="title">양도소득세 계산기 — 주택 양도가·취득가별 세금과 1세대 1주택 비과세</h1>
-<p class="meta">${CG.CAP_ASOF}에 파는 집 · 12억 비과세 · 장기보유특별공제 · 다주택 중과 · 지방소득세 포함 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">양도소득세 계산기</h1>
+<p class="meta">집 한 채는 12억원까지 세금이 없어요 · 지방소득세까지 더한 금액</p>
 ${lead(`양도소득세는 양도가액에서 취득가액과 필요경비를 빼 양도차익을 구하고, 여기서 장기보유특별공제와 기본공제 250만원을 뺀 과세표준에 6~45% 누진세율을 곱한 뒤 지방소득세 10%를 더한 금액입니다. 1세대 1주택을 2년 이상 보유(조정대상지역 취득분은 2년 거주)하고 12억원 이하에 팔면 전액 비과세이고, 12억원을 넘으면 초과 비율만큼만 과세합니다. 15억원에 판 9억원 집(보유·거주 5년)은 1주택이면 ${won(ex.one.total)}, 비과세 요건이 안 되면 ${won(ex.gen.total)}입니다. 보유 1년 미만은 70%, 2년 미만은 60% 단일세율입니다.`)}
 <form class="quick ye-form" id="cg-form">
 <div class="ye-grid">
@@ -4057,8 +4067,8 @@ function carcostIndex() {
   const rows = CARCOST_P.map((pm) => { const c = carcostCalc(pm), c4 = carcostCalc(pm, { age: 4 }); return { cells: [`<a href="${carcostUrl(pm)}">${manwon(pm * 10000)}</a><br><small>${num(c.cc)}cc 가정</small>`, num(c.fuelCost + c.tax + c.insurance + c.maintenance + c.parking), num(c.depreciation), num(c.monthly), num(c.cashMonthly), num(c4.monthly)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '자동차 유지비']])}
-<h1 class="title">자동차 유지비 계산기 — 차량가별 월·연 비용 (유류비·보험·세금·감가)</h1>
-<p class="meta">유류비 + 자동차세 + 보험료 + 정비·소모품 + 주차·통행료 + 감가상각 · ${CC.CARCOST_ASOF} 어림 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">자동차 유지비 계산기</h1>
+<p class="meta">기름값, 보험료, 세금, 정비, 주차, 해마다 떨어지는 찻값까지</p>
 ${lead(`자동차 유지비는 기름값만이 아닙니다. 차량가 3,000만원 휘발유차(12km/L)를 연 15,000km 타면 유류비 ${won(ex.fuelCost)}, 자동차세 ${won(ex.tax)}, 보험료 ${won(ex.insurance)}, 정비 ${won(ex.maintenance)}, 주차·통행료 ${won(ex.parking)}에 첫해 감가상각 ${won(ex.depreciation)}까지 연 ${won(ex.annual)}, 월 ${won(ex.monthly)}이 듭니다. 감가를 뺀 현금 지출만 봐도 월 ${won(ex.cashMonthly)}, km당 ${won(ex.perKm)}입니다. 아래에 내 차 조건을 넣으면 항목별로 다시 계산합니다.`)}
 <form class="quick ye-form" id="cc-form">
 <div class="ye-grid">
@@ -4370,8 +4380,8 @@ function nhisIndex() {
   const locRows = NHIS_L.map((x) => { const q = NH.local({ income: x * 10000 }); return { cells: [`<a href="${nhisLocalUrl(x)}">${manwon(x * 10000)}</a>`, num(q.incomePart), num(q.care), num(q.total), num(q.annual)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '건강보험료']])}
-<h1 class="title">건강보험료 계산기 — 직장가입자 보수월액·지역가입자 소득과 재산</h1>
-<p class="meta">${NH.NHIS_ASOF} · 건강보험료율 ${pct(NH.HEALTH_RATE, 2)} · 장기요양 ${pct(NH.CARE_RATE, 2)} · 지역 부과점수당 ${NH.POINT_VALUE}원 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<h1 class="title">건강보험료 계산기</h1>
+<p class="meta">${YEAR}년 · 직장에 다니면 월급으로, 아니면 소득과 재산으로</p>
 ${lead(`직장가입자는 보수월액에 ${pct(NH.HEALTH_RATE, 2)}를 곱한 건강보험료를 회사와 반씩 냅니다. 보수월액 300만원이면 근로자 몫이 ${won(e3.healthEmployee)}, 장기요양보험료 ${won(e3.careEmployee)}을 더해 매달 ${won(e3.employee)}입니다. 지역가입자는 2022년 9월 개편 이후 소득에 같은 ${pct(NH.HEALTH_RATE, 2)}를 매기고 재산에는 부과점수를 붙이며, 전액을 스스로 냅니다. 연소득 3,000만원에 재산이 없으면 월 ${won(l3.total)}입니다. 자동차는 2024년부터 부과 대상에서 빠졌습니다.`)}
 <form class="quick ye-form" id="nh-form">
 <div class="ye-grid">

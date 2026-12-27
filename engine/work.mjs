@@ -132,6 +132,18 @@ export function isa({ yearly, years, rate, type = 'basic' }) {
 /* 고향사랑기부 — 조특법 제58조: 10만원까지 100/110, 20만원까지 40%(2027년 3·4권역 50%), 넘는 몫 15%(2027년 4권역 25%, 특별재난지역 30%). 지방소득세 10%를 더해 돌려받는다. 답례품 30% */
 export function hometown({ money, mid = 0.4, top = 0.15 }) { const m = Math.min(money, 2e7), a = Math.min(m, 1e5) * 100 / 110 + Math.max(0, Math.min(m, 2e5) - 1e5) * mid + Math.max(0, m - 2e5) * top, back = Math.round(a * 1.1); return { back, gift: m * 0.3, cost: m - back - m * 0.3 }; }
 export const HOME_AREA = [['2026년에 기부', 0.4, 0.15], ['2027년 · 1·2권역', 0.4, 0.15], ['2027년 · 3권역', 0.5, 0.15], ['2027년 · 4권역', 0.5, 0.25]];
+/* 가족에게 빌린 돈 — 상증세법 제41조의4·시행령 제31조의4: 원금 × 4.6%(법인세법 시행규칙 제43조②)에서 실제 낸 이자를 뺀 값이 1년 1천만원 이상이면 그 값을 증여로 본다 */
+export function familyLoan({ money, rate }) { const std = money * 0.046, paid = money * rate / 100, gain = Math.max(0, std - paid), need = Math.max(0, std - 1e7); return { std, paid, gain, gift: gain >= 1e7 ? gain : 0, need, minRate: money ? Math.max(0, 4.6 - 1e9 / money) : 0 }; }
+/* 이자·배당이 2천만원을 넘을 때 — 소득세법 제14조③6·제62조: ① 넘는 몫을 다른 소득에 얹은 세금 + 2천만원 × 14% 와 ② 전부 14% + 다른 소득 세금 가운데 큰 쪽.
+ * 직장인은 넘는 몫에 건강보험료(건보법 제71조·제76조②, 전액 본인)와 장기요양이 붙는다. 다른 소득은 월급만, 공제는 본인 150만원과 4대보험만 넣은 어림 */
+const FI_B = [[14e6, .06, 0], [5e7, .15, 126e4], [88e6, .24, 576e4], [15e7, .35, 1544e4], [3e8, .38, 1994e4], [5e8, .4, 2594e4], [1e9, .42, 3594e4], [Infinity, .45, 6594e4]];
+const fiTax = (x) => { if (!(x > 0)) return 0; const b = FI_B.find((r) => x <= r[0]); return x * b[1] - b[2]; };
+const fiDed = (g) => Math.min(2e7, g <= 5e6 ? g * .7 : g <= 15e6 ? 35e5 + (g - 5e6) * .4 : g <= 45e6 ? 75e5 + (g - 15e6) * .15 : g <= 1e8 ? 12e6 + (g - 45e6) * .05 : 1475e4 + (g - 1e8) * .02);
+export function financeTax({ gain, salary = 0, year }) {
+  const base = (salary ? salary - fiDed(salary) - netPay({ annual: salary, nontax: 0, year }).insurance * 12 : 0) - 15e5, over = Math.max(0, gain - 2e7), was = fiTax(base) + gain * .14, now = over ? Math.max(fiTax(base + over) + 28e5, was) : was;
+  const R = RATES[year], h = salary && over ? Math.floor(over / 12 * R.health * 2 / 10) * 10 : 0, care = Math.floor(h * R.care / 10) * 10;
+  return { over, held: gain * .154, tax: (now - was) * 1.1, health: (h + care) * 12, net: gain * .846 - (now - was) * 1.1 - (h + care) * 12 };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -266,6 +278,20 @@ export function workView(kind, v) {
     return { label: '돌려받는 세금', value: num(r.back), unit: '원', sub: r.cost < 0 ? `답례품까지 치면 ${W(-r.cost)} 이득이에요` : `답례품까지 빼면 ${W(r.cost)}을 기부하는 셈이에요`,
       tiles: [['기부한 돈', W(v.money * 10000)], ['답례품 (30%까지)', W(r.gift)], ['돌려받는 비율', `${(r.back / (v.money * 10000) * 100).toFixed(1).replace('.0', '')}%`], ['세금 + 답례품', W(r.back + r.gift)]],
       head: ['언제, 어디에', '돌려받는 세금'], rows: HOME_AREA.map(([n, a, b]) => [n, W(f(a, b).back)]) };
+  }
+  if (kind === 'family') {
+    if (!(v.money > 0)) return { ask: '빌릴 돈을 넣어 주세요' };
+    const m = v.money * 10000, r = familyLoan({ money: m, rate: v.rate || 0 }), up = (x) => Math.ceil(x * 100 - 1e-9) / 100;
+    return { label: r.gift ? '1년에 증여로 보는 돈' : '이자에 붙는 증여세', value: num(Math.round(r.gift)), unit: '원', sub: r.gift ? `이자를 ${up(r.minRate)}% 넘게 내면 0원이 돼요` : r.need ? '이 이자면 괜찮아요' : '무이자로 빌려도 괜찮아요',
+      tiles: [['내는 이자 (한 달)', W(r.paid / 12)], ['나라에서 보는 이자 4.6%', W(r.std)], ['덜 낸 이자 (1년)', W(r.gain)], ['괜찮은 이자율', r.need ? `${up(r.minRate)}% 넘게` : '0%부터']],
+      head: ['빌린 돈', '괜찮은 이자율', '한 달 이자'], rows: [20000, 25000, 30000, 40000, 50000].map((k) => { const q = familyLoan({ money: k * 10000, rate: 0 }), x = up(q.minRate); return [manwon(k * 10000), x ? `${x}% 넘게` : '무이자', W(k * 10000 * x / 1200)]; }) };
+  }
+  if (kind === 'finance') {
+    if (!(v.gain > 0)) return { ask: '1년 동안 받은 이자와 배당을 넣어 주세요' };
+    const o = { salary: (v.salary || 0) * 10000, year: v.year }, r = financeTax({ ...o, gain: v.gain * 10000 });
+    return { label: '5월에 더 낼 세금', value: num(Math.round(r.tax)), unit: '원', sub: r.over ? `2,000만원을 ${manwon(r.over)} 넘었어요` : '2,000만원까지는 떼는 세금으로 끝나요',
+      tiles: [['이미 뗀 세금 15.4%', W(r.held)], ['건강보험료 (한 달)', o.salary ? W(r.health / 12) : '따로 계산'], ['건강보험료 (1년)', o.salary ? W(r.health) : '따로 계산'], ['손에 남는 돈', W(r.net)]],
+      head: ['이자·배당', '더 낼 세금', '건강보험 1년'], rows: [2000, 2500, 3000, 5000, 10000].map((g) => { const q = financeTax({ ...o, gain: g * 10000 }); return [manwon(g * 10000), W(q.tax), o.salary ? W(q.health) : '–']; }) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

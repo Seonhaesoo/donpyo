@@ -26,6 +26,8 @@
 - 중소기업 취업자 소득세 감면 계산기(2027년 개정 반영): https://donpyo.com/sme-tax/
 - ISA 계산기(일반형·서민형·2027 생산적금융 ISA): https://donpyo.com/isa/
 - 고향사랑기부 세액공제 계산기: https://donpyo.com/hometown/
+- 가족 간 차용 이자 계산기(증여로 보는 기준): https://donpyo.com/family-loan/
+- 금융소득종합과세 계산기(세금·건강보험료): https://donpyo.com/finance-tax/
 - 대출 갈아타기 계산기: https://donpyo.com/refinance/
 - 마진율 계산기: https://donpyo.com/margin/
 - 기름값(유류비) 계산기: https://donpyo.com/fuel/

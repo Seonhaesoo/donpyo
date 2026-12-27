@@ -155,7 +155,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|hometown|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|finance-tax|family-loan|hometown|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1097,6 +1097,8 @@ ${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR +
   ex.set('/sme-tax/', `월급 300만 청년 → 1년에 <span class="num">${num(Math.round(netPay({ monthly: 3000000, nontax: NT, year: NY_ON ? NY : YEAR }).tax * 12 * 0.99 / 10000))}만</span>원 덜 내요`);
   ex.set('/isa/', '1,000만원씩 3년, 4% → 세금 <span class="num">33만</span>원 아껴요');
   ex.set('/hometown/', '20만원 기부 → 세금 <span class="num">14만 4천</span>원 돌려받아요');
+  ex.set('/family-loan/', '부모님께 <span class="num">2억 1,739만</span>원까지 무이자');
+  ex.set('/finance-tax/', '2,000만원 넘으면 세금·건보료 얼마 더');
   ex.set('/refinance/', '2억을 4.5%에서 3.8%로 바꾸면 <span class="num">1,643만</span>원 절약');
   ex.set('/margin/', '2만원에 팔고 원가 1만원 → 남는 돈 <span class="num">5,691</span>원');
   ex.set('/fuel/', '100km 달리면 기름값 <span class="num">15,083</span>원');
@@ -2174,6 +2176,8 @@ const UPDATES = [
   { date: '2026-12-27', text: '2029년까지 늘어난 <a href="/sme-tax/">중소기업 소득세 감면</a> 계산기를 더했습니다. 지역에 따라 청년은 10년까지 받습니다.' },
   { date: '2026-12-27', text: '2027년 1월 1일부터 가입하는 생산적금융 ISA까지 견주는 <a href="/isa/">ISA 계산기</a>를 더했습니다.' },
   { date: '2026-12-27', text: '12월 31일까지 하면 이번 연말정산에 들어가는 <a href="/hometown/">고향사랑기부</a> 계산기를 더했습니다.' },
+  { date: '2026-12-27', text: '부모님께 빌릴 때 이자를 얼마나 내야 하는지 보는 <a href="/family-loan/">가족 간 차용</a> 계산기를 더했습니다.' },
+  { date: '2026-12-27', text: '이자·배당이 2,000만원을 넘을 때 세금과 건강보험료를 함께 보는 <a href="/finance-tax/">금융소득종합과세</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '금리를 낮춰 옮기면 얼마를 아끼는지 보는 <a href="/refinance/">대출 갈아타기</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/margin/">마진율</a>, <a href="/fuel/">기름값</a>, <a href="/rent-yield/">월세 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '새 계산기에 「결과 보내기」를 넣었습니다. 받은 사람이 링크를 열면 같은 숫자가 채워져 있어요.' },
@@ -2910,7 +2914,7 @@ ${section('세금을 줄이는 방법', null, `<div class="doc">
 <p><b>신고하면 3%가 깎입니다.</b> 증여일이 속한 달의 말일부터 3개월 안에 홈택스로 신고하면 산출세액의 3%를 빼 줍니다. 신고하지 않으면 무신고 가산세 20%와 납부지연 가산세가 붙습니다.</p>
 </div>`)}
 ${section('신고와 납부', null, `<div class="doc"><p>증여일이 속한 달의 말일부터 <b>3개월 안</b>에 받는 사람이 주소지 세무서(홈택스)에 신고·납부합니다. 세액이 1,000만원을 넘으면 2개월 뒤까지 나눠 낼 수 있고(분납), 2,000만원을 넘으면 5년에 걸친 연부연납을 신청할 수 있습니다. 세금이 0원이어도 신고해 두면 나중에 주택 구입 자금 출처 조사 때 근거가 됩니다.</p></div>`)}
-${section('이어서 계산하기', null, list([{ href: '/acquisition-tax/', title: '주택 취득세', sub: '증여받은 돈으로 집을 사면 내는 세금' }, { href: '/deposit/', title: '예금 이자', sub: '증여받은 목돈을 예금에 넣으면' }, { href: '/loan/', title: '대출 상환액', sub: '부족한 만큼 빌리면 매달 얼마' }]))}
+${section('이어서 계산하기', null, list([{ href: '/family-loan/', title: '가족 간 차용', sub: '받지 않고 빌리면 이자 얼마' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '증여받은 돈으로 집을 사면 내는 세금' }, { href: '/deposit/', title: '예금 이자', sub: '증여받은 목돈을 예금에 넣으면' }, { href: '/loan/', title: '대출 상환액', sub: '부족한 만큼 빌리면 매달 얼마' }]))}
 ${GIFT_NOTE}`;
   write(url, shell({ url, title, desc, body }));
 }
@@ -2942,7 +2946,7 @@ ${crumb([['/', '홈'], [null, '증여세']])}
 ${giftCalc('child', 10000)}
 ${lead(`증여세는 받는 사람이 냅니다. 배우자에게는 6억원, 부모가 자녀에게는 5,000만원(미성년 2,000만원), 혼인·출산 때는 1억원을 더해 세금 없이 줄 수 있고, 그 위로는 1억원까지 10%부터 30억원 초과 50%까지 올라갑니다. 자녀에게 1억원을 주면 ${won(GT.giftTax(100000000, 'child').tax)}, 3억원이면 ${won(GT.giftTax(300000000, 'child').tax)}입니다.`)}
 ${section('금액 × 관계', '증여세(원) · 칸을 누르면 계산 흐름', table(['증여액', '성년 자녀', '미성년 자녀', '배우자', '형제·친족', '타인'], rows))}
-${section('관계별로 보기', '10년 동안 세금 없이 줄 수 있는 금액', list(GIFT_RELS.map((r) => ({ href: giftUrl(r), title: GT.RELATIONS[r].label, sub: r === 'grandchild' ? '공제 5,000만원 · 산출세액 30% 할증' : GT.freeLimit(r) ? `공제 ${manwon(GT.freeLimit(r))}${GT.RELATIONS[r].lineal ? ' · 혼인·출산 시 +1억' : ''}` : '공제 없음 · 전액 과세', value: GT.freeLimit(r) }))))}
+${section('관계별로 보기', '10년 동안 세금 없이 줄 수 있는 금액', list(GIFT_RELS.map((r) => ({ href: giftUrl(r), title: GT.RELATIONS[r].label, sub: r === 'grandchild' ? '공제 5,000만원 · 산출세액 30% 할증' : GT.freeLimit(r) ? `공제 ${manwon(GT.freeLimit(r))}${GT.RELATIONS[r].lineal ? ' · 혼인·출산 시 +1억' : ''}` : '공제 없음 · 전액 과세', value: GT.freeLimit(r) })).concat([{ href: '/family-loan/', title: '받지 않고 빌리면', sub: '이자를 얼마나 내야 하나' }])))}
 ${ad()}
 ${section('세율', '과세표준 = 증여액 − 공제', table(['과세표준', '세율', '누진공제'], GT.GIFT_BRACKETS.map(([lim, r, d], i) => ({ cells: [i === 0 ? '1억원 이하' : lim === Infinity ? '30억원 초과' : `${manwon(GT.GIFT_BRACKETS[i - 1][0])} 초과 ${manwon(lim)} 이하`, pct(r, 0), d ? manwon(d) : '—'] }))))}
 ${section('자주 묻는 것', null, `<div class="doc">
@@ -3135,7 +3139,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>파킹통장과 뭐가 다른가요?</b> 파킹통장은 매일 이자를 계산해 언제든 뺄 수 있지만 금리가 낮고 변동됩니다. 정기예금은 만기까지 묶는 대신 금리가 확정됩니다. 3~6개월 안에 쓸 돈은 파킹통장, 그 이상은 예금이 보통 유리합니다.</p>
 <p><b>금리 0.5%p 차이가 얼마나 되나요?</b> 1억원 1년이면 세후 약 42만원입니다. 우대금리 조건(급여 이체·카드 사용 등)이 번거로운 만큼 값어치가 있는지 이 표로 확인하세요.</p>
 </div>`)}
-${section('이어서 계산하기', null, list([{ href: '/savings/', title: '적금 이자표', sub: '매달 나눠 넣을 때' }, { href: '/goal/', title: '1억 모으기 시계', sub: '저축액·금리별 도달 기간' }, { href: '/gift-tax/', title: '증여세', sub: '목돈을 가족에게 줄 때' }]))}
+${section('이어서 계산하기', null, list([{ href: '/finance-tax/', title: '이자·배당 2천만원 넘으면', sub: '세금과 건강보험료' }, { href: '/isa/', title: 'ISA', sub: '세금 얼마 아끼나' }, { href: '/savings/', title: '적금 이자표', sub: '매달 나눠 넣을 때' }, { href: '/goal/', title: '1억 모으기 시계', sub: '저축액·금리별 도달 기간' }, { href: '/gift-tax/', title: '증여세', sub: '목돈을 가족에게 줄 때' }]))}
 ${DEP_NOTE}`;
   write('/deposit/', shell({ url: '/deposit/', title: '예금 이자 계산기 — 만기에 받는 돈, 세금 뗀 이자', desc: '맡길 돈과 기간, 금리만 넣으면 세금 뗀 이자와 만기에 받는 돈이 나와요. 100만원부터 5억원까지, 6개월부터 3년까지 정기예금 세후 이자와 만기 수령액, 월 이자 지급식, 복리, 적금과의 비교를 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }

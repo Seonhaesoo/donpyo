@@ -827,3 +827,5 @@ html.fopen { overflow: hidden; }
 .q-mini .quick-in input { font-size: 19px; }
 .q-mini .btn { flex: none; margin: 0; width: auto; padding: 0 18px; min-height: 44px; }
 .q-mini input::placeholder { color: var(--ghost); font-weight: 400; }
+
+.ev-in input[type=date]{font-size:15.5px;letter-spacing:-.02em;min-width:0;padding-left:0;padding-right:0}

@@ -1,7 +1,8 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
-import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS, CONVERSION_CAP } from '../data/rates.mjs';
+import { netPay } from '../engine/tax.mjs';
+import { lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -755,5 +756,67 @@ ${section('자주 묻는 것', null, qa([
 ]))}
 ${section('이어서 계산하기', null, list([
   { href: '/prepay-fee/', title: '중도상환수수료', sub: '지금 갚으면 얼마' }, { href: '/loan/', title: '대출 이자', sub: '새 대출을 처음부터' }, { href: '/didimdol/', title: '디딤돌대출', sub: '나라에서 싸게 빌려주는 돈' }]))}` }));
+  }
+
+  { /* ---------- 못 받은 돈 이자 ---------- */
+    const url = '/late-interest/', today = new Date(Date.now() + 324e5).toISOString().slice(0, 10), from = new Date(Date.parse(today) - 180 * 864e5).toISOString().slice(0, 10);
+    const day = (k, label, value, x = '') => `<label class="ye-f ev-f"><span>${label}</span><span class="ev-in"><input data-k="${k}" type="date"${x} min="2000-01-01" max="2100-12-31" value="${value}"></span></label>`, I = (m, r, d) => num(Math.floor(lateInterest({ money: m * 1e4, from: '2026-01-01', to: new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10), rate: r }).interest));
+    write(url, shell({ url, title: '지연이자 계산기 — 못 받은 돈·밀린 월급 이자는 얼마', desc: '못 받은 돈과 날짜를 넣으면 법으로 정한 이자가 나옵니다. 빌려준 돈 5%, 장사하며 생긴 돈 6%, 소송을 낸 뒤 12%, 밀린 월급과 퇴직금 20%를 나란히 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '지연이자']])}
+<h1 class="title">지연이자 계산기</h1>
+${box('late', pick('rate', '어떤 돈', Object.entries(LATE_RATES).sort((a, b) => a[0] - b[0]).map(([k, t]) => [k, t, ' data-unit=""'])) + grid(field('money', '못 받은 돈', '만원', '500'), field('own', '따로 정한 이율 (없으면 0)', '%', '0'), day('from', '갚기로 한 날', from), day('to', '받는 날', today, ' data-today')), { rate: '5', money: 500, own: 0, from, to: today })}
+<p class="note">갚기로 한 날의 다음 날부터 셉니다. 1년은 365일로 보았어요.</p>
+${section('어떤 돈에 몇 %가 붙나', '이자를 따로 정하지 않았을 때', table(['어떤 돈', '1년 이율', '근거'], [
+  ['빌려준 돈, 돌려받을 보증금', '5%', ext('https://www.law.go.kr/법령/민법/제379조', '민법 379조')], ['장사하며 생긴 돈 (물건값 등)', '6%', ext('https://www.law.go.kr/법령/상법/제54조', '상법 54조')], ['소송을 내고 소장이 간 다음 날부터', '12%', ext('https://www.law.go.kr/법령/소송촉진등에관한특례법/제3조', '소송촉진법 3조')], ['밀린 월급·퇴직금', '20%', ext('https://www.law.go.kr/법령/근로기준법/제37조', '근로기준법 37조')]].map((c) => ({ cells: c }))))}
+${ad()}
+${section('100만원이 늦어지면', '원', table(['늦은 날', '5%', '6%', '12%', '20%'], [30, 90, 180, 365].map((d) => ({ cells: [d === 365 ? '1년' : `${d}일`, I(100, 5, d), I(100, 6, d), I(100, 12, d), I(100, 20, d)] }))))}
+${section('자주 묻는 것', null, qa([
+  ['밀린 월급은 언제부터 이자가 붙나요', '그만둔 뒤라면 14일이 지난 다음 날부터입니다. 다니는 중에 밀린 월급은 월급날 다음 날부터 붙어요. 회사가 파산했거나 줄 돈이 맞는지 다투는 중이면 붙지 않을 수 있습니다.'],
+  ['이자를 정하지 않고 빌려줬는데 받을 수 있나요', '갚기로 한 날이 지나면 그 뒤로는 5%를 받을 수 있습니다. 갚기로 한 날까지의 이자는 미리 정했어야 받을 수 있어요.'],
+  ['이자를 30%로 정했으면요', '개인끼리 빌려준 돈은 1년에 20%까지만 받을 수 있습니다. 넘는 만큼은 무효입니다.'],
+  ['소송하면 처음부터 12%인가요', '아니요. 소장이 상대에게 간 다음 날부터 12%이고, 그 전까지는 5%나 6%입니다. 상대가 다툴 만한 까닭이 있었다고 법원이 보면 12%가 늦게 붙기도 해요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/retire/', title: '퇴직금', sub: '받을 돈이 얼마인지' }, { href: '/interest/', title: '이자 계산기', sub: '날짜로 세는 이자' }, { href: '/ordinary-wage/', title: '통상임금', sub: '해고예고수당까지' }]))}
+<p class="note">최고 이자율 근거: ${ext('https://www.law.go.kr/법령/이자제한법/제2조', '이자제한법 2조')}. 실제로 받을 금액은 계약서와 판결문에 따라 달라집니다.</p>` }));
+  }
+
+  { /* ---------- 전월세 인상 ---------- */
+    const url = '/rent-raise/', C = `${Number((CONVERSION_CAP * 100).toFixed(2))}%`, R = (d, m) => { const r = rentRaise({ deposit: d * 1e4, rent: m * 1e4 }); return { cells: [m ? `${manwon(d * 1e4)} / ${m}만` : `전세 ${manwon(d * 1e4)}`, num(Math.round(r.deposit)), m ? num(Math.round(r.rent)) : '–'] }; };
+    write(url, shell({ url, title: '전월세 5% 인상 계산기 — 재계약하면 얼마까지 올릴 수 있나', desc: '지금 보증금과 월세를 넣으면 5% 올린 금액이 나옵니다. 보증금은 두고 월세만 올릴 때와 월세는 두고 보증금만 올릴 때도 함께 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '전월세 인상']])}
+<h1 class="title">전월세 인상 계산기</h1>
+${box('rentup', grid(field('deposit', '지금 보증금', '만원', '10,000'), field('rent', '지금 월세 (전세면 0)', '만원', '50'), field('up', '올리는 비율', '%', '5')) + sets('예시', [['전세 2억', 'deposit=20000;rent=0'], ['전세 3억', 'deposit=30000;rent=0'], ['1천에 60', 'deposit=1000;rent=60'], ['5천에 100', 'deposit=5000;rent=100']]), { deposit: 10000, rent: 50, up: 5 })}
+<p class="note">한쪽만 올리는 금액은 전월세전환율 ${C}(기준금리 + 2%p)로 바꾼 값입니다. 보증금과 월세를 바꾸려면 세입자도 동의해야 해요.</p>
+${section('5% 올리면', '원', table(['지금', '오른 보증금', '오른 월세'], [R(10000, 0), R(20000, 0), R(30000, 0), R(50000, 0), R(1000, 50), R(3000, 80), R(5000, 100)]))}
+${ad()}
+${section('언제 5%까지인가', null, table(['상황', '5% 제한'], [['세입자가 갱신을 요구한 재계약', '있어요'], ['계약 기간 중에 올릴 때', '있어요 · 1년에 한 번'], ['갱신요구권을 이미 썼고 새로 맺는 계약', '없어요'], ['새 세입자와 맺는 계약', '없어요']].map((c) => ({ cells: c }))))}
+${section('자주 묻는 것', null, qa([
+  ['집주인이 5%를 다 올려 달라면 줘야 하나요', '5%는 올릴 수 있는 가장 큰 폭입니다. 꼭 5%로 정해진 것은 아니라서 서로 이야기해 정합니다.'],
+  ['5%보다 더 올려 줬어요', '갱신을 요구한 계약이었다면 넘는 만큼은 돌려 달라고 할 수 있습니다. 대한법률구조공단(국번 없이 132)에서 상담해 보세요.'],
+  ['갱신요구권은 몇 번 쓰나요', '한 번입니다. 쓰면 2년 더 살 수 있고, 계약이 끝나기 6개월 전부터 2개월 전 사이에 말해야 합니다.'],
+  ['상가도 5%인가요', '네. 상가도 5%까지입니다. 다만 보증금과 월세를 합친 금액이 지역 기준을 넘는 큰 상가는 다르게 봅니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/jeonse/', title: '전세 vs 월세', sub: '보증금을 월세로 바꾸면' }, { href: '/wolse/', title: '월세 세액공제', sub: '낸 월세 돌려받기' }, { href: '/beotimmok/', title: '버팀목 전세대출', sub: '오른 보증금 빌리기' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/주택임대차보호법/제7조', '주택임대차보호법 6조의3·7조·7조의2')}, 시행령 8·9조, ${ext('https://www.law.go.kr/법령/상가건물임대차보호법시행령/제4조', '상가건물 임대차보호법 시행령 4조')}. 지역 조례로 5%보다 낮게 정할 수 있습니다.</p>` }));
+  }
+
+  { /* ---------- 연봉 인상률 ---------- */
+    const url = '/raise/', net = (a) => netPay({ annual: a * 1e4, nontax: 200000, year: NY }).net, D = (a, u) => num(net(Math.round(a * (1 + u / 100))) - net(a));
+    write(url, shell({ url, title: '연봉 인상률 계산기 — 몇 % 올랐고 한 달에 얼마 더 받나', desc: '지금 연봉과 새 연봉을 넣으면 인상률이 나오고, 세금과 보험료를 뗀 뒤 한 달에 얼마를 더 받는지 알려 줍니다. 연봉별로 3%, 5%, 10% 오를 때도 비교했어요.', scripts, body: `
+${crumb([['/', '홈'], ['/salary/', '연봉'], [null, '인상률']])}
+<h1 class="title">연봉 인상률 계산기</h1>
+${box('raise', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('now', '지금 연봉', '만원', '4,000'), field('next', '새 연봉', '만원', '4,200')) + sets('연봉 예시', [['3천 → 3,200', 'now=3000;next=3200'], ['5천 → 5,300', 'now=5000;next=5300'], ['6천 → 7천', 'now=6000;next=7000']]), { now: 4000, next: 4200, year: NY })}
+<p class="note">${NY}년 요율, 본인 1인, 식대 20만원 비과세로 계산했습니다.</p>
+${section('오르면 한 달에 더 받는 돈', '세금과 보험료를 뗀 뒤 · 원', table(['지금 연봉', '3%', '5%', '10%'], [3000, 3500, 4000, 5000, 6000, 8000, 10000].map((a) => ({ cells: [`<a href="/salary/${a}/">${manwon(a * 1e4)}</a>`, D(a, 3), D(a, 5), D(a, 10)] }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['인상률은 어떻게 구하나요', '(새 연봉 − 지금 연봉) ÷ 지금 연봉 × 100입니다. 4,000만원이 4,200만원이 되면 200 ÷ 4,000이라 5%예요.'],
+  ['5% 올랐는데 통장은 5%가 안 늘어요', '많이 벌수록 세금 비율이 높아져서입니다. 오른 돈에서 보험료와 세금을 떼고 나면 연봉보다 조금 덜 늘어납니다.'],
+  ['성과급도 넣나요', '계약서에 적힌 연봉끼리 비교하는 게 맞습니다. 한쪽에만 성과급이 들어 있으면 인상률이 크게 달라져요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/negotiate/', title: '연봉 협상 근거', sub: '물가와 내 위치로 정리' }, { href: '/inflation/', title: '물가 계산기', sub: '물가보다 더 올랐는지' }, { href: '/rank/', title: '연봉 순위', sub: '나는 상위 몇 %' }]))}` }));
   }
 }

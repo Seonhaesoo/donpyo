@@ -1,7 +1,7 @@
 /* 4대보험(/insurance/) · 주휴수당(/juhyu/) · 시급 바꾸기(/wage/) · 복리(/compound/) — 2026-12-27
  * workView(종류, 값) 이 화면에 보일 문구를 만든다. 서버 첫 화면과 브라우저(src/js/work.js)가 같은 함수를 쓴다.
  * 값이 모자라면 { ask }, 되면 { label, value, unit, sub, tiles: [[이름, 값]], head: [], rows: [[]] } */
-import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY } from '../data/rates.mjs';
+import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay, grossForNet } from './tax.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
@@ -108,6 +108,14 @@ export function loanSwitch({ money, months, now, next, fee = 0, etc = 0 }) {
   const pay = (y) => { const i = y / 1200; return i ? money * i / (1 - Math.pow(1 + i, -months)) : money / months; }, a = pay(now), b = pay(next), cost = money * fee / 100 + etc, save = a - b;
   return { payNow: a, payNext: b, save, cost, gain: save * months - cost, back: save > 0 && cost > 0 ? Math.ceil(cost / save) : 0 };
 }
+/* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
+export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
+export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
+/* 전월세 올리기 — 보증금과 월세를 각각 올린 값, 한쪽으로 몰 때는 전환율로 바꾼 값 */
+export function rentRaise({ deposit = 0, rent = 0, up = 5, conv = CONVERSION_CAP }) {
+  const d = deposit * up / 100, m = rent * up / 100;
+  return { d, m, deposit: deposit + d, rent: rent + m, onlyRent: rent + m + d * conv / 12, onlyDeposit: deposit + d + m * 12 / conv };
+}
 /* 마진 — 파는 값에서 원가·배송비·수수료(파는 값의 %)를 뺀다. 부가세는 값에 들어 있다고 보고 (판 값 − 원가 − 부대비용 − 수수료) × 10/110 */
 export function marginOf({ sell, cost, etc = 0, fee = 0, vat = false }) {
   const feeWon = sell * fee, left = sell - cost - etc - feeWon, vatWon = vat ? Math.max(0, left) / 11 : 0, net = left - vatWon, base = 1 - fee;
@@ -187,6 +195,30 @@ export function workView(kind, v) {
     return { label: r.gain > 0 ? '갈아타면 아끼는 돈' : '갈아타면 더 드는 돈', value: num(Math.abs(Math.round(r.gain / 10000))), unit: '만원', sub: r.gain > 0 ? (r.back ? `옮기는 비용은 ${r.back}개월이면 되찾아요` : '옮기는 비용이 없어요') : '지금 대출을 그대로 두는 게 나아요',
       tiles: [['지금 한 달', W(r.payNow)], ['옮기면 한 달', W(r.payNext)], ['한 달 차이', `${r.save < 0 ? '+' : r.save > 0 ? '−' : ''}${W(Math.abs(r.save))}`], ['옮기는 비용', r.cost ? mw(r.cost) : '없음']],
       head: ['새 금리', '한 달', '아끼는 돈'], rows: [0.3, 0.5, 0.7, 1, 1.5].map((d) => Math.round((v.now - d) * 100) / 100).filter((x) => x > 0).map((x) => { const q = loanSwitch({ ...o, next: x }); return [`${x}%`, W(q.payNext), (q.gain < 0 ? '−' : '') + mw(q.gain)]; }) };
+  }
+  if (kind === 'late') {
+    if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };
+    const rate = v.own > 0 ? v.own : +v.rate || 5, o = { money: v.money * 10000, from: v.from, to: v.to }, r = lateInterest({ ...o, rate });
+    if (!(r.days > 0)) return { ask: '받는 날이 갚기로 한 날보다 뒤여야 해요' };
+    const f = (x) => W(Math.floor(x));
+    return { label: `${num(r.days)}일 늦은 이자`, value: num(Math.floor(r.interest)), unit: '원', sub: rate > 20 ? '빌려준 돈이면 이자는 1년에 20%까지만 받을 수 있어요' : `원금까지 더하면 ${f(o.money + r.interest)}`,
+      tiles: [['이율', `연 ${rate}%`], ['늦은 날', `${num(r.days)}일`], ['하루에', f(r.day)], ['한 달(30일)에', f(r.day * 30)]],
+      head: ['어떤 돈인가요', '이율', '이자'], rows: Object.keys(LATE_RATES).map((k) => [LATE_RATES[k], `${k}%`, f(lateInterest({ ...o, rate: +k }).interest)]) };
+  }
+  if (kind === 'rentup') {
+    if (!(v.deposit > 0) && !(v.rent > 0)) return { ask: '지금 보증금이나 월세를 넣어 주세요' };
+    if (!(v.up > 0)) return { ask: '몇 % 올리는지 넣어 주세요' };
+    const o = { deposit: (v.deposit || 0) * 10000, rent: (v.rent || 0) * 10000 }, r = rentRaise({ ...o, up: v.up }), all = !(o.rent > 0), over = v.up > 5 ? '세입자가 갱신을 요구한 계약이면 5%까지만 올릴 수 있어요' : '';
+    return { label: all ? `보증금을 ${v.up}% 올리면` : `월세를 ${v.up}% 올리면`, value: num(Math.round(all ? r.deposit : r.rent)), unit: '원', sub: over || (all ? `${W(r.d)} 올라요` : `한 달에 ${W(r.m)} 올라요${o.deposit ? ` · 보증금은 ${W(r.deposit)}` : ''}`),
+      tiles: [['지금 보증금', o.deposit ? W(o.deposit) : '없음'], ['오른 보증금', o.deposit ? W(r.deposit) : '없음'], ['지금 월세', o.rent ? W(o.rent) : '없음'], ['오른 월세', o.rent ? W(r.rent) : '없음']],
+      head: ['올리는 방법', '보증금', '월세'], rows: [['둘 다 올리기', W(r.deposit), W(r.rent)], ['보증금 그대로', W(o.deposit), W(r.onlyRent)]].concat(o.rent ? [['월세 그대로', W(r.onlyDeposit), W(o.rent)]] : []) };
+  }
+  if (kind === 'raise') {
+    if (!(v.now > 0) || !(v.next > 0)) return { ask: '지금 연봉과 새 연봉을 넣어 주세요' };
+    const net = (a) => netPay({ annual: a * 10000, nontax: 200000, year: v.year }).net, a = net(v.now), b = net(v.next), sg = (x) => (x < 0 ? '−' : '+') + W(Math.abs(x)), q = (v.next / v.now - 1) * 100;
+    return { label: q < 0 ? '연봉이 줄어든 비율' : '연봉 인상률', value: Math.abs(q).toFixed(1), unit: '%', sub: `한 달에 손에 쥐는 돈 ${sg(b - a)}`,
+      tiles: [['연봉 차이', sg((v.next - v.now) * 10000)], ['지금 실수령', W(a)], ['새 실수령', W(b)], ['1년이면', sg((b - a) * 12)]],
+      head: ['인상률', '새 연봉', '한 달에 더'], rows: [3, 5, 7, 10, 15, 20].map((u) => { const n = Math.round(v.now * (1 + u / 100)); return [`${u}%`, manwon(n * 10000), sg(net(n) - a)]; }) };
   }
   if (kind === 'margin') {
     if (!(v.sell > 0)) return { ask: '파는 값을 넣어 주세요' };

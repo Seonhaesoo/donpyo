@@ -6,7 +6,7 @@
   var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
   function read() {
     var v = {};
-    all('input[data-k]').forEach(function (i) { v[i.getAttribute('data-k')] = D.numOf(i); });
+    all('input[data-k]').forEach(function (i) { v[i.getAttribute('data-k')] = i.type === 'date' ? i.value : D.numOf(i); });
     all('.seg[data-k]').forEach(function (s) { var b = s.querySelector('.on'); v[s.getAttribute('data-k')] = b ? b.getAttribute('data-v') : ''; });
     return v;
   }
@@ -22,6 +22,7 @@
     if (!r.ask) $('#wk-tiles').innerHTML = r.tiles.map(function (t) { return '<div class="tile"><small>' + esc(t[0]) + '</small><span class="num">' + esc(t[1]) + '</span></div>'; }).join('');
     $('#wk-table').innerHTML = D.workTable(r);
   }
+  all('input[data-today]').forEach(function (i) { i.value = new Date(Date.now() + 324e5).toISOString().slice(0, 10); });
   box.addEventListener('input', calc);
   box.addEventListener('submit', function (e) { e.preventDefault(); });
   box.addEventListener('click', function (e) {

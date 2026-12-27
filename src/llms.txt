@@ -17,6 +17,9 @@
 - 출산휴가급여 계산기: https://donpyo.com/maternity/
 - 로또 세금 계산기: https://donpyo.com/lotto-tax/
 - 이자 계산기: https://donpyo.com/interest/
+- 전월세 5% 인상 계산기: https://donpyo.com/rent-raise/
+- 지연이자(법정이자) 계산기: https://donpyo.com/late-interest/
+- 연봉 인상률 계산기: https://donpyo.com/raise/
 - 대출 갈아타기 계산기: https://donpyo.com/refinance/
 - 마진율 계산기: https://donpyo.com/margin/
 - 기름값(유류비) 계산기: https://donpyo.com/fuel/

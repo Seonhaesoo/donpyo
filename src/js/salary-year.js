@@ -25,7 +25,7 @@
     $('sy-now').textContent = num(p.net); $('sy-diff').textContent = sgn(q.net - p.net);
     var up = [], same = [];
     ITEMS.forEach(function (it) { var d = q[it[1]] - p[it[1]]; if (d) up.push(it[0] + ' ' + sgn(d) + '원'); else same.push(it[0]); });
-    $('sy-why').textContent = (up.length ? '매달 떼는 돈이 바뀌는 항목: ' + up.join(', ') + '. ' : '') + (same.length ? '그대로인 항목: ' + same.join(', ') + '.' : '');
+    $('sy-why').textContent = (up.length ? '한 달에 ' + up.join(', ') + '. ' : '') + (same.length ? same.join(', ') + '는 그대로예요.' : '');
   }
   $('sy-kids').addEventListener('change', function () { var need = +this.value + 1; if (+$('sy-dep').value < need) $('sy-dep').value = String(need); });
   $('sy-dep').addEventListener('change', function () { var most = +this.value - 1; if (+$('sy-kids').value > most) $('sy-kids').value = String(most); });

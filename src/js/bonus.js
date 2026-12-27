@@ -46,16 +46,16 @@
 
     var tips = [];
     if (bonus) {
-      if (r.lump > r.tax) tips.push('회사가 지급대상기간을 보지 않고 상여를 그 달 월급에 더해 간이세액표를 한 번만 조회하면 소득세가 <b>' + won(r.lump) + '</b>으로 ' + won(r.lump - r.tax) + ' 더 떼입니다. 어느 쪽이든 미리 내는 세금이라 연말정산에서 똑같이 정산되므로 최종 세금은 같습니다.');
+      if (r.lump > r.tax) tips.push('회사가 그 달 월급에 한꺼번에 더해 계산하면 소득세를 <b>' + won(r.lump - r.tax) + '</b> 더 떼요. 더 낸 돈은 연말정산 때 돌려받습니다.');
       if (months < 12 && r.tax > 0) {
         var r12 = D.bonusWithholding({ monthly: monthly, nontax: nontax, bonus: bonus, months: 12, dependents: dep, children: kids });
-        if (r12.tax < r.tax) tips.push('지급대상기간을 12개월(연간 성과급)로 보면 소득세는 ' + won(r12.tax) + '으로 ' + won(r.tax - r12.tax) + ' 줄어듭니다. 지급대상기간은 회사가 성과급 지급 기준(평가 기간)으로 정한 기간입니다.');
+        if (r12.tax < r.tax) tips.push('1년 치 성과급이라면 12개월을 고르세요. 소득세가 ' + won(r.tax - r12.tax) + ' 줄어요.');
       }
-      if (r.pensionCapped) tips.push('세전 월급이 국민연금 기준소득월액 상한 ' + manwon(r.pensionMax) + '을 넘어 상여를 받아도 국민연금 보험료는 늘지 않습니다.');
-      else if (r.pensionMonthly > 0) tips.push('국민연금은 상여 받는 달에 더 떼지 않습니다. 대신 올해 소득총액(상여 포함)으로 다음 해 7월 기준소득월액이 다시 정해져 월 ' + won(r.pensionMonthly) + '씩 1년간 더 낼 수 있습니다(회사도 같은 금액 부담). 상한 ' + manwon(r.pensionMax) + '을 넘는 부분은 오르지 않습니다.');
-      tips.push('건강보험·고용보험은 회사가 지급 달에 떼지 않았다면 다음 해 4월 보수총액 정산에서 같은 금액(' + won(r.insurance) + ')이 빠집니다.');
+      if (r.pensionCapped) tips.push('월급이 ' + manwon(r.pensionMax) + '을 넘어서 국민연금은 더 늘지 않아요.');
+      else if (r.pensionMonthly > 0) tips.push('국민연금은 이번 달에 더 떼지 않아요. 대신 내년 7월부터 1년 동안 한 달에 ' + won(r.pensionMonthly) + '씩 더 낼 수 있습니다.');
+      tips.push('이번 달에 건강보험료와 고용보험료를 안 뗐다면 내년 4월에 ' + won(r.insurance) + '을 뗍니다.');
     }
-    $('bn-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
+    $('bn-tips').innerHTML = tips.length ? '<div class="callout">' + tips.join('<br>') + '</div>' : '';
   }
   Array.prototype.forEach.call(document.querySelectorAll('#bn-form input, #bn-form select'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   $('bn-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });

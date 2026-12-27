@@ -842,3 +842,9 @@ html.fopen { overflow: hidden; }
   .tbl table:has(tr > :nth-child(6)) td { font-size: 11px; letter-spacing: -.8px; }
   .tbl table:has(tr > :nth-child(6)) th { font-size: 10px; letter-spacing: -.4px; }
 }
+/* 긴 설명 접기 (2026-12-27) */
+.more { margin: 2px 0 14px; }
+.more > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; color: var(--muted); cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin-top: -4px; }
+.more[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }

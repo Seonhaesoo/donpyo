@@ -67,7 +67,7 @@ ${NOTE}`;
     const body = `
 ${crumb([['/', '홈'], [null, '종합부동산세']])}
 <h1 class="title">종합부동산세 계산기</h1>
-<p class="meta">${Y}년 귀속 주택분 · 과세기준일 6월 1일 · 12월 1~15일 납부 · 농어촌특별세 포함</p>
+<p class="meta">6월 1일에 가진 집으로 정해서 12월 1~15일에 내요</p>
 <form class="quick ye-form" id="jb-form">
 <div class="ye-grid">
 ${inp('jb-price', '공시가격 합계 (억원)', '20')}
@@ -77,7 +77,7 @@ ${inp('jb-years', '보유 기간 (년)', '5')}
 <div class="ye-checks"><label><input type="radio" name="jb-type" value="one" checked> 1세대 1주택</label><label><input type="radio" name="jb-type" value="multi"> 2주택 이하</label><label><input type="radio" name="jb-type" value="three"> 3주택 이상</label></div>
 </form>
 <div class="hero"><div class="hero-label">종합부동산세 (농어촌특별세 포함)</div><div class="hero-num"><span class="num" id="jb-total">${num(ex.total)}</span><span class="unit">원</span></div><div class="hero-sub" id="jb-sub"></div></div>
-<div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div>
+<details class="fold"><summary><span>어떻게 계산했나</span><em>원</em></summary><div class="ledger">
 ${row('jb-deduct', '공제', '1세대 1주택 12억원')}
 ${row('jb-base', '과세표준', '(공시가격 − 공제) × 60%')}
 ${row('jb-calc', '산출세액', '0.5~2.7% 누진')}
@@ -85,7 +85,7 @@ ${row('jb-prop', '재산세 공제', '과세표준 × 45% × 0.4%')}
 ${row('jb-credit', '세액공제', '나이·보유 기간')}
 ${row('jb-tax', '종합부동산세', '')}
 ${row('jb-rural', '농어촌특별세 20%', '종부세의 20%')}
-<div class="lg-total"><span>합계</span><span class="num" id="jb-total2">0</span></div></div>
+<div class="lg-total"><span>합계</span><span class="num" id="jb-total2">0</span></div></div></details>
 <div id="jb-extra"></div>
 ${lead(`집 한 채면 공시가격 12억원까지, 여러 채면 모두 더해 9억원까지는 내지 않아요. 종합부동산세는 6월 1일에 가진 주택의 공시가격을 사람마다 더해, 1세대 1주택은 12억원·그 밖에는 9억원을 넘는 부분에 매기는 국세입니다. 넘는 금액의 60%(공정시장가액비율)가 과세표준이고, 세율을 곱한 뒤 재산세로 이미 낸 몫을 빼고 농어촌특별세 20%를 더합니다. 공시가 20억원 한 채를 1세대 1주택으로 가졌다면 ${won(ex.total)}입니다.`)}
 ${section('2027년에는 이렇게 바뀌어요', '2026년 12월 22일 공포 · 2027년 12월에 내는 종부세부터', table(['', '2026년', '2027년'], [

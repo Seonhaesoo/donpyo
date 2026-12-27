@@ -23,14 +23,15 @@
       $('pl-first').textContent = num(r.rows[0].pay);
       $('pl-last').textContent = num(r.rows[r.rows.length - 1].pay);
       $('pl-both').textContent = num(bt.total);
-      $('pl-rows').innerHTML = r.rows.map(function (x) {
-        return row(x.month + '개월째', num(x.pay), pct(x.rate) + ' · 상한 ' + manwon(x.cap) + (x.capped ? ' (상한 적용)' : x.floored ? ' (하한 70만원)' : ''));
+      var G = []; r.rows.forEach(function (x) { var g = G[G.length - 1]; if (g && g.x.pay === x.pay && g.x.cap === x.cap && g.x.rate === x.rate) g.to = x.month; else G.push({ from: x.month, to: x.month, x: x }); });
+      $('pl-rows').innerHTML = G.map(function (g) { var x = g.x;
+        return row((g.from === g.to ? g.from : g.from + '~' + g.to) + '개월째', num(x.pay), '한 달에 · ' + (x.capped ? '가장 많이 받는 금액' : x.floored ? '가장 적게 받는 금액' : '통상임금의 ' + pct(x.rate)));
       }).join('') + '<div class="lg-total"><span>' + months + '개월 합계</span><span class="num">' + num(r.total) + '</span></div>';
       var tips = [];
-      if (r.rows[0].capped) tips.push('통상임금이 상한을 넘어 첫 달부터 상한액을 받습니다. 통상임금 ' + manwon(r.rows[0].cap) + '까지는 급여가 통상임금과 같고, 그 위로는 얼마를 벌든 같은 금액입니다.');
-      if (mode === 'normal' && months > 12) tips.push('13개월째부터는 부모가 모두 3개월 이상 육아휴직을 써야 쓸 수 있는 기간입니다(2025년 2월 23일부터, 각각 18개월).');
-      if (mode === 'both' && months > 6) tips.push('6+6 상한은 첫 6개월에만 적용되고 7개월째부터는 일반 규정(80%, 상한 160만원)입니다.');
-      if (mode === 'both') tips.push('부모가 모두 쓸 때 두 사람 합계는 통상임금이 같다고 보고 ' + won(bt.total) + '입니다. 배우자 통상임금이 다르면 각각 넣어 더하세요.');
+      if (r.rows[0].capped) tips.push('월급이 ' + manwon(r.rows[0].cap) + '을 넘으면 얼마를 벌든 받는 돈은 같아요.');
+      if (mode === 'normal' && months > 12) tips.push('1년을 넘겨 쓰려면 엄마와 아빠가 모두 석 달 이상 육아휴직을 써야 해요.');
+      if (mode === 'both' && months > 6) tips.push('7개월째부터는 한 사람만 쓸 때와 같아요.');
+      if (mode === 'both') tips.push('둘이 월급이 같다면 합쳐서 ' + won(bt.total) + '이에요. 월급이 다르면 한 사람씩 넣어 더하세요.');
       if (wage > 0 && wage < D.LEAVE_MIN) tips.push('통상임금이 하한 70만원보다 적어도 급여는 월 70만원입니다.');
       $('pl-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
     };

@@ -7,7 +7,7 @@
   var val = function (id) { return D.valOf($(id)); };
   var row = function (label, value, small) { return '<div class="lg-row"><div class="lbl"><span>' + label + '</span>' + (small ? '<small>' + small + '</small>' : '') + '</div><span class="num">' + value + '</span></div>'; };
   var MAX = { single: 2100, one: 3100, dual: 4300 }, SHORT = { single: '단독', one: '홑벌이', dual: '맞벌이' };
-  var phaseLabel = function (p) { return p === 'in' ? '점증' : p === 'flat' ? '최대 지급' : p === 'out' ? '점감' : '대상 아님'; };
+  var phaseLabel = function (p) { return p === 'in' ? '벌수록 늘어나는' : p === 'flat' ? '가장 많이 받는' : p === 'out' ? '벌수록 줄어드는' : '받을 수 없는'; };
   var q = new URL(location.href).searchParams;
   if (q.get('t') && D.TYPES[q.get('t')]) $('ei-type').value = q.get('t');
   if (q.get('w')) $('ei-wage').value = q.get('w');
@@ -17,7 +17,7 @@
     var T = D.eitcTypeAt(type, year);
     var r = D.eitc({ year: year, type: type, wage: wage, property: prop, children: kids });
     $('ei-total').textContent = num(r.total);
-    $('ei-sub').textContent = T.label + ' · 총급여액 등 ' + manwon(wage) + ' · ' + (r.factor === 0 ? '재산 2.4억원 이상이라 지급 제외' : r.factor === 0.5 ? '재산 1.7억원 이상이라 50% 감액' : phaseLabel(r.phase) + ' 구간') + ' · 연 1회';
+    $('ei-sub').textContent = T.label + ' · 1년에 ' + manwon(wage) + ' · ' + (r.factor === 0 ? '재산 2.4억원 이상이라 지급 제외' : r.factor === 0.5 ? '재산 1.7억원 이상이라 50% 감액' : phaseLabel(r.phase) + ' 구간') + ' · 연 1회';
     $('ei-work').textContent = num(r.work);
     $('ei-child').textContent = num(r.child);
     var cut = (r.workRaw - r.work) + (r.childRaw * r.children - r.child);
@@ -43,8 +43,8 @@
     if (r.phase === 'over') tips.push('총급여액 등이 ' + manwon(T.limit) + ' 이상이라 근로장려금 대상이 아닙니다.' + (type !== 'single' ? ' 자녀장려금은 총급여 7,000만원 미만까지 부양자녀 1명당 최소 50만원을 받습니다.' : ''));
     if (r.factor === 0) tips.push('가구원 재산 합계가 2.4억원 이상이면 근로장려금과 자녀장려금 모두 받지 못합니다. 전세보증금·자동차·예금도 재산에 들어가고 대출은 빼지 않습니다.');
     else if (r.factor === 0.5) tips.push('재산이 1.7억원 이상 2.4억원 미만이라 산정액의 절반만 받습니다.');
-    if (r.phase === 'in') tips.push('점증 구간입니다. 총급여가 ' + manwon(T.phaseIn) + '이 될 때까지는 소득이 늘수록 장려금도 늘어납니다.');
-    if (r.phase === 'flat') tips.push('최대 지급 구간입니다. 총급여 ' + manwon(T.flatTo) + '을 넘으면 줄기 시작해 ' + manwon(T.limit) + '에서 0이 됩니다.');
+    if (r.phase === 'in') tips.push('총급여가 ' + manwon(T.phaseIn) + '이 될 때까지는 소득이 늘수록 장려금도 늘어납니다.');
+    if (r.phase === 'flat') tips.push('가장 많이 받는 구간이에요. 총급여 ' + manwon(T.flatTo) + '을 넘으면 줄기 시작해 ' + manwon(T.limit) + '에서 0이 됩니다.');
     $('ei-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
     var link = $('ei-link');
     if (r.phase === 'over' || !wageMan || year > 2026) { link.hidden = true; }

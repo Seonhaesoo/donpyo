@@ -914,7 +914,7 @@ function retireIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '퇴직금']])}
 <h1 class="title">퇴직금 계산기</h1>
-<p class="meta">입사일과 마지막 근무일로 계산 · 월급 × 근속연수별 세후 표 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<p class="meta">입사일과 마지막 날을 넣으면 세금까지 뺀 돈이 나와요</p>
 <form class="quick ye-form" id="rt-form">
 <div class="ye-grid">
 <label class="ye-f"><span>입사일</span><input id="rt-in" type="date" value="${ex.hire}"></label>
@@ -1435,7 +1435,7 @@ function jeonsePage(dm) {
   const body = `
 ${crumb([['/jeonse/', '전세 vs 월세'], [null, manwon(D)]])}
 <h1 class="title">전세 ${manwon(D)} — 대출 이자와 월세 비교</h1>
-<p class="meta">전세대출 이자(만기일시, 이자만 납부) vs 월세 전환 · 전월세전환율 법정 상한 ${fmtRate(CONVERSION_CAP)} (기준금리 ${fmtRate(R0.baseRate)} + 2%p)</p>
+<p class="meta">전세대출 이자와 월세 중 어느 쪽이 덜 드는지 · 월세로 바꿀 때 상한 ${fmtRate(CONVERSION_CAP)}</p>
 ${lead(`보증금 ${manwon(D)}을 전세대출로 채우면 연 4% 기준 매달 이자 ${won(mi(0.04))}이 나가고, 같은 보증금을 법정 전환율 ${fmtRate(CONVERSION_CAP)}로 월세로 돌리면 ${won(rent(CONVERSION_CAP))}입니다. 집주인이 부르는 월세가 대출 이자보다 낮으면 월세가, 높으면 전세대출이 유리합니다.`)}
 ${hero({ label: '전세대출 월 이자 (보증금 전액 · 연 4%)', value: mi(0.04), sub: `80%만 빌리면 ${won(mi(0.04, 0.8))} · 60%면 ${won(mi(0.04, 0.6))} · 1년 이자 ${won(mi(0.04) * 12)}` })}
 ${section('금리 × 대출 비율', '월 이자(원) · 전세대출은 보통 보증금의 80%까지', table(['금리', '전액', '80%', '60%'], rateRows))}
@@ -1724,7 +1724,7 @@ ${guideLinks(['insurance-rates', 'health-insurance-guide', 'pension-guide'])}
     const body = `
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '연봉 실수령액표']])}
 <h1 class="title">2027년 연봉 실수령액표</h1>
-<p class="meta">연봉 2,000만원부터 3억원까지 · 2027년 요율(국민연금 10%·건보 동결·장기요양 ${pct(R2.care, 2)}) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 마지막 열은 2026년과 차이</p>
+<p class="meta">혼자이고 식대 20만원이 비과세일 때 · 마지막 칸은 2026년과 차이</p>
 ${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결, 장기요양보험료는 조금 오릅니다. 연봉을 누르면 부양가족·비과세별 상세와 인상 시 변화를 볼 수 있습니다.`)}
 ${section('연봉별 월 실수령액 (2027년)', '원 · 마지막 열은 2026년 대비 월 변화', table(['연봉', '세전 월급', '월 공제', '월 실수령', '2026년 대비'], rows, { cls: 'hide2' }))}
 <p class="note">1억원 초과는 1,000만원, 2억원 초과는 5,000만원 단위로 실었습니다. ${ASSUME}</p>
@@ -1740,7 +1740,7 @@ ${guideLinks(['net-pay-steps', 'insurance-rates', 'dependents'])}`;
     const body = `
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '월급 실수령액표']])}
 <h1 class="title">2027년 월급 실수령액표</h1>
-<p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · 2027년 요율 · 부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
+<p class="meta">혼자이고 식대 20만원이 비과세일 때</p>
 ${lead(`세전 월급 350만원이면 2027년 실수령은 ${won(m350b.net)}로 2026년(${won(m350a.net)})보다 ${won(m350a.net - m350b.net)} 줄어듭니다. 줄어드는 몫은 국민연금과 장기요양보험 인상분이고, 2027년 최저임금 월급 ${won(mw2)}의 실수령은 약 ${won(net2({ monthly: mw2, nontax: NT }).net)}입니다.`)}
 ${section('월급별 실수령액 (2027년)', '원 · 2026년 대비는 월 변화', table(['세전 월급', '월 공제', '월 실수령', '2026년 대비', '연봉 환산'], rows))}
 <p class="note">${ASSUME}</p>
@@ -1957,7 +1957,7 @@ function overtimePage(pm) {
   const body = `
 ${crumb([['/overtime/', '연장·야간·휴일수당'], [null, `월급 ${manwon(pay)}`]])}
 <h1 class="title">월급 ${manwon(pay)} · 연장·야간·휴일수당</h1>
-<p class="meta">통상시급 = 월급 ÷ 209시간 · 월급 전체가 통상임금이라고 가정 · 5인 이상 사업장 기준</p>
+<p class="meta">직원이 5명 이상인 회사 기준</p>
 ${lead(`월급 ${manwon(pay)}의 통상시급은 ${won(o.hourly)}이라 연장근로 1시간에 ${won(o.ext)}, 야간이 겹치면 ${won(o.extNight)}을 받아야 합니다. 한 달에 20시간 연장하면 ${won(o.ext * 20)}이 더해지고, 5인 미만 사업장은 가산 없이 통상시급만 적용됩니다.`)}
 ${hero({ label: '통상시급', value: o.hourly, sub: `연장 1시간 ${won(o.ext)} · 야간 가산 ${won(o.night)} · 휴일 1시간 ${won(o.holiday8)}` })}
 ${ledger('시간당 수당', '원', [
@@ -2305,7 +2305,7 @@ function couplePage() {
   const body = `
 ${crumb([['/', '홈'], [null, '둘이 합쳐 얼마까지']])}
 <h1 class="title">둘이 합쳐 얼마까지 빌릴 수 있을까</h1>
-<p class="meta">링크 하나로 상대 연봉을 받아 합산 DSR 한도·전세 여력을 계산 · 입력값은 링크 주소에만 담기고 서버로 가지 않습니다</p>
+<p class="meta">둘의 연봉을 합치면 얼마까지 빌릴 수 있는지 · 넣은 값은 저장하지 않아요</p>
 <div id="cp-start">
 <form class="quick" id="cp-start-form"><label for="cp-a">내 연봉</label><div class="quick-row"><div class="quick-in"><input id="cp-a" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">링크 만들기</button></div><div class="quick-row" style="margin-top:4px"><div class="quick-in" style="border-bottom-color:var(--line)"><input id="cp-ad" type="text" inputmode="numeric" placeholder="0"><span>만원 · 이미 갚는 월 상환액(선택)</span></div></div></form>
 <div id="cp-link-box" hidden style="margin-top:14px">
@@ -2362,7 +2362,7 @@ function timeIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '내 시간으로 사는 물건']])}
 <h1 class="title">내 시간으로 사는 물건</h1>
-<p class="meta">연봉을 세후 시급으로 바꾸고, 물건값을 "몇 시간 일해야 하나"로 환산 · 물건값은 ${PRICES_ASOF} 어림 시세</p>
+<p class="meta">이 물건을 사려면 몇 시간 일해야 할까 · 물건값은 어림이에요</p>
 <form class="quick" data-quick="time" data-pages="${SALARIES.join()}" data-step="100" data-min="2000" data-max="30000"><label for="q-time">연봉</label><div class="quick-row"><div class="quick-in"><input id="q-time" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">내 시간으로 보기</button></div></form>
 ${section('연봉별', null, table(['연봉', '세후 시급'].concat(picks.map((it) => it.label.replace(/ 한 \S+$/, ''))), rows))}`;
   write('/time/', shell({ url: '/time/', title: '내 시간으로 사는 물건 — 연봉별 세후 시급으로 환산한 물건값', desc: '연봉별 세후 시급을 구해 아메리카노·치킨·아이폰·자동차·아파트를 사려면 몇 시간을 일해야 하는지 환산했습니다.', body, nav: 'salary' }));
@@ -2432,7 +2432,7 @@ function goalPage(g, mm) {
   const body = `
 ${crumb([['/goal/', '1억 모으기 시계'], [null, `${manwon(target)} · 월 ${manwon(monthly)}`]])}
 <h1 class="title">월 ${manwon(monthly)}씩 모아 ${manwon(target)}</h1>
-<p class="meta">매달 같은 금액을 세후 이율로 굴리는 가정 · 물가 2%면 목표 금액도 해마다 커진다고 보고 계산</p>
+<p class="meta">매달 같은 돈을 모을 때 · 이율은 세금을 뺀 것</p>
 ${lead(`매달 ${manwon(monthly)}을 저축하면 ${manwon(target)}까지 이자 없이 ${GO.fmtMonths(GO.monthsToGoal(target, monthly, 0))}, 연 3%면 ${GO.fmtMonths(n3)} 걸립니다. 물가가 연 2% 오르는 것을 감안하면 같은 값어치의 돈을 모으는 데 ${GO.fmtMonths(GO.monthsToGoal(target, monthly, 0.03, 0.02))}이 필요합니다.`)}
 ${hero({ label: `${manwon(target)}까지 (연 3%)`, value: n3, sub: `원금 ${won(monthly * n3)} + 이자 ${won(GO.balanceAfter(monthly, n3, 0.03) - monthly * n3)}`, bars: null }).replace(/<span class="num">[\d,]+<\/span><span class="unit">원<\/span>/, `<span class="num">${GO.fmtMonths(n3)}</span>`)}
 ${section('금리에 따라', null, table(['세후 이율', '기간', '원금', '이자', '물가 2% 감안'], rows))}
@@ -2497,7 +2497,7 @@ function negotiateIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '연봉 협상 근거']])}
 <h1 class="title">연봉 협상 근거 만들기</h1>
-<p class="meta">내 연봉의 위치, 물가·최저임금 인상률, 요율 인상으로 줄어든 실수령을 숫자로 정리하고 복사해 쓰는 문장까지</p>
+<p class="meta">연봉을 넣으면 협상 때 쓸 숫자와 문장이 나와요</p>
 <form class="quick" data-quick="negotiate" data-pages="${SALARIES.join()}" data-step="100" data-min="2000" data-max="30000"><label for="q-nego">현재 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-nego" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">근거 만들기</button></div></form>
 ${section('연봉별', `물가 ${pct(cpi)} 유지선과 7% 인상 시 연봉`, table(['연봉', '상위', `물가 유지선`, '7% 인상'], rows))}
 ${section('이어서 계산하기', null, list([{ href: '/inflation/', title: '물가 계산기', sub: '입사 때 월급이 지금 돈으로 얼마' }, { href: '/percent/#change', title: '인상률 계산', sub: '작년보다 몇 % 올랐는지' }]))}`;
@@ -2522,7 +2522,7 @@ function historyPage(m) {
   const body = `
 ${crumb([['/history/', '실수령 변화'], [null, `연봉 ${manwon(annual)}`]])}
 <h1 class="title">연봉 ${manwon(annual)} — 2020년부터 실수령 변화</h1>
-<p class="meta">연도별 4대보험 요율 적용 · 소득세는 현재 간이세액표를 모든 해에 적용한 근사 · ${YEAR}년 이후는 국민연금 인상 일정만 반영한 예정치</p>
+<p class="meta">같은 연봉이 해마다 얼마나 달라졌나 · 세금은 어림이에요</p>
 ${lead(`연봉이 ${manwon(annual)}으로 똑같아도 2020년에는 월 ${won(base.net)}을 받았는데 ${YEAR}년에는 ${won(cur.net)}을 받습니다. 6년 동안 건강보험·장기요양 요율이 오르고 올해 국민연금까지 오르면서 월 ${won(Math.abs(cur.net - base.net))}이 ${cur.net >= base.net ? '늘었습니다' : '줄었습니다'}. 국민연금 인상이 끝나는 2033년에는 ${won(last.net)}으로 2020년보다 ${won(base.net - last.net)} 적습니다.`)}
 ${hero({ label: `2020년 → ${YEAR}년 월 실수령`, value: cur.net, sub: `2020년 ${won(base.net)} · 차이 ${cur.net >= base.net ? '+' : '−'}${won(Math.abs(cur.net - base.net))} · 1년이면 ${cur.net >= base.net ? '+' : '−'}${won(Math.abs(cur.net - base.net) * 12)}`, bars: [cur.net / base.net], legendL: `${YEAR}년은 2020년의 ${pct(cur.net / base.net)}`, legendR: `2033년 ${won(last.net)}` })}
 ${section('연도별 실수령', null, `<div class="hbars">${bars}</div>`)}
@@ -2973,7 +2973,7 @@ function giftIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '증여세']])}
 <h1 class="title">증여세 계산기</h1>
-<p class="meta">${YEAR}년 상속세 및 증여세법 · 10년 합산 공제와 10~50% 누진세율, 신고세액공제 3% 반영</p>
+<p class="meta">자녀에게 5,000만원, 배우자에게 6억원까지는 세금이 없어요</p>
 <div id="calc"></div>
 ${giftCalc('child', 10000)}
 ${lead(`증여세는 받는 사람이 냅니다. 배우자에게는 6억원, 부모가 자녀에게는 5,000만원(미성년 2,000만원), 혼인·출산 때는 1억원을 더해 세금 없이 줄 수 있고, 그 위로는 1억원까지 10%부터 30억원 초과 50%까지 올라갑니다. 자녀에게 1억원을 주면 ${won(GT.giftTax(100000000, 'child').tax)}, 3억원이면 ${won(GT.giftTax(300000000, 'child').tax)}입니다.`)}
@@ -3008,7 +3008,7 @@ function bokbiPage(m) {
   const body = `
 ${crumb([['/bokbi/', '복비'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 부동산 복비 — 매매·전세·월세</h1>
-<p class="meta">주택 중개보수 상한요율(${YEAR}년) · 매도인과 매수인이 각각 · 부가세 10% 별도</p>
+<p class="meta">파는 사람과 사는 사람이 따로 내요 · 부가세 10% 별도</p>
 ${lead(`${manwon(P)}짜리 집을 사고팔 때 중개보수는 상한요율 ${pct(s.rate, 1)}를 적용해 최대 ${won(s.fee)}${s.cap && s.fee === s.cap ? ` (요율로는 ${won(Math.floor(P * s.rate))}이지만 한도 ${won(s.cap)})` : ''}이고, 부가세를 더하면 ${won(s.total)}입니다. 같은 금액을 전세로 계약하면 ${pct(r.rate, 1)}로 ${won(r.fee)}. 이 숫자는 '상한'이라 그 아래로 협의할 수 있습니다.`)}
 ${hero({ label: '매매 중개보수 (상한)', value: s.fee, sub: `요율 ${pct(s.rate, 1)}${s.cap ? ` · 한도 ${won(s.cap)}` : ''} · 부가세 포함 ${won(s.total)} · 사는 쪽과 파는 쪽 각각` })}
 ${tiles([{ label: '매매 (부가세 포함)', value: s.total }, { label: '전세 (부가세 포함)', value: r.total }, { label: '오피스텔 매매 0.5% (부가세 포함)', value: ofv }])}
@@ -3238,7 +3238,7 @@ function inhIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '상속세']])}
 <h1 class="title">상속세 계산기</h1>
-<p class="meta">${YEAR}년 상속세 및 증여세법 · 일괄공제 5억 + 배우자상속공제(5억~30억) · 10~50% 누진세율 · 신고세액공제 3%</p>
+<p class="meta">배우자와 자녀가 받으면 10억원까지는 세금이 없어요</p>
 <div id="calc"></div>
 ${inhCalc()}
 ${lead(`자녀만 있으면 5억원, 배우자도 있으면 10억원까지는 세금이 없어요. 상속세는 재산에서 공제를 뺀 과세표준에 매깁니다. 자녀만 있으면 일괄공제 5억원, 배우자가 있으면 배우자상속공제가 최소 5억원 더 붙어 10억원까지는 세금이 없고, 배우자가 법정상속분대로 받으면 12억 5,000만원(자녀 1명)까지도 없습니다. 자녀만 있을 때 10억원을 물려주면 ${won(IH.inheritTax(1000000000, IH.CASES.child1).tax)}, 20억원이면 ${won(IH.inheritTax(2000000000, IH.CASES.child1).tax)}입니다.`)}
@@ -3893,8 +3893,8 @@ ${crumb([['/', '홈'], [null, '근로장려금']])}
 <div class="ye-grid">
 <label class="ye-f"><span>언제 번 돈인가요</span><select id="ei-year"><option value="2026" selected>2026년 (2027년 5월 신청)</option><option value="2027">2027년 (2028년 5월 신청)</option></select></label>
 <label class="ye-f"><span>가구 유형</span><select id="ei-type"><option value="single">단독 (배우자·자녀 없음)</option><option value="one" selected>홑벌이 (배우자 300만 미만)</option><option value="dual">맞벌이 (둘 다 300만 이상)</option></select></label>
-${inp('ei-wage', '총급여액 등 (연 · 만원)', 1500)}
-${inp('ei-prop', '가구 재산 합계 (만원)', 10000)}
+${inp('ei-wage', '1년에 번 돈 (만원)', 1500)}
+${inp('ei-prop', '온 가족 재산 (만원)', 10000)}
 ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
 </div>
 </form>
@@ -4370,7 +4370,7 @@ ${crumb([['/', '홈'], [null, '연차·연차수당']])}
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원 · 일</em></summary><div class="ledger"><div id="an-rows"></div></div></details>
 <p class="sub" style="margin-top:8px"><a id="an-link" href="${annualUrl(1)}">근속별 연차 표로 →</a></p>
 ${lead(`1년을 채우면 15일, 그다음부터 2년마다 하루씩 늘어요. 못 쓴 날은 돈으로 받습니다. 연차 유급휴가는 1년 미만이면 한 달 개근에 1일씩 최대 11일, 1년 이상이면 15일이 생기고 3년째부터 2년마다 1일씩 늘어 최대 25일입니다. 쓰지 않고 남은 연차는 1일 통상임금(월 통상임금 ÷ 209시간 × 8시간)을 곱한 연차수당으로 받습니다. 월 통상임금 300만원이면 하루 ${won(a15.daily)}이라 15일을 남기면 ${won(a15.total)}입니다. 입사일과 월 통상임금, 남은 일수를 넣으면 입사일 기준과 회계연도 기준을 함께 계산합니다.`)}
-<p class="meta">근로기준법 제60조·제61조 · 입사일 기준과 회계연도 기준을 함께 계산 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<p class="meta">입사일을 넣으면 올해 며칠인지 나와요</p>
 ${section('근속연수별 연차 일수', '근로기준법 제60조 · 1년 이상 15일, 3년째부터 2년마다 1일, 한도 25일 · 수당은 월 통상임금 300만원 기준', table(['근속', '연차', '가산', '수당 (월 300만)'], annualLadderRows(null)))}
 ${ad()}
 ${section('월 통상임금별 연차수당', '1일 통상임금 = 월 통상임금 ÷ 209시간 × 8시간 · 원 · 금액을 누르면 일수별 표', table(['월 통상임금', '1일', '5일', '10일', '15일', '25일'], gridRows))}

@@ -31,7 +31,7 @@ import * as JB from '../engine/jongbu.mjs';
 import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
-import { buildWork, netBox } from './pages-work.mjs';
+import { buildWork, netBox, nextBox } from './pages-work.mjs';
 import { TOOLS, CATS, ICONS, icon, popular as POP, tile as tlTile, toolOf, siblings, finderJs } from './tools-list.mjs';
 import { insuranceSplit, compound } from '../engine/work.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
@@ -331,7 +331,7 @@ const FOLD = new Set(['자주 묻는 것', '알아두면 좋은 것']);
 const foldQa = (h) => { const d = (q, a) => `<details class="qa-d"><summary>${q}</summary><p>${a.trim()}</p></details>`;
   return h.replace(/<h3>((?:(?!<\/h3>).)*)<\/h3>\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => d(q, a)).replace(/<p><b>((?:(?!<\/b>).)*)<\/b>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => a.trim().length > 20 ? d(q.replace(/[.:]$/, ''), a) : m); };
 const LONG = /^(어떻게 계산하나|계산식|\d{4}년 귀속부터 달라진 것)$/;   /* 근거를 길게 풀어 쓴 구역은 접어 둔다 */
-const section = (title, sub, inner) => LONG.test(title) && inner.length > 500 ? `<section class="section"><details class="sec-d"><summary><h2>${title}</h2></summary>${sub ? `<p class="sub">${sub}</p>` : ''}${inner}</details></section>` : `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${(FOLD.has(title) || /까지 할 수 있는 것$/.test(title)) ? foldQa(inner) : inner}</section>`;
+const section = (title, sub, inner) => LONG.test(title) && inner.length > 500 ? `<section class="section"><details class="sec-d"><summary><h2>${title}</h2></summary>${sub ? `<p class="sub">${sub}</p>` : ''}${inner}</details></section>` : `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${(FOLD.has(title) || title === '무엇이 확정됐나' || title === '아직 안 정해진 것' || /까지 할 수 있는 것$/.test(title)) ? foldQa(inner) : inner}</section>`;
 const ad = () => `<div class="adslot" aria-hidden="true"></div>`;
 const lead = (s) => `<p class="lead">${s}</p>`;
 const gtitle = (g) => g.title.replace(/\$\{YEAR\}/g, YEAR);
@@ -1573,17 +1573,20 @@ function year2027Pages() {
       { cells: ['건강보험 (근로자)', pct(R0.health, 3), `<b>${pct(R2.health, 3)}</b>`, '7.19% 동결'] },
       { cells: ['장기요양 (건강보험료의)', pct(R0.care, 2), `<b>${pct(R2.care, 2)}</b>`, '12월 22일 확정'] },
       { cells: ['고용보험 (근로자)', pct(R0.employment, 1), `${pct(R2.employment, 1)}<br>1.0% 검토 중`, ''] },
-      { cells: ['월급 300만원 실수령', won(p300a.net), `<b>${won(p300.net)}</b>`, `${won(p300.net - p300a.net)} (국민연금 +${won(p300.pension - p300a.pension)} · 장기요양 +${won(p300.care - p300a.care)})`] },
-      { cells: ['연봉 4,200만원 월 실수령', won(s42a.net), `<b>${won(s42b.net)}</b>`, won(s42b.net - s42a.net)] },
     ];
     const body = `
 ${crumb([['/', '홈'], [null, '2027년 달라지는 돈']])}
-<h1 class="title">2027년 달라지는 돈 — 최저임금·4대보험·실수령액</h1>
+<h1 class="title">2027년 달라지는 돈</h1>
 <p class="meta">최저임금 ${num(w2)}원 · 국민연금 10% · 건강보험 동결 · 고용보험은 아직</p>
-${lead(`월급이 그대로면 2027년에는 손에 쥐는 돈이 조금 줄어듭니다. 월급 300만원이면 한 달 <b>${won(p300a.net - p300.net)}</b>이에요. 국민연금과 장기요양보험료가 오르기 때문입니다.`)}
+${nextBox()}
 ${section('2026년 → 2027년', null, table(['', '2026년', '2027년'], rows.map((x) => ({ cells: x.cells.slice(0, 3) }))))}
 ${ad()}
-${section('세금도 바뀝니다', '12월 22일 공포', list([{ href: '/2027/tax/', title: '2027년 바뀌는 세금 모아 보기', sub: '프리랜서 3.3% → 2.2%, 월세 공제 1,400만원, 근로장려금 최대 360만원' }]))}
+${section('내 월급은 얼마나 달라지나', '2027년 요율 · 부양가족 본인 1인 · 식대 비과세 20만원 포함', table(['월급', '2026년 실수령', '2027년 실수령', '차이'], [200, 250, 300, 350, 400, 450, 500, 600, 700, 800].map((m) => { const a = netPay({ monthly: m * 10000, nontax: NT }), b = net2({ monthly: m * 10000, nontax: NT }); return { cells: [`<a href="${monthlyUrl(m)}">${manwon(m * 10000)}</a>`, won(a.net), `<b>${won(b.net)}</b>`, won(b.net - a.net)] }; })))}
+${section('받는 돈과 세금', null, list([
+  { href: '/baby-2027/', title: '1월 1일부터 태어나는 아이', sub: '첫째 1,000만원, 매달 20만원 · 국회 본회의 남음' },
+  { href: '/basic-living/', title: '생계급여·주거급여', sub: '혼자 살면 생계급여 월 875,533원까지' },
+  { href: '/2027/tax/', title: '바뀌는 세금 모아 보기', sub: '프리랜서 3.3% → 2.2%, 월세 공제 1,400만원, 근로장려금 최대 360만원' },
+  { href: '/support/', title: '나는 뭘 받을 수 있을까', sub: '내 상황을 누르면 받을 돈만' }]))}
 ${section('무엇이 확정됐나', null, `<div class="doc">
 <p><b>최저임금 ${num(w2)}원</b>: 최저임금위원회가 2026년 7월 14일 사용자위원안으로 의결했습니다(2026년 ${num(R0.minWage)}원에서 ${num(w2 - R0.minWage)}원, ${pct(w2 / R0.minWage - 1)} 인상). 주 40시간 기준 월 환산액은 ${won(mw2)}, 업종 구분 없이 하나이며 2027년 1월 1일부터 12월 31일까지 적용됩니다. <a href="/minimum-wage/${Y2}/">2027년 최저임금 월급·주휴·실수령 →</a></p>
 <p><b>국민연금 10%</b>: 2025년 3월 개정된 국민연금법에 따라 보험료율이 2026년 9.5%에서 2027년 10%로 오릅니다(근로자 ${pct(R2.pension, 2)}, 회사 같은 비율). 2033년 13%까지 매년 0.5%p씩 오르는 일정의 두 번째 해입니다. <a href="/2027/rates/">2027년 4대보험 요율표 →</a></p>
@@ -1595,11 +1598,10 @@ ${section('아직 안 정해진 것', null, `<div class="doc">
 <p><b>국민연금 기준소득월액 상·하한</b>: 매년 7월에 조정됩니다(지금 하한 ${num(R2.pensionMin)}원·상한 ${num(R2.pensionMax)}원은 ${R0.pensionLimitPeriod} 적용값, <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 안내</a>). 상한을 넘는 고소득자의 연금 보험료는 7월에 조금 더 오릅니다.</p>
 <p><b>근로소득 간이세액표</b>: 세법이 바뀌면 국세청이 2월쯤 개정합니다. 지금은 2026년 2월 27일 개정표(표의 금액은 2024년 개정과 같고 자녀 공제액만 인상)로 계산합니다.</p>
 </div>`)}
-${section('내 월급은 얼마나 달라지나', '2027년 요율 · 부양가족 본인 1인 · 식대 비과세 20만원 포함', table(['월급', '2026년 실수령', '2027년 실수령', '차이'], [200, 250, 300, 350, 400, 450, 500, 600, 700, 800].map((m) => { const a = netPay({ monthly: m * 10000, nontax: NT }), b = net2({ monthly: m * 10000, nontax: NT }); return { cells: [`<a href="${monthlyUrl(m)}">${manwon(m * 10000)}</a>`, won(a.net), `<b>${won(b.net)}</b>`, won(b.net - a.net)] }; })))}
 ${section('이어서 계산하기', null, link2027('/2027/'))}
 ${guideLinks(['insurance-rates', 'net-pay-steps', 'weekly-holiday-pay'])}
 <p class="note">최저임금위원회·고용노동부 고시, 국민연금법, 보건복지부 건정심 결정을 정리했습니다. ${ASSUME} <a href="/method/">계산 기준 보기</a></p>`;
-    write('/2027/', shell({ url: '/2027/', title: `2027년 달라지는 돈 — 최저임금 ${num(w2)}원·국민연금 10%·건보 동결, 실수령액은 얼마나 주나`, desc: `2027년 최저임금 시급 ${num(w2)}원(월급 ${won(mw2)}), 국민연금 보험료율 10%, 건강보험료율 7.19% 동결. 월급 300만원 실수령이 ${won(p300.net)}으로 ${won(p300a.net - p300.net)} 줄어드는 이유와 연봉·월급별 2027년 실수령액표.`, body, nav: 'salary' }));
+    write('/2027/', shell({ url: '/2027/', title: `2027년 달라지는 돈 — 내 월급, 최저임금 ${num(w2)}원, 지원금`, desc: `지금 월급을 넣으면 ${Y2}년에 받을 돈이 나옵니다. 최저임금 시급 ${num(w2)}원(월급 ${won(mw2)}), 국민연금 10%, 건강보험 7.19% 동결. 1월부터 바뀌는 지원금과 세금도 모았습니다.`, body, nav: 'salary', scripts: ['/js/engine-w.js', '/js/work.js'] }));
   }
 
   /* --- 요율표 --- */
@@ -2109,6 +2111,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
+  { date: '2026-12-27', text: '<a href="/2027/">2027년 달라지는 돈</a>에서 내 월급을 넣으면 내년에 받을 돈이 바로 나옵니다.' },
   { date: '2026-12-27', text: '거래세와 수수료를 뺀 <a href="/stock-profit/">주식 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '내 상황을 누르면 받을 수 있는 돈만 모아 주는 <a href="/support/">받을 돈 찾기</a>를 만들었습니다.' },
   { date: '2026-12-27', text: '2027년 <a href="/basic-living/">생계급여·주거급여</a> 계산기를 더했습니다.' },

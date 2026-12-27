@@ -28,6 +28,9 @@ const grid = (...f) => `<div class="ye-grid ye-grid2">${f.join('')}</div>`;
 export const netBox = () => box('net', grid(field('want', '한 달에 받고 싶은 돈', '만원', '300')) + sets('금액 예시', [200, 250, 350, 500].map((x) => [`${x}만`, `want=${x}`])) + pick('dep', '부양가족', [['1', '혼자'], ['2', '2명'], ['3', '3명'], ['4', '4명']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 비과세'], ['0', '비과세 없음']]) + pick('year', '몇 년 요율', [...new Set([NY, YEAR])].map((y) => [String(y), `${y}년`])), { want: 300, dep: '1', nontax: '200000', year: String(NY) })
   + '\n<p class="note">부양가족에는 나도 들어갑니다. 2명이면 나와 한 사람이에요.</p>';
 
+/* /2027/ 첫 칸 — 내 월급이 내년에 얼마나 달라지나 */
+export const nextBox = () => box('nextyear', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('pay', '지금 세전 월급', '만원', '300'), field('up', '내년에 오르는 비율', '%', '0')) + sets('인상률 예시', [['그대로', 'up=0'], ['3%', 'up=3'], ['5%', 'up=5']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 포함'], ['0', '식대 없음']]), { pay: 300, up: 0, year: String(NY), nontax: '200000' });
+
 export function buildWork({ write, shell, crumb, section, table, list, ad }) {
   const scripts = ['/js/engine-w.js', '/js/work.js'];
   const years = [...new Set([NY, YEAR])].map((y) => [String(y), `${y}년`]);

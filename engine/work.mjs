@@ -299,6 +299,15 @@ export function workView(kind, v) {
       head: ['보험', '내 요율', '나', '회사'],
       rows: [row('국민연금', pc(R.pension), r.pension), row('건강보험', pc(R.health), r.health), row('장기요양', `건보료의 ${pc(R.care)}`, r.care), row('고용보험', pc(R.employment), r.employment)] };
   }
+  if (kind === 'nextyear') {   /* 올해와 내년 실수령 — /2027/ */
+    if (!(v.pay > 0)) return ASK;
+    if (v.pay > 1e6) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
+    const pay = Math.round(v.pay * 10000), y = +v.year, up = v.up || 0, o = { nontax: +v.nontax || 0 }, a = netPay({ monthly: pay, ...o, year: y - 1 }), at = (p) => netPay({ monthly: Math.round(pay * (1 + p / 100)), ...o, year: y }), b = at(up);
+    const sg = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x)) + '원', d = b.net - a.net;
+    return { label: `${y}년에 한 달 받는 돈`, value: num(b.net), unit: '원', sub: d ? `지금보다 ${num(Math.abs(d))}원 ${d > 0 ? '늘어요' : '줄어요'}` : '지금과 같아요',
+      tiles: [[`${y - 1}년`, W(a.net)], ['1년이면', sg(d * 12)], ['국민연금', sg(b.pension - a.pension)], ['소득세·지방세', sg(b.taxTotal - a.taxTotal)]],
+      head: ['월급이 오르면', '받는 돈', '지금보다'], rows: [0, 2, 3, 5, 10].map((p) => { const x = at(p).net; return [p ? `${p}%` : '그대로', W(x), sg(x - a.net)]; }) };
+  }
   if (kind === 'net') {
     if (!(v.want > 0)) return ASK;
     if (v.want < 50 || v.want > 5000) return { ask: '한 달에 받고 싶은 돈을 만원 단위로 넣어 주세요. 50만원부터 5,000만원까지 돼요' };

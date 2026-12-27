@@ -413,3 +413,17 @@
     at.parentNode.insertBefore(u, at.nextSibling);
   });
 })();
+
+/* 카드로 쌓인 긴 표(7줄부터)는 휴대폰에서 이름만 보이고 누르면 펼친다 */
+(function () {
+  if (window.innerWidth > 560) return;
+  Array.prototype.forEach.call(document.querySelectorAll('.tbl.cards'), function (t) {
+    var R = t.querySelectorAll('tbody tr'); if (R.length < 7) return;
+    Array.prototype.forEach.call(R, function (r) {
+      var h = r.firstElementChild; if (!h) return;
+      r.classList.add('tap', 'shut'); h.tabIndex = 0; h.setAttribute('role', 'button'); h.setAttribute('aria-expanded', 'false');
+      var go = function (e) { if (e.target.closest('a')) return; h.setAttribute('aria-expanded', String(!r.classList.toggle('shut'))); };
+      h.addEventListener('click', go); h.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
+    });
+  });
+})();

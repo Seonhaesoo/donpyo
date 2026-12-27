@@ -800,3 +800,17 @@ html.fopen { overflow: hidden; }
 .sup[hidden] { display: none; }
 .sup b { font-size: 16px; } .sup span { font-size: 13.5px; color: var(--muted); } .sup em { margin-top: 4px; font-style: normal; font-weight: 600; font-size: 14.5px; color: var(--green); }
 .sup:hover { border-color: var(--green); }
+.sec-d > summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; padding: 0 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); cursor: pointer; list-style: none; }
+.sec-d > summary::-webkit-details-marker { display: none; }
+.sec-d > summary h2 { margin: 0; font-size: 16px; }
+.sec-d > summary::after { content: ''; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sec-d[open] > summary::after { transform: rotate(-135deg); }
+@media (max-width: 560px) {
+  .tbl.cards tr.shut > :not(:first-child) { display: none; }
+  .tbl.cards tr.tap { padding: 4px 14px; }
+  .tbl.cards tr.tap > :first-child { position: relative; min-height: 44px; padding: 10px 24px 10px 0; cursor: pointer; }
+  .tbl.cards tr.tap > :first-child br { display: none; }
+  .tbl.cards tr.tap > :first-child b { margin-right: 6px; }
+  .tbl.cards tr.tap > :first-child::after { content: ''; position: absolute; right: 4px; top: 17px; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .tbl.cards tr.tap:not(.shut) > :first-child::after { transform: rotate(-135deg); top: 21px; }
+}

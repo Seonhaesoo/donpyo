@@ -330,7 +330,8 @@ const list = (items) => `<div class="list">${items.map((i) => `<a href="${i.href
 const FOLD = new Set(['자주 묻는 것', '알아두면 좋은 것']);
 const foldQa = (h) => { const d = (q, a) => `<details class="qa-d"><summary>${q}</summary><p>${a.trim()}</p></details>`;
   return h.replace(/<h3>((?:(?!<\/h3>).)*)<\/h3>\s*<p>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => d(q, a)).replace(/<p><b>((?:(?!<\/b>).)*)<\/b>((?:(?!<\/p>)[\s\S])*)<\/p>/g, (m, q, a) => a.trim().length > 20 ? d(q.replace(/[.:]$/, ''), a) : m); };
-const section = (title, sub, inner) => `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${FOLD.has(title) ? foldQa(inner) : inner}</section>`;
+const LONG = /^(어떻게 계산하나|계산식|\d{4}년 귀속부터 달라진 것)$/;   /* 근거를 길게 풀어 쓴 구역은 접어 둔다 */
+const section = (title, sub, inner) => LONG.test(title) && inner.length > 500 ? `<section class="section"><details class="sec-d"><summary><h2>${title}</h2></summary>${sub ? `<p class="sub">${sub}</p>` : ''}${inner}</details></section>` : `<section class="section"><h2>${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}${(FOLD.has(title) || /까지 할 수 있는 것$/.test(title)) ? foldQa(inner) : inner}</section>`;
 const ad = () => `<div class="adslot" aria-hidden="true"></div>`;
 const lead = (s) => `<p class="lead">${s}</p>`;
 const gtitle = (g) => g.title.replace(/\$\{YEAR\}/g, YEAR);

@@ -466,3 +466,5 @@
   }
   read(); document.addEventListener('input', read); document.addEventListener('click', function () { setTimeout(read, 0); }); window.addEventListener('pageshow', function () { setTimeout(read, 0); });
 })();
+/* 이웃 금액 줄은 지금 금액이 가운데 오게 (2026-12-27) */
+Array.prototype.forEach.call(document.querySelectorAll('.chips'), function (c) { var o = c.querySelector('.chip.on'); if (o && c.scrollWidth > c.clientWidth) c.scrollLeft = o.offsetLeft - c.offsetLeft - (c.clientWidth - o.offsetWidth) / 2; });

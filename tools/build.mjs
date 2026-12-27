@@ -435,7 +435,7 @@ const nearest = (arr, v) => arr.reduce((a, b) => Math.abs(b - v) < Math.abs(a - 
 const salaryUrl = (m) => `/salary/${m}/`;
 const monthlyUrl = (m) => `/monthly/${m}/`;
 /* 금액 쪽에서 다른 금액으로 바로 건너가는 칸 */
-const otherPay = (kind, ex) => `<form class="quick q-mini" data-quick="${kind}" ${kind === 'salary' ? `data-pages="${SALARIES.join()}"` : 'data-step="10"'} data-min="${kind === 'salary' ? 2000 : 150}" data-max="${kind === 'salary' ? 30000 : 1000}"><div class="quick-row"><label for="q-other">다른 ${kind === 'salary' ? '연봉' : '월급'}</label><div class="quick-in"><input id="q-other" type="text" inputmode="numeric" placeholder="${ex}"><span>만원</span></div><button class="btn" type="submit">보기</button></div></form>`;
+const otherPay = (kind, ex) => `<form class="quick q-mini" data-quick="${kind}" ${kind === 'salary' ? `data-pages="${SALARIES.join()}"` : 'data-step="10"'} data-min="${kind === 'salary' ? 2000 : 150}" data-max="${{ salary: 30000, net: 800 }[kind] || 1000}"><div class="quick-row"><label for="q-other">다른 ${{ salary: '연봉', net: '금액' }[kind] || '월급'}</label><div class="quick-in"><input id="q-other" type="text" inputmode="numeric" placeholder="${ex}"><span>만원</span></div><button class="btn" type="submit">보기</button></div></form>`;
 const netUrl = (m) => `/net/${m}/`;
 const loanUrl = (a, y, r) => `/loan/${a}/${y}/${rateSlug(r)}/`;
 const retireUrl = (p, y) => `/retire/${p}/${y}/`;
@@ -577,11 +577,11 @@ function monthlyFaq(gross, p) {
     nx ? [`${Y2}년에는 얼마나 달라지나요?`, `${Y2}년에는 국민연금 근로자 부담이 ${pct(R0.pension, 2)}에서 ${pct(RATES[Y2].pension, 2)}로 오릅니다. 다른 요율과 세금이 그대로라면 같은 월급의 실수령은 ${won(nx.net)}으로 ${won(p.net - nx.net)} 줄어듭니다.`] : null,
   ].filter(Boolean);
 }
-function netFaq(target, g1) {
-  const g0 = grossForNet(target, { nontax: 0 });
+function netFaq(target, g1, year = YEAR) {
+  const g0 = grossForNet(target, { nontax: 0, year });
   const free = Math.ceil(target / 0.978 / 1000) * 1000;
   return [
-    [`실수령 ${manwon(target)}이면 연봉 얼마인가요?`, `본인 1인·식대 비과세 20만원 기준으로 연봉 약 ${won(g1 * 12)}입니다. 세전 월급 ${won(g1)}에서 4대보험과 세금 ${won(g1 - target)}이 빠집니다.`],
+    [`실수령 ${manwon(target)}이면 연봉 얼마인가요?`, `${year}년에는 연봉 ${won(g1 * 12)}쯤이에요. 혼자이고 식대 20만원이 비과세일 때입니다. 세전 월급 ${won(g1)}에서 4대보험과 세금 ${won(g1 - target)}이 빠집니다.`],
     ['식대 비과세가 없는 회사라면요?', `비과세 식대가 없으면 세전 월급 ${won(g0)}, 연봉 ${won(g0 * 12)}이 필요해 ${won((g0 - g1) * 12)} 더 높아야 합니다.`],
     [`프리랜서로 월 ${manwon(target)}을 받으려면요?`, `2027년부터는 사업소득 2.2%만 떼므로 계약금액이 월 ${won(free)}이면 됩니다(2026년에 받는 돈은 3.3%). 다만 4대보험은 지역가입자로 따로 내고, 다음 해 5월 종합소득세 신고로 세금을 정산합니다. <a href="/freelance/">프리랜서 3.3% 계산</a>`],
   ];
@@ -604,7 +604,7 @@ function salaryPage(m) {
   const body = `
 ${crumb([['/salary/', '연봉 실수령액'], [null, m >= 10000 ? `${Math.floor(m / 10000)}억원대` : `${Math.floor(m / 1000)}천만원대`]])}
 <h1 class="title">연봉 ${manwon(annual)} 실수령액</h1>
-<p class="meta">${NY_ON ? `${NY}년 요율(${nyShort()})` : `${YEAR}년 1월 요율`} · 국세청 간이세액표 · 부양가족 본인 1인 · 식대 비과세 20만원 포함 기준</p>
+<p class="meta">혼자이고 식대 20만원이 비과세일 때</p>
 ${payVariants(annual)}
 ${otherPay('salary', m + 500 > 30000 ? 5000 : m + 500)}
 <button class="btn btn-share" type="button" data-share-card data-l1="연봉 ${manwon(annual)}" data-l2="${num(NY_ON ? netNY({ annual, nontax: NT }).net : p.net)}" data-l3="월 실수령액 · ${NY_ON ? `${NY}년 1월부터` : `${YEAR}년`} · 식대 20만원 포함" data-l4="근로소득자 중 상위 ${rk.topPct}%">실수령액 카드 저장</button>
@@ -612,7 +612,7 @@ ${lead(`연봉 ${manwon(annual)}은 세전 월급 ${won(p.gross)}이고, ${NY_ON
 ${nextYearBlock(p.gross)}
 ${section('근로소득자 중 어디쯤', `국세청 ${RK.STAT.year}년 귀속 연말정산 통계(신고 ${short(RK.STAT.workers)}명 · 중위 ${manwon(RK.STAT.median)} · 평균 ${manwon(RK.STAT.mean)})에 맞춘 추정`, `<div class="tiles"><div class="tile"><small>근로소득자 중</small><span class="num">상위 ${rk.topPct}%</span></div><div class="tile"><small>중위 연봉</small>${n(RK.STAT.median)}</div><div class="tile"><small>평균 연봉</small>${n(RK.STAT.mean)}</div></div>` + list([{ href: '/rank/', title: '연봉 순위표', sub: '상위 1%·10%·30%의 연봉 경계와 계산 방법' }]))}
 ${section('내 나이대와 비교', `통계청 ${AGE.year}년 임금근로일자리 소득의 월평균 보수(세전) 기준, 연봉 ÷ 12 = ${won(p.gross)}으로 비교`, table(['나이대', '평균 월소득', '나와 차이', '그 나이대에서 내 위치'], AGE.groups.filter((g) => !['10s', '70s'].includes(g.key)).map((g) => { const r = AG.ageRank(p.gross, g.key); const diff = p.gross - g.mean; return { cells: [g.label, num(g.mean), (diff >= 0 ? '+' : '−') + num(Math.abs(diff)), `상위 ${r.topPct}%`] }; })) + list([{ href: '/age/', title: '나이대별 평균 월급표', sub: `20대 ${manwon(AGE.groups[1].mean)} · 30대 ${manwon(AGE.groups[2].mean)} · 40대 ${manwon(AGE.groups[3].mean)} · 성별 평균과 소득 분포` }]))}
-${section('이웃 연봉', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ annual: v * 10000, nontax: NT }).net, href: salaryUrl(v), on: v === m }))))}
+${section('이웃 연봉', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ annual: v * 10000, nontax: NT, year: NY_ON ? NY : YEAR }).net, href: salaryUrl(v), on: v === m }))))}
 ${liveSalary(m)}
 ${section('이 연봉으로 할 수 있는 것', null, (() => { const hn = p.net / MONTH_HOURS; const g30 = Math.round(p.net * 0.3); return `<div class="tiles"><div class="tile"><small>세후 시급</small>${n(Math.round(hn))}</div><div class="tile"><small>치킨 한 마리는</small><span class="num">${hoursText(CHICKEN / hn)}</span></div><div class="tile"><small>실수령 30% 저축 → 1억까지</small><span class="num">${GO.fmtMonths(GO.monthsToGoal(100000000, g30, 0.03))}</span></div></div>`; })() + list([
   { href: `/time/${m}/`, title: '내 시간으로 사는 물건', sub: `아메리카노부터 아파트까지, 세후 시급 ${won(Math.round(p.net / MONTH_HOURS))}으로 환산` },
@@ -681,12 +681,12 @@ function monthlyPage(m) {
   const body = `
 ${crumb([['/monthly/', '월급 실수령액'], [null, `${num(Math.floor(m / 100) * 100)}만원대`]])}
 <h1 class="title">월급 ${manwon(gross)} 세후 실수령액</h1>
-<p class="meta">세전 월급 기준 · 식대 비과세 20만원 포함 · ${NY_ON ? `${NY}년 요율(${nyShort()})` : `${YEAR}년 1월 요율`} · 연봉으로는 ${manwon(gross * 12)}</p>
+<p class="meta">연봉으로는 ${manwon(gross * 12)} · 식대 20만원은 비과세</p>
 ${payVariants(gross * 12)}
 ${otherPay('monthly', m + 50 > 1000 ? 300 : m + 50)}
 ${lead(`월급 ${manwon(gross)}은 4대보험 ${won(p.insurance)}과 소득세·지방소득세 ${won(p.taxTotal)}을 빼면 ${NY_ON ? `${YEAR}년 기준 ${won(p.net)}이 통장에 들어오고, ${NY}년 1월부터는 <b>${won(q.net)}</b>${q.net !== p.net ? `(월 ${won(Math.abs(p.net - q.net))} ${q.net < p.net ? '감소' : '증가'})` : ''}입니다` : `${won(p.net)}이 통장에 들어옵니다`}. 연봉으로는 ${manwon(gross * 12)}이고 연말정산 근로소득자 가운데 상위 ${RK.rank(gross * 12).topPct}% 수준입니다. 부양가족이 많으면 실수령이 늘고, 식대 비과세가 없으면 줄어듭니다. 위 버튼으로 바꿔 보세요.`)}
 ${nextYearBlock(gross)}
-${section('이웃 월급', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ monthly: v * 10000, nontax: NT }).net, href: monthlyUrl(v), on: v === m }))))}
+${section('이웃 월급', null, chips(nb.map((v) => ({ label: short(v * 10000), value: netPay({ monthly: v * 10000, nontax: NT, year: NY_ON ? NY : YEAR }).net, href: monthlyUrl(v), on: v === m }))))}
 ${whereBlock(gross * 12, gross)}
 ${section('월급이 오르면 손에 오는 돈', '세전 인상분 가운데 4대보험과 세금을 뺀 몫만 손에 옵니다', table(['인상', '새 월급', '월 실수령', '월 증가'], [10, 20, 30, 50].map((r) => { const q = netPay({ monthly: gross + r * 10000, nontax: NT }); return { cells: [`+${r}만원`, num(gross + r * 10000), num(q.net), num(q.net - p.net)] }; })))}
 ${useBlock(p, gross * 12)}
@@ -739,36 +739,38 @@ function netPage(m) {
   const g1 = grossForNet(target, { dependents: 1, nontax: NT });
   const url = netUrl(m);
   const p = netPay({ monthly: g1, nontax: NT });
-  const rows = DEPS.map((d) => { const g = grossForNet(target, { dependents: d, nontax: NT }); return { cells: [d === 1 ? '본인' : `${d}인`, num(g), num(g * 12), num(netPay({ monthly: g, dependents: d, nontax: NT }).net)] }; });
-  const rowsNt = [{ cells: ['비과세 없음 (본인)', num(grossForNet(target, { nontax: 0 })), num(grossForNet(target, { nontax: 0 }) * 12), num(netPay({ monthly: grossForNet(target, { nontax: 0 }) }).net)] }];
+  const BY = NY_ON ? NY : YEAR;
   const g2 = NY_ON ? grossForNet(target, { nontax: NT, year: NY }) : 0;
+  const gB = NY_ON ? g2 : g1, pB = netPay({ monthly: gB, nontax: NT, year: BY });
+  const rows = DEPS.map((d) => { const g = grossForNet(target, { dependents: d, nontax: NT, year: BY }); return { cells: [d === 1 ? '본인' : `${d}인`, num(g), num(g * 12), num(netPay({ monthly: g, dependents: d, nontax: NT, year: BY }).net)] }; });
+  const rowsNt = [{ cells: ['비과세 없음 (본인)', num(grossForNet(target, { nontax: 0, year: BY })), num(grossForNet(target, { nontax: 0, year: BY }) * 12), num(netPay({ monthly: grossForNet(target, { nontax: 0, year: BY }), year: BY }).net)] }];
   const title = NY_ON ? `월 실수령 ${manwon(target)} 받으려면 연봉 얼마? — ${NY}년 ${manwon(g2 * 12)} (${YEAR}년 ${manwon(g1 * 12)})` : `월 실수령 ${manwon(target)} 받으려면 연봉 얼마? — 세전 ${manwon(g1 * 12)} (${YEAR}년)`;
   const desc = NY_ON ? `월 실수령액 ${manwon(target)}을 받으려면 ${NY}년에는 세전 월급 약 ${won(g2)}, 연봉 약 ${won(g2 * 12)}이 필요하고, ${YEAR}년 요율로는 연봉 약 ${won(g1 * 12)}입니다(${nyShort()} 반영, 본인 1인 기준). 부양가족·비과세 식대별 필요 연봉을 함께 정리했습니다.` : `월 실수령액 ${manwon(target)}을 받으려면 세전 월급 약 ${won(g1)}, 연봉 약 ${won(g1 * 12)}이 필요합니다(${YEAR}년 요율, 본인 1인 기준). 부양가족·비과세 식대별 필요 연봉을 함께 정리했습니다.`;
   const nb = neighbors(NETS, m, 3);
   const body = `
 ${crumb([['/net/', '실수령 역산'], [null, `${manwon(target)}`]])}
-<h1 class="title">월 ${manwon(target)} 실수령하려면${NY_ON ? ` (${NY}년·${YEAR}년)` : ''}</h1>
-<p class="meta">${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 1월 요율 · 공제 내역 표는 ${YEAR}년` : `${YEAR}년 1월 요율`} · 국세청 간이세액표 · 실수령액에서 세전 급여를 거꾸로 계산</p>
-${lead(`월 ${manwon(target)}을 손에 쥐려면 ${NY_ON ? `${NY}년에는 세전 월급 <b>${won(g2)}</b>, 연봉 <b>${won(g2 * 12)}</b>이 필요하고${g2 > g1 ? `(연 ${won((g2 - g1) * 12)} 더)` : ''}, ${YEAR}년 요율로는 ` : ''}세전 월급 ${won(g1)}, 연봉 ${won(g1 * 12)}이 필요합니다. 그 사이 ${won(g1 - target)}이 4대보험과 세금으로 빠지고, 부양가족이 2인이면 필요 연봉이 ${won(grossForNet(target, { dependents: 2, nontax: NT }) * 12)}으로 줄어듭니다.`)}
-${NY_ON ? tiles([{ label: `${NY}년 필요한 연봉`, value: g2 * 12 }, { label: `${YEAR}년 필요한 연봉`, value: g1 * 12 }, { label: '연 차이', value: sgnNum((g2 - g1) * 12) }]) : ''}
-${hero({ label: NY_ON ? `필요한 세전 월급 (${YEAR}년)` : '필요한 세전 월급', value: g1, sub: `연봉으로 ${won(g1 * 12)} · 부양가족 본인 1인 · 식대 비과세 20만원 포함일 때 실수령 ${won(p.net)}` })}
-${ledger('이때의 공제 내역', '월 기준 · 원', [
-  { label: '국민연금', value: p.pension }, { label: '건강보험', value: p.health }, { label: '장기요양', value: p.care }, { label: '고용보험', value: p.employment }, { label: '소득세', value: p.tax }, { label: '지방소득세', value: p.local },
-], { label: '공제 합계', value: p.deductions })}
-${(() => { const Y2 = CMP + 1; const g2 = grossForNet(target, { nontax: NT, year: Y2 }); return nextYearBlock(g1, { tail: `<p class="sub" style="margin-top:6px">월 ${manwon(target)}을 ${Y2}년에도 그대로 손에 쥐려면 세전 월급 ${won(g2)}, 연봉 ${won(g2 * 12)}이 필요합니다${g2 > g1 ? `(지금보다 연 ${won((g2 - g1) * 12)} 더)` : ''}.</p>` }); })()}
-${section('부양가족·비과세에 따라', '가족이 많으면 같은 실수령액에 필요한 연봉이 줄고, 비과세 식대가 없으면 늘어납니다', table(['조건', '세전 월급', '연봉', '실수령'], rows.concat(rowsNt)))}
-${section('이웃 실수령액', '칩의 숫자는 필요한 연봉(원)', chips(nb.map((v) => ({ label: short(v * 10000), value: grossForNet(v * 10000, { nontax: NT }) * 12, href: netUrl(v), on: v === m }))))}
-${section('실수령을 더 받으려면', '실수령을 늘리고 싶을 때 필요한 연봉 · 늘어나는 실수령보다 연봉이 더 많이 올라야 합니다', table(['목표 실수령', '필요한 연봉', '지금보다'], [10, 20, 30, 50].map((d) => { const g = grossForNet(target + d * 10000, { nontax: NT }); return { cells: [`월 ${manwon(target + d * 10000)}`, num(g * 12), '+' + num((g - g1) * 12)] }; })))}
-${whereBlock(g1 * 12, g1)}
+<h1 class="title">월 ${manwon(target)} 실수령하려면</h1>
+${hero({ label: `${BY}년에 필요한 연봉`, value: gB * 12, sub: NY_ON && g2 > g1 ? `${YEAR}년보다 ${won((g2 - g1) * 12)} 더 필요해요 · 국민연금 인상` : '혼자이고 식대 20만원이 비과세일 때' })}
+${tiles([{ label: '세전 월급', value: gB }, { label: '한 달에 떼는 돈', value: pB.deductions }, NY_ON ? { label: `${YEAR}년에는`, value: g1 * 12 } : { label: '손에 오는 돈', value: pB.net }])}
+<details class="fold"><summary><span>무엇을 얼마나 떼나</span><em>합계 ${won(pB.deductions)}</em></summary>${ledger('공제 내역', '월 기준 · 원', [
+  { label: '국민연금', value: pB.pension }, { label: '건강보험', value: pB.health }, { label: '장기요양', value: pB.care }, { label: '고용보험', value: pB.employment }, { label: '소득세', value: pB.tax }, { label: '지방소득세', value: pB.local },
+], { label: '공제 합계', value: pB.deductions })}</details>
+${otherPay('net', m + 50 > 800 ? 700 : m + 50)}
+${lead(`월 ${manwon(target)}을 손에 쥐려면 세전 월급 <b>${won(gB)}</b>, 연봉 <b>${won(gB * 12)}</b>이 필요해요. 부양가족이 한 명 있으면 연봉 ${won(grossForNet(target, { dependents: 2, nontax: NT, year: BY }) * 12)}이면 됩니다.`)}
+<p class="note">혼자이고 식대 20만원이 비과세일 때예요. 1,000원 단위로 맞춘 어림값입니다.</p>
+${section('부양가족·비과세에 따라', `${BY}년 · 원`, table(['조건', '세전 월급', '연봉', '실수령'], rows.concat(rowsNt)))}
+${section('이웃 실수령액', '필요한 연봉 · 원', chips(nb.map((v) => ({ label: short(v * 10000), value: grossForNet(v * 10000, { nontax: NT, year: BY }) * 12, href: netUrl(v), on: v === m }))))}
+${section('실수령을 더 받으려면', '원', table(['목표 실수령', '필요한 연봉', '지금보다'], [10, 20, 30, 50].map((d) => { const g = grossForNet(target + d * 10000, { nontax: NT, year: BY }); return { cells: [`월 ${manwon(target + d * 10000)}`, num(g * 12), '+' + num((g - gB) * 12)] }; })))}
+${whereBlock(gB * 12, gB)}
 ${ad()}
-${loanBlock(g1 * 12, target)}
-${faqDoc(netFaq(target, g1))}
+${loanBlock(gB * 12, target)}
+${faqDoc(netFaq(target, gB, BY))}
 ${section('이어서 계산하기', null, list([
-  { href: salaryUrl(nearest(SALARIES, Math.round(g1 * 12 / 10000))), title: `연봉 ${manwon(nearest(SALARIES, Math.round(g1 * 12 / 10000)) * 10000)} 실수령액`, sub: '가장 가까운 연봉 페이지' },
-  { href: monthlyUrl(nearest(MONTHLIES, Math.round(g1 / 10000))), title: `월급 ${manwon(nearest(MONTHLIES, Math.round(g1 / 10000)) * 10000)} 실수령액`, sub: '가장 가까운 월급 페이지' },
-  { href: `/bonus/?m=${Math.round(g1 / 10000)}`, title: '성과급·상여금을 받으면 손에 얼마', sub: '지급대상기간 방식 원천징수 · 4대보험' },
+  { href: salaryUrl(nearest(SALARIES, Math.round(gB * 12 / 10000))), title: `연봉 ${manwon(nearest(SALARIES, Math.round(gB * 12 / 10000)) * 10000)} 실수령액`, sub: '가장 가까운 연봉 페이지' },
+  { href: monthlyUrl(nearest(MONTHLIES, Math.round(gB / 10000))), title: `월급 ${manwon(nearest(MONTHLIES, Math.round(gB / 10000)) * 10000)} 실수령액`, sub: '가장 가까운 월급 페이지' },
+  { href: `/bonus/?m=${Math.round(gB / 10000)}`, title: '성과급·상여금을 받으면 손에 얼마', sub: '지급대상기간 방식 원천징수 · 4대보험' },
 ]))}
-<p class="note">1,000원 단위로 맞춘 근사값입니다. 연봉 협상 때 "실수령 얼마"를 세전으로 옮길 때 참고하세요. <a href="/method/">계산 기준 보기</a></p>`;
+<p class="note"><a href="/method/">계산 기준 보기</a></p>`;
   write(url, shell({ url, title, desc, body, nav: 'monthly' }));
 }
 

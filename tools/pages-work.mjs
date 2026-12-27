@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -736,5 +736,24 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/acquisition-tax/', title: '취득세', sub: '살 때 내는 세금' }, { href: '/bokbi/', title: '복비', sub: '중개수수료' }, { href: '/loan/', title: '대출 이자', sub: '매달 갚는 돈' }]))}
 <p class="note">수익률 = (1년 월세 − 1년 이자) ÷ (집값 + 살 때 든 돈 − 보증금 − 대출). 집값이 오르내리는 것은 넣지 않았습니다. 투자를 권하는 글이 아니에요.</p>` }));
+  }
+
+  { /* ---------- 대출 갈아타기 ---------- */
+    const url = '/refinance/', S = (m, d) => manwon(Math.round(loanSwitch({ money: m * 1e8, months: 240, now: 4.5, next: 4.5 - d }).gain / 10000) * 10000);
+    write(url, shell({ url, title: '대출 갈아타기 계산기 — 옮기면 이자 얼마 아끼나', desc: '남은 대출과 지금 금리, 새 금리를 넣으면 한 달에 얼마가 줄고 모두 얼마를 아끼는지 나옵니다. 중도상환수수료를 빼고, 몇 달이면 본전인지도 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], ['/loan/', '대출'], [null, '갈아타기']])}
+<h1 class="title">대출 갈아타기 계산기</h1>
+${box('switch', grid(field('money', '남은 대출', '만원', '20,000'), field('years', '남은 기간', '년', '20'), field('now', '지금 금리', '%', '4.5'), field('next', '새 금리', '%', '3.8'), field('fee', '중도상환수수료', '%', '0.6'), field('etc', '그 밖의 비용', '만원', '20')) + sets('남은 대출 예시', [['5천만', 'money=5000'], ['1억', 'money=10000'], ['3억', 'money=30000']]), { money: 20000, years: 20, now: 4.5, next: 3.8, fee: 0.6, etc: 20 })}
+<p class="note">매달 같은 돈을 갚는 방식(원리금균등)이고, 남은 기간은 그대로라고 보았습니다. 받은 지 3년이 지난 대출은 수수료가 없는 곳이 많으니 0을 넣어 보세요.</p>
+${section('금리가 이만큼 낮아지면', '4.5%에서 옮길 때 · 남은 기간 20년 · 비용 없음', table(['남은 대출', '0.3%p', '0.5%p', '1%p'], [1, 2, 3, 4, 5].map((m) => ({ cells: [`${m}억원`, S(m, 0.3), S(m, 0.5), S(m, 1)] }))))}
+${ad()}
+${section('옮기기 전에 볼 것', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>중도상환수수료</b><p>지금 은행 앱에서 「중도상환」을 누르면 오늘 갚을 때 얼마인지 나옵니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>새 대출의 우대 조건</b><p>월급 통장이나 카드 실적을 못 채우면 금리가 올라갑니다. 우대를 뺀 금리로도 계산해 보세요.</p></div></li><li><i aria-hidden="true">3</i><div><b>한도</b><p>새로 받는 대출이라 지금 기준으로 다시 심사합니다. <a href="/dsr/">대출 한도</a>가 줄었을 수 있어요.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['남은 기간을 늘리면요', '한 달에 갚는 돈은 줄지만 이자는 더 냅니다. 이 계산은 기간을 그대로 두고 금리만 바꾼 값이에요.'],
+  ['얼마나 낮아야 옮길 만한가요', '비용을 1~2년 안에 되찾으면 옮길 만합니다. 남은 기간이 짧거나 곧 갚을 돈이면 아끼는 것보다 비용이 클 수 있어요.'],
+  ['지금 은행에서 금리를 낮출 수는 없나요', '월급이 올랐거나 신용점수가 좋아졌다면 「금리인하요구권」을 먼저 써 보세요. 은행 앱에서 신청하고 비용이 들지 않습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/prepay-fee/', title: '중도상환수수료', sub: '지금 갚으면 얼마' }, { href: '/loan/', title: '대출 이자', sub: '새 대출을 처음부터' }, { href: '/didimdol/', title: '디딤돌대출', sub: '나라에서 싸게 빌려주는 돈' }]))}` }));
   }
 }

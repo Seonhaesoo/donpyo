@@ -103,6 +103,11 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 대출 갈아타기 — 원리금균등, 남은 기간은 그대로. 비용 = 중도상환수수료 + 그 밖의 비용 */
+export function loanSwitch({ money, months, now, next, fee = 0, etc = 0 }) {
+  const pay = (y) => { const i = y / 1200; return i ? money * i / (1 - Math.pow(1 + i, -months)) : money / months; }, a = pay(now), b = pay(next), cost = money * fee / 100 + etc, save = a - b;
+  return { payNow: a, payNext: b, save, cost, gain: save * months - cost, back: save > 0 && cost > 0 ? Math.ceil(cost / save) : 0 };
+}
 /* 마진 — 파는 값에서 원가·배송비·수수료(파는 값의 %)를 뺀다. 부가세는 값에 들어 있다고 보고 (판 값 − 원가 − 부대비용 − 수수료) × 10/110 */
 export function marginOf({ sell, cost, etc = 0, fee = 0, vat = false }) {
   const feeWon = sell * fee, left = sell - cost - etc - feeWon, vatWon = vat ? Math.max(0, left) / 11 : 0, net = left - vatWon, base = 1 - fee;
@@ -175,6 +180,14 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'switch') {
+    if (!(v.money > 0) || !(v.years > 0) || !(v.now > 0)) return { ask: '남은 대출, 남은 기간, 지금 금리를 넣어 주세요' };
+    if (!(v.next > 0)) return { ask: '옮길 곳의 금리를 넣어 주세요' };
+    const o = { money: v.money * 10000, months: Math.round(v.years * 12), now: v.now, fee: v.fee || 0, etc: (v.etc || 0) * 10000 }, r = loanSwitch({ ...o, next: v.next }), mw = (x) => manwon(Math.round(Math.abs(x) / 10000) * 10000);
+    return { label: r.gain > 0 ? '갈아타면 아끼는 돈' : '갈아타면 더 드는 돈', value: num(Math.abs(Math.round(r.gain / 10000))), unit: '만원', sub: r.gain > 0 ? (r.back ? `옮기는 비용은 ${r.back}개월이면 되찾아요` : '옮기는 비용이 없어요') : '지금 대출을 그대로 두는 게 나아요',
+      tiles: [['지금 한 달', W(r.payNow)], ['옮기면 한 달', W(r.payNext)], ['한 달 차이', `${r.save < 0 ? '+' : r.save > 0 ? '−' : ''}${W(Math.abs(r.save))}`], ['옮기는 비용', r.cost ? mw(r.cost) : '없음']],
+      head: ['새 금리', '한 달', '아끼는 돈'], rows: [0.3, 0.5, 0.7, 1, 1.5].map((d) => Math.round((v.now - d) * 100) / 100).filter((x) => x > 0).map((x) => { const q = loanSwitch({ ...o, next: x }); return [`${x}%`, W(q.payNext), (q.gain < 0 ? '−' : '') + mw(q.gain)]; }) };
+  }
   if (kind === 'margin') {
     if (!(v.sell > 0)) return { ask: '파는 값을 넣어 주세요' };
     const c = v.cost || 0, e = v.etc || 0, f = (v.fee || 0) / 100, vat = v.vat === '1', m = marginOf({ sell: v.sell, cost: c, etc: e, fee: f, vat }), sg = (x) => (x < 0 ? '−' : '') + W(Math.abs(Math.round(x)));

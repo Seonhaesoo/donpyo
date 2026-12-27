@@ -102,8 +102,22 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 2027년 출생아 양육지원 개편 — 보건복지부 2026.12.3(예산 확정)·정부 개편안. 아동수당법 개정안은 12.21 법사위 통과, 본회의 전.
+   정부가 낸 13세까지 증가액(수도권 첫째 +1,280만, 우대지역 첫째 +3,028만)과 맞춰 봤다 */
+export const BABY27 = { gift: { 1: 1000, 2: 1200, 3: 1500 }, giftPlus: 500, month: 20, monthPlus: 30, home: 30, old: { first: { 1: 200, 2: 300, 3: 300 }, parent: 1800, month: 10, monthPlus: 12 } };
+export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
+  const B = BABY27, gift = B.gift[order] + (plus ? B.giftPlus : 0), m = plus ? B.monthPlus : B.month, h = home ? B.home : 0;
+  const total = gift + m * months + h * Math.min(24, months), old = B.old.first[order] + B.old.parent + (plus ? B.old.monthPlus : B.old.month) * months;
+  return { gift, quarter: gift / 4, monthly: m + h, base: m, total, old, more: total - old };
+}
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'baby27') {
+    const plus = v.area === 'plus', home = v.care !== 'day', o = { order: +v.kind || 1, plus, home }, r = baby27(o), all = baby27({ ...o, months: 156 });
+    return { label: '두 돌까지 받는 돈', value: num(r.total), unit: '만원', sub: home ? `13세 전까지 모두 더하면 2026년생보다 ${num(all.more)}만원 많아요` : '어린이집 보육료는 따로 지원돼요',
+      tiles: [['아이맞이지원금', `${num(r.gift)}만원`], ['석 달마다 네 번', `${num(r.quarter)}만원씩`], ['매달', `${r.monthly}만원`], ['13세 전까지 모두', `${num(all.total)}만원`]],
+      head: ['태어난 뒤', '아이맞이', '매달 받는 돈'], rows: [['첫돌까지', r.gift, r.monthly * 12], ['두 돌까지', 0, r.monthly * 12], ['13세 전까지', 0, r.base * 132]].map((x) => [x[0], x[1] ? `${num(x[1])}만` : '–', `${num(x[2])}만`]) };
+  }
   if (kind === 'parking') {
     if (!(v.money > 0) || v.rate == null) return ASK;
     if (v.rate > 100 || (v.rate2 || 0) > 100) return { ask: '금리를 % 로 넣어 주세요 (2.5%면 2.5)' };

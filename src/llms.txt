@@ -17,6 +17,7 @@
 - 출산휴가급여 계산기: https://donpyo.com/maternity/
 - 로또 세금 계산기: https://donpyo.com/lotto-tax/
 - 이자 계산기: https://donpyo.com/interest/
+- 2027년 출산지원금(아이맞이지원금·아동기본수당) 계산기: https://donpyo.com/baby-2027/
 - 파킹통장 이자 계산기: https://donpyo.com/parking/
 - 육아기 근로시간 단축 급여 계산기: https://donpyo.com/shorter-hours/
 - 전역일 계산기: https://donpyo.com/discharge/

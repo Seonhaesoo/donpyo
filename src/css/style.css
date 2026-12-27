@@ -749,7 +749,7 @@ html.fopen { overflow: hidden; }
   .tbl th { white-space: normal; vertical-align: bottom; line-height: 1.35; }
   .tbl tr > :first-child { position: sticky; left: 0; background: var(--card); padding-left: 10px; }
   .tbl .gap td:first-child { position: static; }
-  .hide2 tr > :nth-child(2), .hide5 tr > :nth-child(5) { display: none; }
+  .hide24 tr > :nth-child(2), .hide24 tr > :nth-child(4), .hide2 tr > :nth-child(2), .hide5 tr > :nth-child(5) { display: none; }
 }
 
 /* 넣는 칸은 손가락으로 누르기 좋게 — 높이 44px, 긴 선택지는 한 줄을 다 쓰게 */
@@ -779,3 +779,15 @@ html.fopen { overflow: hidden; }
 .tbl-more { display: block; width: 100%; min-height: 46px; margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--green); font: 600 14.5px var(--sans); cursor: pointer; }
 .tbl-more:hover { border-color: var(--green); }
 @media print { .tbl:not(.all) tr.xr { display: table-row; } .tbl-more { display: none; } }
+.tbl-won { display: block; margin: 8px 0 0 auto; padding: 8px 2px; border: 0; background: none; color: var(--muted); font: 13px var(--sans); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (max-width: 560px) {
+  .tbl.cards thead { display: none; }
+  .tbl.cards table, .tbl.cards tbody, .tbl.cards tr:not(.xr), .tbl.cards.all tr, .tbl.cards td { display: block; width: auto; }
+  .tbl.cards tr { padding: 12px 14px; border-bottom: 1px dashed var(--line); }
+  .tbl.cards tr:last-child { border-bottom: 0; }
+  .tbl.cards td, .tbl.cards td.w, .tbl.cards td.w2 { min-width: 0; padding: 2px 0; border: 0; text-align: left; white-space: normal; font-family: var(--sans); font-size: 14px; line-height: 1.55; letter-spacing: 0; }
+  .tbl.cards tr > :first-child { position: static; padding-left: 0; font-weight: 600; font-size: 15px; color: var(--ink); }
+  .tbl.cards td[data-l] { display: flow-root; padding-left: 86px; }
+  .tbl.cards td[data-l]::before { content: attr(data-l); float: left; width: 78px; margin-left: -86px; color: var(--muted); font-size: 12.5px; font-weight: 400; line-height: 1.75; }
+  #bb-timeline td { white-space: normal; }
+}

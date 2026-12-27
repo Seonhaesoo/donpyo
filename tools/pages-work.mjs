@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -467,5 +467,33 @@ ${section('자주 묻는 것', null, qa([
   ['날짜가 부대에서 알려 준 것과 달라요', '군기교육처럼 복무 기간에 들어가지 않는 날이 있으면 늦어집니다. 부대에서 알려 준 날이 맞아요.'],
 ]))}
 <p class="note">복무 기간은 ${ext('https://mma.go.kr/contents.do?mc=usr0000041', '병무청 안내')}를 따랐습니다. 상근예비역은 육군과 같은 18개월입니다.</p>` }));
+  }
+
+  { /* ---------- 2027년 출산지원금 ---------- */
+    const url = '/baby-2027/', b = (order, plus) => baby27({ order, plus });
+    write(url, shell({ url, title: '2027년 출산지원금 계산기 — 아이맞이지원금 1,000만원·아동기본수당 월 20만원', desc: '2027년 1월 1일부터 태어나는 아이가 받는 돈을 첫째·둘째, 사는 곳, 집에서 키우는지에 따라 계산합니다. 언제 태어난 아이부터 받는지, 1~6월에 태어나면 어떻게 정산하는지도 정리했어요.', scripts, body: `
+${crumb([['/', '홈'], ['/baby-benefit/', '출산·양육 지원금'], [null, '2027년']])}
+<h1 class="title">2027년에 태어나면 얼마 받을까</h1>
+<p class="meta">아이맞이지원금과 아동기본수당 · 2027년 1월 1일 뒤에 태어나는 아이</p>
+${box('baby27', pick('kind', '몇째', [['1', '첫째'], ['2', '둘째'], ['3', '셋째부터']]) + pick('area', '사는 곳', [['base', '보통 지역'], ['plus', '우대지역']]) + pick('care', '0~1세 때', [['home', '집에서'], ['day', '어린이집']]), { kind: '1', area: 'base', care: 'home' })}
+<div class="callout"><b>아직 한 단계 남았어요.</b> 예산은 12월 2일 국회에서 확정됐고, 아동수당법 개정안은 12월 21일 법사위를 지나 본회의를 앞두고 있습니다(12월 27일 확인). 우대지역이 어디인지도 아직 정해지지 않았어요.</div>
+${section('무엇이 바뀌나', null, table(['', '2026년생', '2027년생'], [
+  ['태어났을 때', '첫만남이용권<br>200만원 (둘째부터 300만원)', '아이맞이지원금<br>1,000만~1,500만원'], ['매달', '아동수당 10만원', '아동기본수당 20만원'],
+  ['0~1세', '부모급여<br>월 100만원, 1세는 50만원', '집에서 키우면<br>월 30만원 더'], ['언제까지', '13세 전까지 늘려 가는 중', '13세 전까지'],
+].map((c) => ({ cells: c })), { cards: true }))}
+${section('아이맞이지원금', '태어난 달부터 석 달마다 네 번에 나눠 현금으로 · 만원', table(['', '보통 지역', '우대지역'], [[1, '첫째'], [2, '둘째'], [3, '셋째부터']].map(([o, t]) => ({ cells: [t, num(b(o, false).gift), num(b(o, true).gift)] }))))}
+${ad()}
+${section('언제 태어난 아이부터', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>2026년 12월 31일까지</b><p>지금 제도 그대로 받습니다. <a href="/baby-benefit/">2026년 출산·양육 지원금</a>에서 계산해 보세요.</p></div></li><li><i aria-hidden="true">2</i><div><b>2027년 1월 1일 ~ 6월 30일</b><p>먼저 지금 제도로 받고, 7월부터 새 금액과의 차이를 더 받습니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>2027년 7월 1일부터</b><p>처음부터 아이맞이지원금과 아동기본수당을 받습니다.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['아동기본수당은 모두 현금인가요', '보통 지역은 현금 10만원과 지역사랑상품권 10만원입니다. 우대지역은 월 30만원이고 현금과 상품권이 15만원씩이에요.'],
+  ['우대지역이 어디인가요', '인구가 줄어드는 지역을 중심으로 정할 계획입니다. 아직 정해지지 않아서, 나오면 여기에 싣겠습니다.'],
+  ['지금 키우는 아이도 20만원을 받나요', '2026년까지 태어난 아이는 지금처럼 아동수당을 받습니다. 받는 나이는 2027년에 10세 전까지로 한 살 늘어나요.'],
+  ['어린이집에 보내면 적게 받나요', '월 30만원 가산금만 빠집니다. 아이맞이지원금과 아동기본수당은 그대로 받고, 보육료는 따로 지원됩니다.'],
+  ['신청은 어떻게 하나요', '새 제도의 신청 방법은 아직 나오지 않았습니다. 지금은 주민센터나 정부24에서 출생신고를 하면서 한꺼번에 신청해요.'],
+]))}
+${section('함께 챙길 돈', null, list([
+  { href: '/maternity/', title: '출산휴가급여', sub: '90일 동안 받는 돈' }, { href: '/parental-leave/', title: '육아휴직 급여', sub: '쉬는 동안 월 얼마' },
+  { href: '/shorter-hours/', title: '육아기 단축 급여', sub: '줄여 일하면 월급은' }, { href: '/newborn-loan/', title: '신생아 특례대출', sub: '2년 안에 낳았다면' }]))}
+<p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1492776&mid=a10503010100', '보건복지부 2027년 예산 확정(2026.12.3)')}, ${ext('https://www.ibabynews.com/news/articleView.html?idxno=158653', '아동수당법 개정안 법사위 통과(베이비뉴스 12.22)')}. 2026년 출생아와의 차이는 부모급여를 모두 현금으로 받을 때이고, 우대지역은 지금 아동수당 월 12만원으로 견줬습니다.</p>` }));
   }
 }

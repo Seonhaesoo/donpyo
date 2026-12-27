@@ -388,3 +388,28 @@
     }, 'image/png');
   }
 })();
+
+/* 휴대폰에서 옆으로 잘리는 금액 표는 「4,725만」, 「12.8억」처럼 줄여 보여 준다. 누르면 원 단위로 */
+(function () {
+  if (window.innerWidth > 560) return;
+  var NUM = /\d{1,3}(?:,\d{3})+(?![\d,]*(?:만|억))/g;
+  function short(t, min) {
+    return t.replace(NUM, function (x) {
+      var v = +x.replace(/,/g, ''); if (v < min) return x;
+      if (v >= 1e8) return (v / 1e8).toFixed(v >= 1e10 ? 0 : 2).replace(/\.?0+$/, '') + '억';
+      return v >= 1e6 ? Math.round(v / 1e4).toLocaleString('en-US') + '만' : (v / 1e4).toFixed(1).replace(/\.0$/, '') + '만';
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tbl:not(.cards)'), function (t) {
+    var b = t.querySelector('tbody'); if (!b || b.id || !t.offsetParent || t.scrollWidth - t.clientWidth < 12) return;
+    var N = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
+    while ((n = w.nextNode())) if (n.parentElement.closest('td:not(:first-child)')) N.push([n, n.nodeValue]);
+    var run = function (min) { N.forEach(function (x) { x[0].nodeValue = short(x[1], min); }); };
+    run(1e6); if (t.scrollWidth - t.clientWidth >= 12) run(1e5);
+    if (!N.some(function (x) { return x[0].nodeValue !== x[1]; })) return;
+    var u = document.createElement('button'), at = t.nextElementSibling && t.nextElementSibling.className === 'tbl-more' ? t.nextElementSibling : t;
+    u.type = 'button'; u.className = 'tbl-won'; u.textContent = '원 단위까지 보기';
+    u.onclick = function () { N.forEach(function (x) { x[0].nodeValue = x[1]; }); u.remove(); };
+    at.parentNode.insertBefore(u, at.nextSibling);
+  });
+})();

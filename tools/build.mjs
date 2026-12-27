@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -356,12 +356,15 @@ const guideLinks = (slugs) => section('더 읽기', null, list(slugs.map((s) => 
 /* 글이 긴 칸은 휴대폰에서 줄을 바꾼다 — 한 줄로 두면 표가 화면 밖으로 길게 나간다 (2026-12-27) */
 const longCell = (c) => { const n = String(c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').length; return n > 34 ? ' class="w w2"' : n > 13 ? ' class="w"' : ''; };
 /* 긴 표는 앞 10줄과 짚어 준 줄 둘레만 보이고 나머지는 단추로 편다. 줄은 모두 html 에 있다 */
+const keep = (v, g) => v % g === 0 && (v <= 10000 || v % 5000 === 0);
 const foldRows = (rows, opts) => { if (rows.length <= 16 || opts.all) return []; const T = rows.map((r) => String(r.cells[0]).replace(/<[^>]+>/g, '').trim()), V = T.map((t) => { const m = t.match(/(?:([\d,]+)억)?\s*(?:([\d,]+)만)?원$/) || []; return +(m[1] || '0').replace(/,/g, '') * 10000 + +(m[2] || '0').replace(/,/g, ''); });
   /* 금액 표는 앞줄이 아니라 500·1,000만원처럼 딱 떨어지는 줄을 남긴다 */
-  const step = T.every((t) => /^[^0-9]*(?:[\d,]+억\s*)?(?:[\d,]+만)?원$/.test(t)) ? [50, 100, 500, 1000, 5000].find((g) => { const c = V.filter((v) => v % g === 0).length; return c >= 6 && c <= 22; }) : 0;
-  const F = rows.map((r, k) => (step ? V[k] % step !== 0 : k >= 10) && ![k - 1, k, k + 1].some((j) => rows[j] && rows[j].cls)); F.n = F.filter(Boolean).length; return F.n < 5 ? [] : F; };
+  const step = T.every((t) => /^[^0-9]*(?:[\d,]+억\s*)?(?:[\d,]+만)?원$/.test(t)) ? [50, 100, 500, 1000, 5000].find((g) => { const c = V.filter((v) => keep(v, g)).length; return c >= 6 && c <= 22; }) : 0;
+  const F = rows.map((r, k) => (step ? !keep(V[k], step) : k >= 10) && ![k - 1, k, k + 1].some((j) => rows[j] && rows[j].cls)); F.n = F.filter(Boolean).length; return F.n < 5 ? [] : F; };
 const moreBtn = (n) => `<button type="button" class="tbl-more" onclick="this.previousElementSibling.classList.add('all');this.remove()">${n}줄 더 보기</button>`;
-const table = (head, rows, opts = {}) => { const F = foldRows(rows, opts); return `<div class="tbl${opts.cls ? ' ' + opts.cls : ''}"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr${r.cls || F[k] ? ` class="${[r.cls, F[k] ? 'xr' : ''].filter(Boolean).join(' ')}"` : ''}>${r.cells.map((c, i) => `<td${longCell(c)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${F.n ? moreBtn(F.n) : ''}`; };
+/* 칸마다 글이 긴 표는 휴대폰에서 한 줄씩 카드로 쌓는다 */
+const wordy = (head, rows) => head.length >= 3 && rows.length && rows.reduce((n, r) => n + r.cells.slice(1).filter((c) => longCell(c)).length, 0) / rows.length >= 1.6;
+const table = (head, rows, opts = {}) => { const F = foldRows(rows, opts), wd = opts.cards || wordy(head, rows); return `<div class="tbl${opts.cls ? ' ' + opts.cls : ''}${wd ? ' cards' : ''}"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r, k) => `<tr${r.cls || F[k] ? ` class="${[r.cls, F[k] ? 'xr' : ''].filter(Boolean).join(' ')}"` : ''}>${r.cells.map((c, i) => `<td${longCell(c)}${wd && i ? ` data-l="${String(head[i]).replace(/<[^>]+>/g, ' ').replace(/"/g, '')}"` : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${F.n ? moreBtn(F.n) : ''}`; };
 
 /* ---------- 격자 ---------- */
 const SALARIES = [];
@@ -1045,6 +1048,7 @@ function toolsPage() {
   ex.set('/didimdol/', '연 5,000만·2억 30년 → 매달 <span class="num">93</span>만원쯤');
   ex.set('/newborn-loan/', '2년 안에 아기를 낳았다면 연 <span class="num">1.8~4.5</span>%');
   ex.set('/beotimmok/', '청년 1억 → 한 달 이자 <span class="num">208,333</span>원부터');
+  ex.set('/baby-2027/', '첫째 · 집에서 키우면 두 돌까지 <span class="num">2,200</span>만원');
   ex.set('/parking/', '1,000만원 연 2.5% → 한 달 <span class="num">17,384</span>원');
   ex.set('/shorter-hours/', '월급 300만·주 30시간 → 모두 <span class="num">287.5</span>만원');
   ex.set('/discharge/', '입대한 날만 넣으면 전역일과 남은 날');
@@ -2038,7 +2042,7 @@ function agePage() {
   const keys = ['20s', '30s', '40s', '50s', '60s'];
   const distRows = AGE.brackets.map((b, i) => ({ cells: [bracketLabels[i]].concat(keys.map((k) => AGE.dist[k][i].toFixed(1) + '%'), [AGE.dist.all[i].toFixed(1) + '%']) }));
   const sal = [2400, 3000, 3600, 4200, 5000, 6000, 8000, 10000];
-  const posRows = sal.map((m) => ({ cells: [`<a href="${salaryUrl(m)}">연봉 ${manwon(m * 10000)}</a>`].concat(keys.map((k) => `상위 ${AG.ageRank(m * 10000 / 12, k).topPct}%`)) }));
+  const posRows = sal.map((m) => ({ cells: [`<a href="${salaryUrl(m)}">연봉 ${manwon(m * 10000)}</a>`].concat(keys.map((k) => `${AG.ageRank(m * 10000 / 12, k).topPct}%`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '나이대별 평균 월급']])}
 <h1 class="title">나이대별 평균 월급</h1>
@@ -2097,6 +2101,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
+  { date: '2026-12-27', text: '<a href="/baby-2027/">2027년에 태어나는 아이가 받는 돈</a>(아이맞이지원금·아동기본수당) 계산기를 더했습니다. 자동차 유지비의 기름값을 12월 넷째 주 전국 평균으로 바꿨습니다.' },
   { date: '2026-12-27', text: '<a href="/parking/">파킹통장 이자</a>, <a href="/shorter-hours/">육아기 근로시간 단축 급여</a>, <a href="/discharge/">전역일</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/didimdol/">디딤돌대출</a>, <a href="/newborn-loan/">신생아 특례대출</a>, <a href="/beotimmok/">버팀목 전세대출</a> 계산기를 만들었습니다. 금리와 조건은 주택도시기금 안내를 옮겼습니다.' },
   { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a>, <a href="/maternity/">출산휴가급여</a>, <a href="/lotto-tax/">로또 세금</a>, <a href="/interest/">이자</a> 계산기를 더했습니다.' },
@@ -3302,7 +3307,7 @@ ${crumb([['/', '홈'], [null, '자동차세']])}
 <h1 class="title">자동차세, 1월에 연납하면 얼마 아낄까</h1>
 ${cx.box}
 ${cx.how}
-${section('배기량별', '원 · 배기량을 누르면 연식별 표', table(['배기량', 'cc당', '자동차세', '교육세', '연 합계 (1~2년차)', '연납 시', '5년차 합계'], rows))}
+${section('배기량별', '원 · 배기량을 누르면 연식별 표', table(['배기량', 'cc당', '자동차세', '교육세', '연 합계 (1~2년차)', '연납 시', '5년차 합계'], rows, { cls: 'hide24' }))}
 ${ad()}
 ${section('전기차·수소차', null, list([{ href: '/car-tax/ev/', title: '전기차 자동차세', sub: '배기량 없이 정액 10만원 + 교육세', value: CT.carTax(0, { ev: true }).total }]))}
 ${section('자주 묻는 것', null, `<div class="doc">
@@ -3558,7 +3563,8 @@ ${lead(`아이가 태어나면 첫만남이용권 200만원(둘째부터 300만�
 <div class="tiles tiles-wide"><div class="tile"><small>첫만남이용권 (한 번)</small><span class="num" id="bb-first">0</span></div><div class="tile"><small>만 2세까지 총액</small><span class="num" id="bb-total24">0</span></div><div class="tile"><small>앞으로 남은 것 (만 2세까지)</small><span class="num" id="bb-remaining">0</span></div></div>
 <div class="tbl"><table><thead><tr><th>시기</th><th>기간</th><th>월 지급</th><th>구간 합계</th></tr></thead><tbody id="bb-timeline"></tbody></table></div>
 <p class="sub" style="margin-top:8px">현금 지원(부모급여 + 아동수당)만 더한 값입니다. 첫만남이용권·양육수당·지역 출산장려금은 별도.</p>
-${section('지원금 총정리', '2025년 · 소득 조건 없이 전국 공통', table(['항목', '금액', '기간', '신청처'], PL.BENEFITS.map((b) => ({ cells: [`<b>${b.name}</b><br><small>${b.note}</small>`, b.amount, b.when, b.where] }))))}
+<div class="callout"><b>2027년 1월 1일부터 태어나는 아이는 달라요</b>: 첫째 아이맞이지원금 1,000만원, 아동기본수당 월 20만원입니다. <a href="/baby-2027/">2027년 출산지원금 계산하기</a></div>
+${section('지원금 총정리', '2026년 · 소득 조건 없이 전국 공통', table(['항목', '금액', '기간', '신청처'], PL.BENEFITS.map((b) => ({ cells: [`<b>${b.name}</b><br><small>${b.note}</small>`, b.amount, b.when, b.where] }))))}
 ${ad()}
 ${section('만 2세까지 얼마나 받나', '첫만남이용권 + 부모급여 24개월 + 아동수당 24개월', table(['항목', '첫째', '둘째 이상'], [
   { cells: ['첫만남이용권', num(first.firstMeeting), num(second.firstMeeting)] },
@@ -3576,8 +3582,8 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>양육수당과 아동수당은 다른가요?</b> 아동수당은 만 9세 전까지(2026년 기준) 모든 아동에게, 양육수당은 어린이집·유치원에 다니지 않는 24~86개월 아동에게 줍니다. 둘 다 받을 수 있습니다.</p>
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/parental-leave/', title: '육아휴직 급여 계산기', sub: '통상임금별 월 급여와 6+6 부모육아휴직제' }, { href: '/yearend/', title: '연말정산 미리보기', sub: '자녀세액공제까지 넣어 환급 예상' }, { href: '/goal/', title: '목돈 모으기', sub: '지원금을 모으면 언제 1,000만원' }]))}
-<p class="note">2025년 기준이며 지자체 지원(출산장려금·산후조리비 등)은 별도입니다. 부모급여·아동수당 금액과 첫만남이용권은 보건복지부 고시로 해마다 바뀔 수 있고, 어린이집 이용 시 부모급여는 보육료를 뺀 차액만 현금으로 받습니다. 참고용이며 신청과 확정 금액은 복지로·주민센터에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
-  write(url, shell({ url, title: `출산·양육 지원금 총정리 — 첫만남이용권·부모급여·아동수당 만 2세까지 ${manwon(first.total24)} (2025년)`, desc: `아기 생년월일을 넣으면 이번 달 받는 부모급여·아동수당과 만 2세까지 총액을 계산합니다. 첫만남이용권 200만(둘째 300만), 부모급여 0세 월 100만·1세 월 50만, 아동수당 월 10만, 양육수당, 임신·출산 진료비 바우처까지 금액·기간·신청처 한 표.`, body, scripts: ['/js/engine.js', '/js/parental.js'] }));
+<p class="note">2026년 기준이며 지자체 지원(출산장려금·산후조리비 등)은 별도입니다. 부모급여·아동수당 금액과 첫만남이용권은 보건복지부 고시로 해마다 바뀔 수 있고, 어린이집 이용 시 부모급여는 보육료를 뺀 차액만 현금으로 받습니다. 참고용이며 신청과 확정 금액은 복지로·주민센터에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
+  write(url, shell({ url, title: `출산·양육 지원금 총정리 — 첫만남이용권·부모급여·아동수당 두 돌까지 ${manwon(first.total24)} (2026년)`, desc: `아기 생년월일을 넣으면 이번 달 받는 부모급여·아동수당과 만 2세까지 총액을 계산합니다. 첫만남이용권 200만(둘째 300만), 부모급여 0세 월 100만·1세 월 50만, 아동수당 월 10만, 양육수당, 임신·출산 진료비 바우처까지 금액·기간·신청처 한 표.`, body, scripts: ['/js/engine.js', '/js/parental.js'] }));
 }
 
 /* ---------- 전기요금 ---------- */
@@ -3785,7 +3791,7 @@ ${section('신청·지급 일정', '2027년 (2026년에 번 돈)', table(['구�
   { cells: ['기한 후 신청', '6월 1일 ~ 11월 30일', '신청 후 4개월 안', '산정액의 5% 감액'] },
   { cells: ['반기 신청 (상반기분)', '9월 1일 ~ 9월 15일', '12월 말', '근로소득만 · 산정액의 35%'] },
   { cells: ['반기 신청 (하반기분)', '다음 해 3월 1일 ~ 3월 15일', '6월 말', '연간 산정액에서 정산'] },
-]))}
+], { cards: true }))}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>안내문을 못 받았는데 신청할 수 있나요?</b> 요건이 되면 홈택스·손택스 '장려금 신청'에서 직접 할 수 있습니다. 안내문은 국세청이 파악한 자료로 보내는 것이라 이직·소득 변동이 있으면 빠질 수 있습니다.</p>
 <p><b>맞벌이인데 배우자 소득이 적으면?</b> 배우자의 총급여액 등이 300만원 미만이면 홑벌이 가구로 봅니다. 홑벌이는 최대 285만원, 맞벌이는 330만원으로 최대액도 다르고 소득 구간도 다릅니다.</p>
@@ -4077,7 +4083,7 @@ ${inp('cc-age', '연식 (구입 후 몇 년째)', 1)}
 <label class="ye-f"><span>연료</span><select id="cc-fuel">${Object.values(CC.FUELS).map((F) => `<option value="${F.key}">${F.label}</option>`).join('')}</select></label>
 ${inp('cc-eff', '연비 (km/L · 전기는 km/kWh)', 12)}
 ${inp('cc-km', '연 주행거리 (km)', 15000)}
-${inp('cc-fuelprice', '연료 단가 (원/L · 원/kWh)', 1650)}
+${inp('cc-fuelprice', '연료 단가 (원/L · 원/kWh)', CC.FUELS.gasoline.price)}
 ${inp('cc-cc', '배기량 (cc · 전기차는 무시)', 1999)}
 ${inp('cc-ins', '보험료 (연 · 만원)', 80)}
 ${inp('cc-maint', '정비·소모품 (연 · 만원)', 50)}
@@ -4092,7 +4098,7 @@ ${inp('cc-park', '주차·통행료 (월 · 만원)', 5)}
 ${section('차량가별 유지비', '휘발유 12km/L · 연 15,000km · 보험 80만 · 정비 50만 · 주차 월 5만 · 원 · 차량가를 누르면 주행거리·연식·연료별 표', table(['차량가', '현금 지출 (연)', '첫해 감가', '월 유지비 (첫해)', '현금 지출 (월)', '4년차 월 유지비'], rows))}
 ${ad()}
 ${section('기본값으로 쓴 단가', `${CC.CARCOST_ASOF} 어림 · 계산기에서 바꿀 수 있습니다`, table(['항목', '기본값', '비고'], [
-  { cells: ['휘발유 · 경유 · LPG', '1,650 · 1,550 · 1,000원/L', '전국 평균 안팎 · 오피넷에서 확인'] },
+  { cells: ['휘발유 · 경유 · LPG', `${num(CC.FUELS.gasoline.price)} · ${num(CC.FUELS.diesel.price)} · 1,000원/L`, '휘발유·경유는 12월 넷째 주 전국 평균 (오피넷)'] },
   { cells: ['전기', '350원/kWh', '공용 급속·완속 평균 · 집 완속은 더 저렴'] },
   { cells: ['연비', '휘발유 12 · 경유 14 · LPG 9km/L · 전기 5km/kWh', '복합연비 기준 · 시내 주행은 더 낮음'] },
   { cells: ['자동차세', '배기량 × 80·140·200원 + 교육세 30%', '3년차부터 해마다 5% 경감 · 전기차 13만원'] },

@@ -1,14 +1,14 @@
 /* 자동차 유지비 어림 — 유류비 + 자동차세(engine/cartax.mjs) + 보험료 + 정비·소모품 + 주차·통행료 + 감가상각 (월·연)
  * 유류비 = 연 주행거리 ÷ 연비 × 연료 단가. 자동차세는 지방세법 §127(배기량)·§130(차령 경감), 전기·수소차는 정액 13만원(교육세 포함).
  * 감가상각(단순 정액 어림): 차량가 × 첫해 20%, 2~3년차 15%, 4년차부터 10%.
- * 기본 단가(2025년 하반기 전국 평균 어림): 휘발유 1,650원/L, 경유 1,550원/L, LPG 1,000원/L, 전기 350원/kWh(공용 충전 평균).
+ * 기본 단가(휘발유·경유는 오피넷 2026년 12월 넷째 주 전국 평균 1,810.8원·1,803.0원, LPG·전기는 2025년 하반기 어림): 휘발유 1,810원/L, 경유 1,800원/L, LPG 1,000원/L, 전기 350원/kWh(공용 충전 평균).
  * 기본값: 연 15,000km, 보험료 연 80만원, 정비·소모품 연 50만원, 주차·통행료 월 5만원, 배기량 1,999cc. 취득세·공채·검사비·세차·과태료는 미반영. */
 import { carTax } from './cartax.mjs';
 
-export const CARCOST_ASOF = '2025년';
+export const CARCOST_ASOF = '2026년 12월';
 export const FUELS = {
-  gasoline: { key: 'gasoline', label: '휘발유', unit: 'L', price: 1650, eff: 12, effUnit: 'km/L' },
-  diesel: { key: 'diesel', label: '경유', unit: 'L', price: 1550, eff: 14, effUnit: 'km/L' },
+  gasoline: { key: 'gasoline', label: '휘발유', unit: 'L', price: 1810, eff: 12, effUnit: 'km/L' },
+  diesel: { key: 'diesel', label: '경유', unit: 'L', price: 1800, eff: 14, effUnit: 'km/L' },
   lpg: { key: 'lpg', label: 'LPG', unit: 'L', price: 1000, eff: 9, effUnit: 'km/L' },
   ev: { key: 'ev', label: '전기', unit: 'kWh', price: 350, eff: 5, effUnit: 'km/kWh' },
 };

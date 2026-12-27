@@ -414,9 +414,9 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
 /* 자동차 유지비 — cartax 재사용 */
 {
   const c = CC.carCost({ price: 30000000 });
-  ok(c.fuelCost === 2062500 && c.tax === 519740 && c.depreciation === 6000000 && c.annual === 10482240 && c.monthly === 873520, '3,000만 휘발유 12km/L · 15,000km — 연 1,048.224만 · 월 87.352만', JSON.stringify([c.fuelCost, c.tax, c.annual]));
-  ok(c.cash === 4482240 && c.cashMonthly === 373520 && c.perKm === 699, '감가 제외 현금 월 37.352만 · km당 699원', JSON.stringify([c.cash, c.perKm]));
-  ok(CC.carCost({ price: 30000000, km: 30000 }).fuelCost === 4125000 && CC.carCost({ price: 30000000, age: 2 }).depreciation === 4500000 && CC.carCost({ price: 30000000, age: 4 }).depreciation === 3000000, '주행 2배면 유류비 2배 · 감가 2년차 15% · 4년차 10%');
+  ok(c.fuelCost === 2262500 && c.tax === 519740 && c.depreciation === 6000000 && c.annual === 10682240 && c.monthly === 890187, '3,000만 휘발유 12km/L · 15,000km — 연 1,068.224만 · 월 89.0만', JSON.stringify([c.fuelCost, c.tax, c.annual]));
+  ok(c.cash === 4682240 && c.cashMonthly === 390187 && c.perKm === 712, '감가 제외 현금 월 39.0만 · km당 712원', JSON.stringify([c.cash, c.perKm]));
+  ok(CC.carCost({ price: 30000000, km: 30000 }).fuelCost === 4525000 && CC.carCost({ price: 30000000, age: 2 }).depreciation === 4500000 && CC.carCost({ price: 30000000, age: 4 }).depreciation === 3000000, '주행 2배면 유류비 2배 · 감가 2년차 15% · 4년차 10%');
   ok(CC.carCost({ price: 30000000, fuel: 'ev' }).tax === 130000 && CC.carCost({ price: 30000000, fuel: 'ev' }).fuelCost === 1050000, '전기차 자동차세 13만 · 15,000km ÷ 5km/kWh × 350원');
   ok(CC.carCost({ price: 30000000, age: 4 }).tax === CT.carTax(1999, { age: 4 }).total, '자동차세는 cartax 엔진 값');
   ok(near(c.items.reduce((a, r) => a + r.share, 0), 1, 1e-9) && c.items.find((r) => r.key === 'depreciation').share > 0.5, '항목 비중 합 100% · 첫해는 감가가 절반 이상');
@@ -466,6 +466,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const dd = (...a) => W.discharge(...a).toISOString().slice(0, 10);
   ok(dd(2026, 3, 10, 18) === '2027-09-09' && dd(2026, 1, 1, 18) === '2027-06-30' && dd(2025, 8, 31, 18) === '2027-02-28' && dd(2026, 12, 28, 21) === '2028-09-27', '전역일');
   ok(Math.round(W.parking({ money: 1e7, rate: 2.5, days: 30 }).net) === 17384 && W.parking({ money: 2e7, rate: 3, cap: 1e7, rate2: 1 }).avg === 2, '파킹통장');
+  ok(W.baby27({ months: 156 }).more === 1280 && W.baby27({ plus: true, months: 156 }).more === 3028 && W.baby27({}).total === 2200 && W.baby27({}).old === 2240 && W.baby27({ order: 3, home: false }).gift === 1500, '2027년 출생아 지원금 — 정부가 낸 증가액과 맞음');
   const GL = await import('../engine/govloan.mjs');
   ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
   const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });
@@ -600,7 +601,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(B.parentalLeave({ wage: 3000000, months: 12 }).total === PL.parentalLeave({ wage: 3000000, months: 12 }).total && B.babyBenefits('2025-03-15', 1, '2026-09-08').total24 === 22400000, '번들 parentalLeave · babyBenefits');
   ok(B.electricBill(300).total === EL.electricBill(300).total && B.electricBill(1100, { season: 'summer' }).total === 375870, '번들 electricBill');
   ok(B.eitc({ type: 'one', wage: 15000000, children: 1 }).total === 3691660 && B.pension({ avgIncome: 3000000, years: 20 }).monthly === 665800 && B.eitc({ type: 'dual', wage: 20000000 }).work === EI.eitc({ type: 'dual', wage: 20000000 }).work && B.nhisEmployee(200000000).health === 9183480, '번들 eitc · pension · nhis 상한');
-  ok(B.capitalGains({ sale: 1500000000, cost: 900000000, expense: 30000000, holdYears: 5, liveYears: 5, oneHouse: true }).total === 11061600 && B.carCost({ price: 30000000 }).monthly === 873520 && B.carTax(1598).total === 290836, '번들 capitalGains · carCost · carTax');
+  ok(B.capitalGains({ sale: 1500000000, cost: 900000000, expense: 30000000, holdYears: 5, liveYears: 5, oneHouse: true }).total === 11061600 && B.carCost({ price: 30000000 }).monthly === 890187 && B.carTax(1598).total === 290836, '번들 capitalGains · carCost · carTax');
   ok(B.annualDays(5) === 17 && B.annualPay(3000000, 10).total === AN.annualPay(3000000, 10).total && B.prorated('2025-07-01').days1 === 7.6 && B.annualByFiscal('2024-07-01', 2028).days === 16, '번들 annualDays · annualPay · prorated');
   ok(B.withholding(3000000).net === FR.withholding(3000000).net && B.withholding(3000000, 'other').net === 2736000 && B.grossUp(2901000).gross === 3000000 && Object.keys(B.FREE_TYPES).join() === 'business,business27,other' && B.withholding(3000000, 'business27').net === 2934000 && Object.keys(B.TYPES).join() === 'single,one,dual', '번들 withholding · grossUp — 기타소득 TYPES 가 근로장려금 TYPES 를 덮지 않음');
   ok(B.nhisEmployee(3000000).employee === NH.employee(3000000).employee && B.nhisLocal({ income: 30000000 }).total === 203360 && B.propertyPoints(300000000) === 100 && B.POINT_VALUE === 211.5, '번들 nhisEmployee · nhisLocal · propertyPoints');

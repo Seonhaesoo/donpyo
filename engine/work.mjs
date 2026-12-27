@@ -170,6 +170,12 @@ export function cardFull({ salary: g, credit = 0, check = 0, market = 0, transit
   const p = g > 0 ? netPay({ annual: g, nontax: 0, year }).pension * 12 : 0, refund = yeTax(g, {}, year).total - yeTax(g, { pension: p + ded }, year).total;
   return { th, spent, left: Math.max(0, th - spent), raw, cap, extra, ded, refund };
 }
+/* 주택자금 소득공제 — 소득세법 제52조④~⑥: 전세대출 원리금 40% + 청약(300만까지 40%, 총급여 7천만원 이하) 합쳐 400만, 여기에 주담대 이자를 더해 800만(고정+비거치 분할 2,000만, 하나만 1,800만, 10~15년 600만) */
+export function homeLoanDed({ salary: g, rent = 0, sub = 0, interest = 0, cap = 8e6, year }) {
+  const r = rent * 0.4, u = g <= 7e7 ? Math.min(sub, 3e6) * 0.4 : 0, first = Math.min(4e6, r + u), ded = interest > 0 ? Math.max(first, Math.min(cap, first + interest)) : first;
+  const p = g > 0 ? netPay({ annual: g, nontax: 0, year }).pension * 12 : 0, refund = yeTax(g, {}, year).total - yeTax(g, { pension: p + ded }, year).total;
+  return { rentDed: r, subDed: u, first, ded, refund, limit: interest > 0 ? cap : 4e6, full: interest > 0 ? first + interest > cap : r + u > 4e6 };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -341,6 +347,14 @@ export function workView(kind, v) {
     return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.left ? `${manwon(Math.ceil(r.left / 1e4) * 1e4)} 더 써야 공제가 시작돼요` : r.raw >= r.cap ? '기본 한도를 다 채웠어요' : `소득에서 ${W(r.ded)}을 빼 줘요`,
       tiles: [['공제가 시작되는 돈', W(r.th)], ['지금까지 쓴 돈', W(r.spent)], ['소득공제', W(r.ded)], ['기본 한도', W(r.cap)]],
       head: ['100만원을 더 쓴다면', '더 돌려받는 돈'], rows: [['credit', '신용카드'], ['check', '체크카드·현금영수증'], ['market', '전통시장'], ['transit', '대중교통'], ['culture', '책·공연·영화·헬스장']].map(([a, n]) => [n, W(up(a))]) };
+  }
+  if (kind === 'homeded') {
+    if (!(v.salary > 0)) return { ask: '연봉을 넣어 주세요' };
+    const k = (x) => (x || 0) * 10000, o = { salary: k(v.salary), rent: k(v.rent), sub: k(v.sub), interest: k(v.interest), cap: k(+v.cap || 800), year: v.year }, r = homeLoanDed(o);
+    if (!(o.rent || o.sub || o.interest)) return { ask: '1년 동안 갚은 돈을 넣어 주세요' };
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.full ? `한도 ${manwon(r.limit)}을 다 채웠어요` : `소득에서 ${W(r.ded)}을 빼 줘요`,
+      tiles: [['전세대출 40%', W(r.rentDed)], ['청약 40%', W(r.subDed)], ['집 대출 이자', W(o.interest)], ['소득공제', W(r.ded)]],
+      head: ['연봉', '돌려받는 세금'], rows: [3000, 4000, 5000, 7000, 10000].map((s) => [manwon(s * 10000), W(homeLoanDed({ ...o, salary: s * 10000 }).refund)]) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

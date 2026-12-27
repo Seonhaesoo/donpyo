@@ -164,7 +164,7 @@ const PAGE_LASTMOD = [
   [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
   [/^\/(yearend\/|method\/|guide\/(yearend-refund|dependents)\/)$/, CARE_DATE],   /* 자녀세액공제 나이(9세 이상·2017년생 제외)와 2027년 일정, 줄이는 순서·맞벌이 비교 */
   [/^\/(2027\/([a-z]+\/)?|retire\/|updates\/|salary\/|unemployment\/)$/, CARE_DATE],   /* 연봉·실업급여 허브는 같은 날 입력 계산기를 더함 */
-  [/^\/yearend\/(couple|medical|card)\/$/, '2026-12-27'], [/^\/(yearend\/result|updates)\/$/, YE_RESULT_DATE],
+  [/^\/yearend\/(couple|medical|card|home-loan)\/$/, '2026-12-27'], [/^\/(yearend\/result|updates)\/$/, YE_RESULT_DATE],
   [/^\/gift-tax\/([a-z]+\/)?$/, YE_RESULT_DATE],      /* 2026-11-28 증여세 허브·관계별 허브에 입력 계산기 */
   [/^\/((monthly|net)\/(\d+\/)?|salary\/|updates\/)$/, SEASON_DATE],
   [/^\/(yearend|method|updates)\/$/, YE_DATE],
@@ -182,7 +182,7 @@ const PAGE_LASTMOD = [
  * 2026-09-06~10-08 GA4 방문 또는 구글 노출 10회 이상)만 색인하고 나머지는 noindex — 페이지·링크·계산은 그대로 둔다.
  * 허브(1단계 주소)·서재·2027·최저임금·관계별 증여세/상속세 표·전기차 자동차세는 늘 색인. 수요가 새로 생긴 주소는 index-keep.json 에 더한다. */
 const INDEX_KEEP = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'index-keep.json'), 'utf8')).keep);
-const ALWAYS_INDEX = /^\/(guide|2027|minimum-wage|updates)\/|^\/nhis\/dependent\/$|^\/gift-tax\/[a-z]+\/$|^\/inheritance-tax\/[a-z0-9]+\/$|^\/car-tax\/ev\/$|^\/yearend\/(result|couple|medical|card)\/$/;
+const ALWAYS_INDEX = /^\/(guide|2027|minimum-wage|updates)\/|^\/nhis\/dependent\/$|^\/gift-tax\/[a-z]+\/$|^\/inheritance-tax\/[a-z0-9]+\/$|^\/car-tax\/ev\/$|^\/yearend\/(result|couple|medical|card|home-loan)\/$/;
 const thinPage = (u) => u.split('/').filter(Boolean).length >= 2 && !ALWAYS_INDEX.test(u) && !INDEX_KEEP.has(u);
 const GUIDES = [...BASE_GUIDES, ...GUIDES_A, ...GUIDES_B, ...GUIDES_C];   /* 서재: 기본 10편 + 2026-09-13 추가분(세금·부동산, 연금·보험·생활) + 2026-10-08 2027·퇴사 3편 */
 
@@ -1102,6 +1102,7 @@ ${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR +
   ex.set('/yearend/couple/', '자녀·부모님, 누구에게 올릴까');
   ex.set('/yearend/medical/', '연봉 4,000만원이면 <span class="num">120만</span>원 넘게 쓴 돈부터');
   ex.set('/yearend/card/', '연봉의 <span class="num">25%</span>를 넘게 쓴 돈부터');
+  ex.set('/yearend/home-loan/', '전세대출 갚은 돈의 <span class="num">40%</span>를 공제');
   ex.set('/refinance/', '2억을 4.5%에서 3.8%로 바꾸면 <span class="num">1,643만</span>원 절약');
   ex.set('/margin/', '2만원에 팔고 원가 1만원 → 남는 돈 <span class="num">5,691</span>원');
   ex.set('/fuel/', '100km 달리면 기름값 <span class="num">15,083</span>원');
@@ -2181,7 +2182,7 @@ const UPDATES = [
   { date: '2026-12-27', text: '12월 31일까지 하면 이번 연말정산에 들어가는 <a href="/hometown/">고향사랑기부</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '부모님께 빌릴 때 이자를 얼마나 내야 하는지 보는 <a href="/family-loan/">가족 간 차용</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '이자·배당이 2,000만원을 넘을 때 세금과 건강보험료를 함께 보는 <a href="/finance-tax/">금융소득종합과세</a> 계산기를 더했습니다.' },
-  { date: '2026-12-27', text: '연말정산 준비로 <a href="/yearend/card/">신용카드 공제</a>, <a href="/yearend/couple/">맞벌이 몰아주기</a>, <a href="/yearend/medical/">의료비 공제</a> 계산기를 더했습니다.' },
+  { date: '2026-12-27', text: '연말정산 준비로 <a href="/yearend/card/">신용카드 공제</a>, <a href="/yearend/couple/">맞벌이 몰아주기</a>, <a href="/yearend/medical/">의료비 공제</a>, <a href="/yearend/home-loan/">집 대출 공제</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '금리를 낮춰 옮기면 얼마를 아끼는지 보는 <a href="/refinance/">대출 갈아타기</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/margin/">마진율</a>, <a href="/fuel/">기름값</a>, <a href="/rent-yield/">월세 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '새 계산기에 「결과 보내기」를 넣었습니다. 받은 사람이 링크를 열면 같은 숫자가 채워져 있어요.' },
@@ -2572,6 +2573,7 @@ ${inp('ye-prepaid', '올해 원천징수된 소득세 합계 (만원 · 선택)'
 </form>
 <section class="ledger ye-best" id="ye-best" hidden><div class="lg-head"><h2 id="ye-best-h">세금을 많이 줄이는 순서</h2><span id="ye-best-d"></span></div><ol id="ye-best-list"></ol><p class="sub" id="ye-best-note"></p></section>
 <div id="ye-tips"></div>
+<section class="section tsec"><h2>하나씩 계산하기</h2><div class="tls">${['/yearend/card/', '/yearend/medical/', '/wolse/', '/yearend/home-loan/', '/irp/', '/hometown/', '/yearend/couple/', '/sme-tax/', '/yearend/result/'].map((u) => tlTile(toolOf(u))).join('')}</div></section>
 ${cardBox(section)}
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 1년</span></div><div id="ye-rows"></div></div>
 ${section('맞벌이, 부양가족은 누가 올릴까', '아이와 부모님을 누구 앞으로 올리면 부부 세금이 가장 적은지 비교합니다', `<form class="quick" id="yc-form"><div class="ye-grid ye-grid2">
@@ -2583,6 +2585,7 @@ ${inp('yc-par', `부모님 등 (${YEAR - 60}년 이전 출생)`, 0)}
 </div></form>
 <div class="hero"><div class="hero-label" id="yc-label">부부 세금 합계 비교</div><div class="hero-num" id="yc-num"><span class="num" id="yc-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="yc-sub"></div></div>
 <div class="ledger yc-rows" id="yc-rows"></div>
+<p class="sub"><a href="/yearend/couple/">가족 의료비까지 넣어 비교하기</a></p>
 <p class="sub">식대 비과세 월 20만원, 다른 공제는 없다고 보고 지방소득세까지 더한 금액입니다. 올린 가족의 카드·의료비·교육비 공제도 같은 사람이 받아야 하고(<a href="${SOURCES.ntsCouple}" target="_blank" rel="noopener">국세청 안내</a>), 한 가족을 둘이 같이 올리면 안 됩니다.</p>`)}
 ${section(`연봉 ${manwon(exAnnual)}이면 얼마나 돌려받나`, `식대 비과세 월 20만원(총급여 ${manwon(exGross)}) · 본인 1인 · 신용카드 1,500만원 + 체크카드 500만원 · 미리 낸 세금은 간이세액표 12개월분 ${won(ex0.prepaidTotal)}(지방소득세 포함)`, table(['이렇게 했다면', '결정세액 (지방세 포함)', '결과'], [
   { cells: ['카드만 쓰고 다른 공제 없음', won(ex0.total), exRes(ex0)] },
@@ -2655,6 +2658,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('연봉별 연말정산', '카드를 연봉의 40% 썼을 때 · 환급(+) / 추가 납부(−) · 원 — 누르면 카드 문턱과 연금저축·월세별 표', yeChips(0))}
 ${section('이어서 계산하기', null, list([
   { href: '/yearend/card/', title: '신용카드 공제', sub: '전통시장·대중교통까지 따로' },
+  { href: '/yearend/home-loan/', title: '집 대출 공제', sub: '전세대출 원금·이자, 주택담보대출 이자' },
   { href: '/yearend/couple/', title: '맞벌이 몰아주기', sub: '자녀·부모님·의료비를 누구에게 올릴까' }, { href: '/yearend/medical/', title: '의료비 공제', sub: '얼마부터 돌려받나' },
   { href: '/yearend/result/', title: '연말정산 결과 보는 법', sub: '2월에 받은 원천징수영수증 — 결정세액·차감징수세액 숫자만 넣으면 환급인지 추가 납부인지, 왜 그런지' },
   { href: '/wolse/', title: '월세 세액공제 계산기', sub: '연봉·월세로 실제 줄어드는 세금 · 받을 수 있는 사람' },

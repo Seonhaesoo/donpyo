@@ -22,6 +22,7 @@
 - 연봉 인상률 계산기: https://donpyo.com/raise/
 - 2027년 전세대출·DSR 바뀌는 것(1주택자 보증 70%, 비거주 1주택 제한): https://donpyo.com/2027/loan/
 - 근무시간 계산기(출퇴근 시각): https://donpyo.com/work-hours/
+- 코인(가상자산) 세금 계산기 — 2029년 시행: https://donpyo.com/coin-tax/
 - 대출 갈아타기 계산기: https://donpyo.com/refinance/
 - 마진율 계산기: https://donpyo.com/margin/
 - 기름값(유류비) 계산기: https://donpyo.com/fuel/

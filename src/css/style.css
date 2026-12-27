@@ -854,3 +854,8 @@ html.fopen { overflow: hidden; }
 .eok:not(:empty) { margin-left: 6px; font-style: normal; font-weight: 700; color: var(--green); white-space: nowrap; }
 .quick-in .eok:not(:empty) { margin: 0 8px 0 0; }
 .quick-in > span:has(.eok:not(:empty)) { white-space: nowrap; }
+/* 칸을 골라 보는 표는 세 칸만 보이니 글자를 줄이지 않는다 (2026-12-27) */
+@media (max-width: 400px) {
+  .tbl.picked table:has(tr > :nth-child(5)) td, .tbl.picked table:has(tr > :nth-child(6)) td { font-size: 14px; letter-spacing: 0; }
+  .tbl.picked table:has(tr > :nth-child(5)) th, .tbl.picked table:has(tr > :nth-child(6)) th { font-size: 12.5px; letter-spacing: 0; }
+}

@@ -441,7 +441,7 @@
       B.forEach(function (b, j) { b.classList.toggle('on', j + 1 === k); b.setAttribute('aria-pressed', String(j + 1 === k)); });
     };
     for (i = 1; i <= n; i++) (function (k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = H[k].textContent.replace(/^(주|부양가족) ?/, ''); b.addEventListener('click', function () { show(k); }); B.push(b); box.appendChild(b); })(i);
-    t.parentNode.insertBefore(box, t); show(Math.ceil(n / 2)); t.scrollLeft = 0;
+    t.parentNode.insertBefore(box, t); show(Math.ceil(n / 2)); t.scrollLeft = 0; t.classList.add('picked');
   });
 })();
 /* 「만원」 칸에 1억이 넘는 수를 넣으면 칸 이름 옆에 「15억」처럼 읽어 준다 (2026-12-27) */

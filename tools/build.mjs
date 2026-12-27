@@ -848,11 +848,11 @@ function loanAmountIndex(a) {
   const body = `
 ${crumb([['/loan/', '대출 상환'], [null, manwon(P)]])}
 <h1 class="title">대출 ${manwon(P)} 월 상환액표</h1>
-<p class="meta">원리금균등 · 기간 × 금리별 매달 갚는 돈 · 칸을 누르면 상환표와 총 이자</p>
-${section('기간 × 금리', null, table(['기간'].concat(LOAN_RATES.map(fmtRate)), rows))}
+${(() => { const m = L.annuityPayment(P, 0.045, 360), mm = L.annuityPayment(P, 0.045, 120); return hero({ label: '30년 동안 갚으면 한 달에', value: m, sub: '금리 4.5% · 매달 같은 돈을 낼 때' }) + tiles([{ label: '30년 이자', value: m * 360 - P }, { label: '10년이면 한 달', value: mm }, { label: '10년 이자', value: mm * 120 - P }]); })()}
+${section('기간 × 금리', '칸을 누르면 달마다 얼마씩 줄어드는지 나와요', table(['기간'].concat(LOAN_RATES.map(fmtRate)), rows))}
 ${ad()}
 ${section('다른 금액', null, chips(LOAN_AMOUNTS.map((x) => ({ label: short(x * 10000), value: L.annuityPayment(x * 10000, 0.045, 360), href: `/loan/${x}/`, on: x === a }))))}
-<p class="note">위 칩의 숫자는 30년·연 4.5% 기준 월 상환액입니다.</p>`;
+<p class="note">30년, 금리 4.5%일 때 한 달에 갚는 돈입니다. <a href="/loan/">다른 조건으로 계산하기</a></p>`;
   write(`/loan/${a}/`, shell({ url: `/loan/${a}/`, title: `대출 ${manwon(P)} 월 상환액표 — 10년~40년 · 2.5%~7%`, desc: `${manwon(P)}을 빌리면 매달 얼마를 갚을까요? 10년부터 40년까지, 연 2.5%부터 7%까지 기간·금리별 월 상환액(원리금균등)을 한 표로. 칸을 누르면 회차별 상환표와 총 이자, 원금균등·만기일시 비교까지 이어집니다.`, body, nav: 'loan' }));
 }
 

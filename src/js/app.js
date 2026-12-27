@@ -1,5 +1,5 @@
 /* 돈표 — 페이지 스크립트 (정적 사이트, 서버 없음)
- * 1) 홈 빠른 찾기: 입력한 금액을 가장 가까운 페이지로 보냄
+ * 1) 빠른 찾기: 입력한 금액을 가장 가까운 페이지로 보냄(finder.js 가 씀)
  * 2) 변형 토글: 부양가족·비과세처럼 미리 렌더된 표 블록을 바꿔 보여줌 */
 (function () {
   /* 스마트 검색 — "연봉 4200", "2억 30년 4.5%", "시급 12000 주 20시간" 같은 말을 알맞은 페이지로 보냄 */
@@ -25,6 +25,9 @@
   function parseSmart(s) {
     var t = (s || '').replace(/,/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     if (!t) return null;
+    if (/주휴/.test(t)) return { href: '/juhyu/', label: '주휴수당 계산기' };
+    if (/[4사]\s*대\s*보험/.test(t) && !/요율/.test(t)) return { href: '/insurance/', label: '4대보험 계산기' };
+    if (/복리/.test(t)) return { href: '/compound/', label: '복리 계산기' };
     if (/최저/.test(t)) return { href: '/minimum-wage/', label: '올해 최저임금' };
     if (/청년\s*(?:미래|도약|적금)|미래\s*적금|도약\s*(?:계좌|적금)/.test(t)) return { href: '/youth-savings/', label: '청년미래적금 계산기' };
     if (/장병|군\s*적금|군인\s*적금|(?:군대|병사)\s*적금|내일\s*준비/.test(t)) return { href: '/army-savings/', label: '장병내일준비적금 계산기' };
@@ -204,17 +207,9 @@
     var sa = nearest(G.salary || [v], v);
     return { href: '/salary/' + sa + '/', label: '연봉 ' + fmtMan(sa) + '원 실수령액' };
   }
-  var smart = document.querySelector('form[data-quick="smart"]');
-  if (smart) {
-    var sin = smart.querySelector('input'), hint = smart.querySelector('[data-hint]'), idle = hint ? hint.textContent : '';
-    var show = function () { var r = parseSmart(sin.value); if (!hint) return; if (r) { hint.textContent = '→ ' + r.label; hint.classList.remove('off'); } else { hint.textContent = sin.value.trim() ? '숫자를 함께 적어 주세요 (예: 연봉 4200)' : idle; hint.classList.add('off'); } };
-    sin.addEventListener('input', show);
-    smart.addEventListener('submit', function (e) { e.preventDefault(); var r = parseSmart(sin.value); if (r) location.href = r.href; else { sin.focus(); show(); } });
-    Array.prototype.forEach.call(smart.querySelectorAll('.quick-ex button'), function (bt) { bt.addEventListener('click', function () { sin.value = bt.textContent; show(); sin.focus(); }); });
-    if (hint) hint.classList.add('off');
-  }
+  window.donpyoSmart = parseSmart;   /* 계산기 찾기(finder.js)가 숫자가 든 말을 이걸로 읽는다 */
 
-  var forms = document.querySelectorAll('form[data-quick]:not([data-quick="smart"])');
+  var forms = document.querySelectorAll('form[data-quick]');
   Array.prototype.forEach.call(forms, function (f) {
     Array.prototype.forEach.call(f.querySelectorAll('[data-add]'), function (bt) {
       bt.addEventListener('click', function () {

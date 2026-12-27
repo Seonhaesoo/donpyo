@@ -793,6 +793,24 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   vmh.runInNewContext(mbh(200000), ch); ok(JSON.stringify(ch.window.Donpyo.partTime({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })) === JSON.stringify(H({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })), '알바 — 브라우저와 같은 값');
 }
 
+/* 4대보험·주휴수당·시급·복리(engine/work.mjs, 2026-12-27) */
+{
+  const K = await import('../engine/work.mjs'), TX = await import('../engine/tax.mjs'), HR = await import('../engine/hourly.mjs'), D5 = await import('../engine/deposit.mjs'), vmw = await import('node:vm'), { makeBundle: mbw } = await import('./bundle.mjs'), cw = { window: {} };
+  const i = K.insuranceSplit({ pay: 3000000, nontax: 200000, year: 2027 });
+  ok(i.pension === 140000 && i.me === i.company && i.me === TX.netPay({ monthly: 3000000, nontax: 200000, year: 2027 }).insurance && i.employment === 25200, '4대보험 — 내 몫·회사 몫', JSON.stringify([i.pension, i.me, i.company]));
+  const w = K.wageConvert({ kind: 'hour', amount: 10320, day: 8, days: 5 }); ok(Math.round(w.monthPay) === 2156880, '시급 — 2026년 최저임금 월 2,156,880원(고시)', w.monthPay);
+  let bad = 0; for (const [d, n] of [[8, 5], [5, 5], [7, 2], [4, 3], [10, 6]]) for (const h of [true, false]) for (const [k, f] of [['day', 'dayPay'], ['week', 'weekPay'], ['month', 'monthPay'], ['year', 'yearPay']]) { const a = K.wageConvert({ kind: 'hour', amount: 12345, day: d, days: n, holiday: h }), b = K.wageConvert({ kind: k, amount: a[f], day: d, days: n, holiday: h }); if (Math.abs(b.hour - 12345) > 1e-6) bad++; }
+  ok(bad === 0, '시급 — 바꿨다 되돌리면 같음', bad);
+  ok(K.wageConvert({ kind: 'hour', amount: 10000, day: 7, days: 2 }).rest === 0 && K.wageConvert({ kind: 'hour', amount: 10000, day: 5, days: 3 }).rest === 3 && K.wageConvert({ kind: 'hour', amount: 10000, day: 10, days: 5 }).rest === 8, '시급 — 주휴는 15시간부터, 8시간까지');
+  ok(K.compound({ base: 1e8, rate: 3, years: 1 }).interest === D5.deposit(1e8, 12, 0.03, { compound: true }).interest && K.compound({ base: 0, add: 1e6, rate: 0, years: 5 }).total === 6e7, '복리 — 예금 월복리와 같고 0%면 넣은 돈 그대로');
+  ok(Math.abs(K.compound({ base: 1e9, rate: 6, years: 1 }).simple - 1.06e9) < 1 && Math.abs(K.doubleYears(12) - 5.805) < 0.01, '복리 — 단리, 두 배');
+  const T9 = [['insurance', {}], ['insurance', { pay: 3000000, year: '2027' }], ['juhyu', { wage: 10000, day: 25, days: 1 }], ['juhyu', { wage: 10000, day: 7, days: 2 }], ['wage', { kind: 'year', amount: 3600, day: 8, days: 5, year: '2027' }], ['compound', { base: 100, rate: 101, years: 3 }], ['compound', { base: 100, rate: 0, years: 3 }], ['compound', { base: 1000, add: 50, rate: 5, years: 30, tax: '1' }]];
+  vmw.runInNewContext(mbw(200000), cw); const V = cw.window.Donpyo.workView;
+  ok(T9.every(([k, v]) => { const a = K.workView(k, v), b = V(k, v); return JSON.stringify(a) === JSON.stringify(b) && !/NaN|undefined|Infinity/.test(JSON.stringify(a)); }), '새 계산기 — 브라우저 묶음과 같은 문구');
+  ok(K.workView('insurance', {}).ask && K.workView('insurance', { pay: 3000000, year: '2027' }).ask && K.workView('juhyu', { wage: 10000, day: 25, days: 1 }).ask && K.workView('juhyu', { wage: 10000, day: 7, days: 2 }).value === '0', '새 계산기 — 틀린 값');
+  const TL = await import('./tools-list.mjs'); ok(new Set(TL.TOOLS.map((t) => t[0])).size === TL.TOOLS.length && TL.TOOLS.every((t) => TL.CATS[t[2]] && TL.ICONS[t[3]]) && TL.siblings('/loan/20000/').every((t) => t[0] !== '/loan/'), '계산기 목록 — 겹침 없음, 갈래·그림 있음');
+}
+
 /* 허브 계산기(engine/hubview.mjs, 2026-12-26) — 대출 상환 · 대출 한도 · 복비 · 최저임금 월급 */
 {
   const LN = await import('../engine/loan.mjs'), BR = await import('../engine/realty.mjs'), V = await import('../engine/hubview.mjs'), vmx = await import('node:vm'), { makeBundle: mbx } = await import('./bundle.mjs'), cx = { window: {} };

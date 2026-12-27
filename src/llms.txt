@@ -34,6 +34,11 @@
 - 중도 입사·퇴사 월급 일할계산(그달 날짜·30일·유급일·209시간 비교, 고용노동부 답변 기준, 세후 어림): https://donpyo.com/prorate/
 - 퍼센트 계산기(몇 %·증감률·할인가·원래 가격·부가세): https://donpyo.com/percent/
 - 더치페이 정산 계산기(항목별 참여자, 가장 적은 송금 횟수): https://donpyo.com/split/
+- 모든 계산기 목록(예시 결과 포함): https://donpyo.com/tools/
+- 4대보험 계산기(근로자·회사 부담, 2027년·2026년 요율): https://donpyo.com/insurance/
+- 주휴수당 계산기(주 15시간 조건, 주휴 포함 시급): https://donpyo.com/juhyu/
+- 시급 계산기(시급·일급·주급·월급·연봉 환산, 주 40시간 = 월 209시간): https://donpyo.com/wage/
+- 복리 계산기(월복리, 매달 넣는 돈, 72 법칙): https://donpyo.com/compound/
 - 퇴직금·퇴직소득세: https://donpyo.com/retire/
 - 실업급여: https://donpyo.com/unemployment/
 - 국민연금 예상 수령액: https://donpyo.com/pension/

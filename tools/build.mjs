@@ -31,6 +31,9 @@ import * as JB from '../engine/jongbu.mjs';
 import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
+import { buildWork } from './pages-work.mjs';
+import { TOOLS, CATS, ICONS, icon, popular as POP, tile as tlTile, toolOf, siblings, finderJs } from './tools-list.mjs';
+import { insuranceSplit, compound } from '../engine/work.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
 import { buildJanuary, carPrepayBox, cardBox } from './pages-january.mjs';
 import { buildSavings, savingsMethod, savingsSources } from './pages-savings.mjs';
@@ -149,6 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(tools|insurance|juhyu|wage|compound|updates)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -248,6 +252,8 @@ const PAPERS = {
   '/jeonse/': ['lease'], '/acquisition-tax/': ['sale'], '/wolse/': ['lease'], '/pyeong/': ['unit', 'lease'], '/guide/jeonse-conversion/': ['lease'], '/salary/': ['budget'], '/net/': ['budget'], '/goal/': ['budget'], '/guide/net-pay-steps/': ['budget'],
 };
 const papers = (url) => (PAPERS[url] ? `\n<section class="section"><h2>${PAPERS[url].some((k) => ['budget', 'time', 'unit'].includes(k)) ? '이어서 쓰기' : '필요한 서류 쓰기'}</h2><div class="list">${PAPERS[url].map((k) => `<a href="${PAPER[k][0][0] === '/' ? `https://filecheop.com${PAPER[k][0]}` : `${FORM}${PAPER[k][0]}/`}"><span class="t"><b>${PAPER[k][1]}</b><small>${PAPER[k][2]} · 파일첩</small></span>${CHEV}</a>`).join('')}</div></section>` : '');
+/* 계산기 쪽 맨 아래 — 같은 갈래와 많이 찾는 계산기로 바로 건너가기 */
+const more = (url) => (toolOf(url) ? `\n<section class="section tsec"><h2>다른 계산기</h2><div class="tls tls6">${siblings(url).map(tlTile).join('')}</div><p class="tmore"><a href="/tools/" data-find-open>모든 계산기 보기 →</a></p></section>` : '');
 function shell(o) {
   /* 금액 조합 페이지는 구글에만 뺀다('google' → googlebot noindex). 네이버 유입 대부분이 이 페이지들이라
    * robots noindex(모든 검색엔진)로 두면 네이버에서도 빠진다 (2026-10-24 감사). noindex: true 는 약관·위젯·부가 페이지처럼 어디서도 뺄 것 */
@@ -288,19 +294,19 @@ ${o.bare ? o.body : `<div class="app">
 <header class="hdr">
   <a class="brand" href="/">${LOGO}<span class="brand-name">돈표</span></a>
   <nav class="nav"><a href="/salary/"${on('salary')}>연봉</a><a href="/monthly/"${on('monthly')}>월급</a>${YE_NAV ? `<a href="/yearend/"${o.nav === 'unemployment' ? ' class="nav-x"' : on('yearend')}>연말정산</a>` : ''}<a href="/loan/"${on('loan')}>대출</a><a href="/retire/"${on('retire')}>퇴직금</a><a href="/unemployment/"${YE_NAV ? (o.nav === 'unemployment' ? ' class="on"' : ' class="nav-x"') : on('unemployment')}>실업급여</a><a href="/hourly/"${on('hourly')}>알바</a></nav>
-  <span class="year-pill">${YEAR} 요율</span>
+  <a class="fopenb" href="/tools/" data-find-open><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.search}</svg>계산기 찾기</a>
 </header>
-${_mid ?? o.body}${papers(o.url)}
+${_mid ?? o.body}${papers(o.url)}${more(o.url)}
 ${_dyn}
 <footer class="foot foot2">
   <p class="flabel">계산 찾아보기</p>
-  <nav class="fgrid" aria-label="계산 찾아보기"><a href="/salary/">연봉 실수령액</a><a href="/monthly/">월급 실수령액</a><a href="/loan/">대출 상환</a><a href="/retire/">퇴직금</a><a href="/unemployment/">실업급여</a><a href="/hourly/">알바 월급</a><a href="/yearend/">연말정산</a><a href="/guide/">서재</a><a href="/method/">계산 기준</a><a href="/updates/">업데이트 기록</a></nav>
-  <div class="frow2"><nav><a href="/about/">소개</a><a href="/embed/">위젯</a><a href="/terms/">이용약관</a><a href="/privacy/">개인정보</a></nav><span>© 돈표 · ${YEAR}년 1월 요율 · 갱신 ${CONTENT_DATE}</span></div>
+  <nav class="fgrid" aria-label="계산 찾아보기"><a href="/salary/">연봉 실수령액</a><a href="/monthly/">월급 실수령액</a><a href="/loan/">대출 상환</a><a href="/retire/">퇴직금</a><a href="/unemployment/">실업급여</a><a href="/hourly/">알바 월급</a><a href="/yearend/">연말정산</a><a href="/guide/">서재</a><a href="/tools/">모든 계산기</a><a href="/method/">계산 기준</a></nav>
+  <div class="frow2"><nav><a href="/about/">소개</a><a href="/updates/">업데이트 기록</a><a href="/embed/">위젯</a><a href="/terms/">이용약관</a><a href="/privacy/">개인정보</a></nav><span>© 돈표 · ${YEAR}년 1월 요율 · 갱신 ${CONTENT_DATE}</span></div>
   <p class="fnote">계산 결과는 참고용입니다. 회사의 비과세 항목·상여·연말정산, 은행별 계산 방식에 따라 실제 금액과 다를 수 있습니다.</p>
 </footer>
 </div>`}
 <script src="/js/app.js" defer></script>
-${(o.scripts || []).map((s) => `<script src="${s}" defer></script>`).join('\n')}
+${o.bare ? '' : '<script src="/js/finder.js" defer></script>\n'}${(o.scripts || []).map((s) => `<script src="${s}" defer></script>`).join('\n')}
 ${_dyn ? '<script src="/js/cp-stick.js" data-sub="donpyocom" defer></script>\n<script src="https://sajucheop.com/js/nshop.js" defer></script>' : ''}
 </body>
 </html>`;
@@ -340,7 +346,9 @@ const liveLoan = (a, y, r) => `<div class="live" data-live="loan">
 </div>`;
 const hoursText = (h) => h < 1 ? `${Math.max(1, Math.round(h * 60))}분` : h < 8 ? `${(Math.round(h * 10) / 10).toString().replace(/\.0$/, '')}시간` : h < MONTH_HOURS ? `${(Math.round(h / 8 * 10) / 10).toString().replace(/\.0$/, '')}일` : h < MONTH_HOURS * 12 ? `${(Math.round(h / MONTH_HOURS * 10) / 10).toString().replace(/\.0$/, '')}개월` : `${(Math.round(h / MONTH_HOURS / 12 * 10) / 10).toString().replace(/\.0$/, '')}년`;
 const guideLinks = (slugs) => section('더 읽기', null, list(slugs.map((s) => GUIDES.find((g) => g.slug === s)).filter(Boolean).map((g) => ({ href: guideUrl(g.slug), title: gtitle(g), sub: '서재' }))));
-const table = (head, rows, opts = {}) => `<div class="tbl"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => `<td${i === 0 ? '' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/* 글이 긴 칸은 휴대폰에서 줄을 바꾼다 — 한 줄로 두면 표가 화면 밖으로 길게 나간다 (2026-12-27) */
+const longCell = (c) => { const n = String(c).replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, ' ').length; return n > 34 ? ' class="w w2"' : n > 13 ? ' class="w"' : ''; };
+const table = (head, rows, opts = {}) => `<div class="tbl${opts.cls ? ' ' + opts.cls : ''}"><table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr${r.cls ? ` class="${r.cls}"` : ''}>${r.cells.map((c, i) => `<td${longCell(c)}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 /* ---------- 격자 ---------- */
 const SALARIES = [];
@@ -580,7 +588,7 @@ ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면
 <p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
 ${yearendFeature()}
 ${NY_ON
-  ? section(`연봉별 월 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지`, table(['연봉', '세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이'], rows))
+  ? section(`연봉별 월 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지`, table(['연봉', '세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이'], rows, { cls: 'hide2' }))
   : section('연봉별 월 실수령액', '연봉을 누르면 부양가족·비과세별 표, 인상 시 변화, 대출 한도까지 볼 수 있습니다', table(['연봉', '세전 월급', '월 공제', '월 실수령'], rows))}
 <p class="note">1억원 초과는 1,000만원, 2억원 초과는 5,000만원 단위로 실었습니다. 간이세액표는 월 1,000만원 초과분에 별도 계산식을 적용합니다.</p>
 ${NY_ON ? nyNote() : ''}
@@ -644,7 +652,7 @@ ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 월급이 그대로면
 <p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
 ${yearendFeature()}
 ${NY_ON
-  ? section(`월급별 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 월급을 누르면 공제 내역`, table(['세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이', '연봉 환산'], rows))
+  ? section(`월급별 실수령액 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년 − ${YEAR}년 월 실수령 · 월급을 누르면 공제 내역`, table(['세전 월급', `${NY}년 실수령`, `${YEAR}년 실수령`, '차이', '연봉 환산'], rows, { cls: 'hide5' }))
   : section('월급별 실수령액', null, table(['세전 월급', '월 공제', '월 실수령', '연봉 환산'], rows))}
 ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/monthly/', title: `${NY}년 월급 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 월 공제·실수령·연봉 환산` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}
@@ -925,31 +933,32 @@ ${section('시급 × 주 시간', '월급(세전, 원) · 칸을 누르면 주�
 
 /* ---------- 홈·문서 ---------- */
 function home() {
-  const s42 = netPay({ annual: 42000000, nontax: NT });
   const popular = [3000, 3600, 4200, 5000, 6000].map((m) => ({ href: salaryUrl(m), title: `연봉 ${manwon(m * 10000)}`, value: netPay({ annual: m * 10000, nontax: NT }).net }));
   const body = `
 <div class="home-hero">
-  <div class="overline">돈 계산 사전</div>
-  <h1>연봉 4,200만원이면<br>손에 얼마가 남을까</h1>
-  <p>연봉·월급·대출·퇴직금·알바 월급을 금액별로 미리 계산해 표로 묶어 두었습니다. 숫자만 고르면 바로 나옵니다.</p>
+  <h1>무엇을 계산할까요?</h1>
+  <p>이름을 치거나 아래에서 누르면 바로 열려요.</p>
 </div>
-<form class="quick quick-smart" data-quick="smart"><label for="q-home">숫자로 바로 찾기: 연봉·월급·대출·시급·퇴직금 무엇이든</label><div class="quick-row"><div class="quick-in"><input id="q-home" type="text" placeholder="연봉 4200 / 2억 30년 4.5% / 시급 12000 주20" autocomplete="off" autocapitalize="off"></div><button class="btn" type="submit">찾기</button></div><div class="quick-hint" data-hint aria-live="polite">예시를 누르거나 직접 적어 보세요</div><div class="quick-ex"><button type="button">연봉 4200</button><button type="button">월급 350</button><button type="button">실수령 300</button><button type="button">2억 30년 4.5%</button><button type="button">증여 1억</button><button type="button">퇴직금 350 5년</button><button type="button" class="x">시급 12000 주 20시간</button><button type="button" class="x">전세 2억</button><button type="button" class="x">적금 50 3년</button><button type="button" class="x">복비 5억</button><button type="button" class="x">예금 1억 1년</button><button type="button" class="x">상속 10억</button><button type="button" class="x">재산세 5억</button><button type="button" class="x">자동차세 1598cc</button><button type="button" class="x">전기요금 300kwh</button><button type="button" class="x">육아휴직 300만</button><button type="button" class="x">무주택 10년 부양가족 2명</button><button type="button" class="x">근로장려금 1500 홑벌이</button><button type="button" class="x">국민연금 300 20년</button><button type="button" class="x">양도세 15억 9억</button><button type="button" class="x">차 유지비 3000</button><button type="button" class="x">연차 5년</button><button type="button" class="x">프리랜서 300만</button><button type="button" class="x">보수월액 300만원 건강보험료</button></div><button type="button" class="ex-more" onclick="this.previousElementSibling.classList.add('all');this.remove()">+ 18개 더</button><div class="quick-links"><a href="/salary/">연봉표</a><a href="/monthly/">월급표</a><a href="/net/">실수령으로 연봉 찾기</a><a href="/loan/">대출표</a></div></form>
-<script>window.DONPYO_GRID=${JSON.stringify({ salary: SALARIES, monthly: MONTHLIES, net: NETS, loanA: LOAN_AMOUNTS, loanY: LOAN_YEARS, loanR: LOAN_RATES.map(rateSlug), retireP: RETIRE_PAYS, retireY: RETIRE_YEARS, hourlyW: HOURLY_WAGES, hourlyH: HOURLY_HOURS, uiP: UI_PAYS, uiY: UI_YEARS, jeonse: JEONSE, savM: SAV_M, savN: SAV_N, free: FREE, ot: OT_PAYS, carP: CAR_PRICES, carN: CAR_MONTHS, goals: GOALS, saveM: SAVE_M, gift: GIFT_AMOUNTS, bokbi: BOKBI, acq: ACQ, depP: DEP_P, depN: DEP_N, inh: INH_AMOUNTS, inc: INC, prop: PROP, jongbu: JONGBU, cars: CARS, ltv: LTV_P, subH: SUB_H, subF: SUB_F, leave: PL_WAGES, elec: EL_KWH, eitc: EITC_WAGES, penI: PEN_I, penY: PEN_Y, capS: CAP_SALES, carcost: CARCOST_P, annualY: ANNUAL_YEARS, annualP: ANNUAL_PAYS, nhisE: NHIS_E, nhisL: NHIS_L })}</script>
-${(() => { const m24 = NY_ON ? netNY({ monthly: 2400000, nontax: NT }) : netPay({ monthly: 2400000, nontax: NT }); const s42n = NY_ON ? netNY({ annual: 42000000, nontax: NT }) : s42; return section('많이 찾는 표', null, `<div class="poptiles">
-<a href="/monthly/"><b>월급 실수령액</b><span>세전 240만 →</span><span class="num">${num(m24.net)}원</span></a>
-<a href="/salary/"><b>연봉 실수령액</b><span>4,200만 → 월</span><span class="num">${num(s42n.net)}원</span></a>
-<a href="/unemployment/"><b>실업급여</b><span>월급 350만·5년 → 하루</span><span class="num">${num(U.dailyBenefit(3500000).daily)}원</span></a>
-<a href="/gift-tax/"><b>증여세</b><span>부모·배우자·친척</span><span class="num">공제 한도·세액표</span></a>
-<a href="/inheritance-tax/"><b>상속세</b><span>배우자·자녀 수별</span><span class="num">세액표</span></a>
-<a href="/dsr/"><b>대출 한도 DSR</b><span>연봉 5,000만 → 최대</span><span class="num">${num(L.dsrLimit(50000000, 0.045, 360).principal)}원</span></a>
-</div>`); })()}
+<form class="quick fhome" data-finder data-idle="home-tools" action="/tools/"><div class="fin1"><input type="search" name="q" placeholder="퇴직금, 연봉 5000" aria-label="계산기 이름이나 금액" autocomplete="off" enterkeyhint="go"><button class="btn" type="submit">찾기</button></div><div class="quick-ex"><button type="button" data-try="연봉 4200">연봉 4200</button><button type="button" data-try="월급 300">월급 300</button><button type="button" data-try="2억 30년 4.5%">2억 30년 4.5%</button></div><div class="fbox" hidden></div></form>
+<div id="home-tools"><section class="section tsec" id="recent" hidden><h2>최근 쓴 계산기</h2><div class="tls"></div></section>
+<section class="section tsec"><h2>많이 찾는 계산기</h2><div class="tls">${POP.map(tlTile).join('')}</div></section>
+<section class="section tsec"><h2>갈래별로 보기</h2><div class="cats" data-cats role="group" aria-label="갈래">${Object.entries(CATS).map(([k, t], i) => `<button type="button" data-cat="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>${Object.keys(CATS).map((k, i) => `<div class="tls" data-pane="${k}"${i ? ' hidden' : ''}>${TOOLS.filter((t) => t[2] === k).map(tlTile).join('')}</div>`).join('')}<p class="tmore"><a href="/tools/">예시와 함께 모두 보기 →</a></p></section></div>
 <section class="section"><h2>이번 달 챙길 것</h2><div class="todo">
 ${yearendFeature()}
 <a class="feature" href="/2027/"><span class="feature-mark">27</span><span class="feature-text"><b>2027년 달라지는 돈 — 최저임금 10,700원, 국민연금 10%</b><span>건강보험은 동결 · 내 월급 실수령이 얼마나 달라지는지 표로</span></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
 <a class="feature" href="/couple/"><span class="feature-mark">둘</span><span class="feature-text"><b>둘이 합쳐 얼마까지 빌릴 수 있을까</b><span>링크 하나 보내면 상대는 연봉만 넣으면 끝. 합산 대출 한도와 전세 여력까지</span></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="#8A948E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 </div></section>
-${section('급여와 일', null, `<div class="dict">
-<a href="/salary/"><b>연봉 실수령액</b><span>4,200만원 → 월 <span class="num">${num(s42.net)}</span>원</span></a>
+${section('많이 보는 연봉표', null, list(popular))}
+${section('읽을거리', '계산 뒤에 있는 규칙을 풀어 쓴 글', list(GUIDES.slice(0, 6).map((g) => ({ href: guideUrl(g.slug), title: gtitle(g) }))) + `<p class="sub" style="margin-top:8px"><a href="/guide/">서재 전체 보기 →</a></p>`)}
+<section class="section intro"><p class="intro-label">돈표 이야기</p><h2>돈표는 이렇게 계산해요</h2><ol class="steps"><li><i aria-hidden="true">1</i><div><b>공식 기준으로 직접 계산합니다</b><p>소득세는 국세청 근로소득 간이세액표 원문을 그대로 조회하고, 4대보험은 ${YEAR}년 고시 요율을, 세금·수당·연금은 법령 조문의 산식을 씁니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>원 단위까지 맞춰 봅니다</b><p>금액별 표와 계산기는 같은 계산 엔진에서 나옵니다. 공식 계산 사례와 원 단위까지 맞는지 확인하는 자동 테스트를 배포할 때마다 돌립니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>요율이 바뀌면 다시 계산합니다</b><p>최저임금·4대보험 요율·구직급여 상한·기준금리는 매달 공식 발표를 확인하고, 바뀐 값은 모든 페이지에 한 번에 반영됩니다. 결과는 참고용이며 상여·수당 구조나 개인별 공제에 따라 실제 금액은 다를 수 있습니다.</p></div></li></ol><div class="intro-links"><a href="/method/">계산 기준과 출처</a><a href="/guide/">서재: 숫자 뒤의 규칙</a><a href="/about/">돈표 소개</a></div></section>
+${section(`${YEAR}년에 달라진 것`, null, `<div class="callout"><b>국민연금 근로자 부담 ${pct(RATES[PREV].pension, 2)} → ${pct(R0.pension, 2)}</b>, 건강보험 근로자 부담 ${pct(RATES[PREV].health, 3)} → ${pct(R0.health, 3)}, 최저임금 ${num(RATES[PREV].minWage)}원 → ${num(R0.minWage)}원. 같은 연봉이라도 실수령액이 작년보다 조금 줄었습니다. 각 연봉 페이지에서 ${PREV}년과 비교할 수 있습니다.</div>`)}`;
+  write('/', shell({ url: '/', title: `돈표 — 연봉 실수령액·대출 상환·퇴직금·알바 월급 계산 사전 (${YEAR}년)`, desc: `${YEAR}년 요율로 연봉별 실수령액, 대출 월 상환액과 총 이자, 퇴직금 세후, 알바 주휴수당까지 금액별로 미리 계산한 돈 계산 사전.`, body }));
+}
+
+/* /tools/ — 계산기를 예시 결과와 함께 한 쪽에 (2026-12-27, 첫 화면에 카드 60장이 늘어서 있던 것을 옮김) */
+function toolsPage() {
+  const s42 = netPay({ annual: 42000000, nontax: NT }), y2 = NY_ON ? NY : YEAR, mw = MIN_WAGE_HISTORY[y2];
+  const cards = `<a href="/salary/"><b>연봉 실수령액</b><span>4,200만원 → 월 <span class="num">${num(s42.net)}</span>원</span></a>
 <a href="/monthly/"><b>월급 실수령액</b><span>세전 350만원 → <span class="num">${num(netPay({ monthly: 3500000, nontax: NT }).net)}</span>원</span></a>
 <a href="/prorate/"><b>중도 입사·퇴사 월급</b><span>300만원, 31일인 달 11일에 입사 → <span class="num">${num(PRO.prorate({ pay: 3000000, date: '2027-01-11' }).calendar)}</span>원 · 일할계산 비교</span></a>
 <a href="/net/"><b>실수령으로 연봉 찾기</b><span>월 300만원 받으려면 연봉 <span class="num">${num(grossForNet(3000000, { nontax: NT }) * 12)}</span>원</span></a>
@@ -970,8 +979,6 @@ ${section('급여와 일', null, `<div class="dict">
 <a href="/bonus/"><b>성과급·상여금 실수령</b><span>월급 350만에 성과급 350만 → 손에 <span class="num">${num(BN.bonusWithholding({ monthly: 3500000, nontax: NT, bonus: 3500000, months: 12 }).net)}</span>원 · 세금은 지급대상기간 방식</span></a>
 <a href="/history/"><b>실수령 6년 변화</b><span>2020년 → ${YEAR}년, 같은 연봉의 실수령이 얼마나 줄었나</span></a>
 <a href="/goal/"><b>1억 모으기 시계</b><span>월 100만·연 3% → <span class="num">${GO.fmtMonths(GO.monthsToGoal(100000000, 1000000, 0.03))}</span></span></a>
-</div>`)}
-${section('대출·저축·제도', null, `<div class="dict">
 <a href="/loan/"><b>대출 상환금</b><span>2억·30년·4.5% → 월 <span class="num">${num(L.annuityPayment(200000000, 0.045, 360))}</span>원</span></a>
 <a href="/dsr/"><b>대출 한도 (DSR)</b><span>연봉 5,000만 → 최대 <span class="num">${num(L.dsrLimit(50000000, 0.045, 360).principal)}</span>원</span></a>
 <a href="/prepay-fee/"><b>중도상환수수료</b><span>5,000만·0.56%·2년 남음 → <span class="num">${num(PP.prepayFee({ amount: 50000000, rate: 0.0056, start: '2025-01-15', date: '2026-01-15' }).fee)}</span>원 · 지금 갚을까</span></a>
@@ -987,8 +994,6 @@ ${section('대출·저축·제도', null, `<div class="dict">
 <a href="/nhis/"><b>건강보험료 (직장·지역)</b><span>보수월액 300만 → 근로자 <span class="num">${num(NH.employee(3000000).employee)}</span>원 · 지역가입자 연소득 3,000만 <span class="num">${num(NH.local({ income: 30000000 }).total)}</span>원</span></a>
 <a href="${DEP_URL}"><b>건강보험 피부양자 자격</b><span>소득 연 <span class="num">2,000만원</span> · 재산세 과세표준 <span class="num">5억 4,000만원</span> 이하인지 요건별 판정</span></a>
 <a href="/rates/"><b>${YEAR}년 4대보험 요율표</b><span>근로자 부담 국민연금 <span class="num">${pct(R0.pension, 2)}</span> · 건강보험 <span class="num">${pct(R0.health, 3)}</span></span></a>
-</div>`)}
-${section('세금·부동산', null, `<div class="dict">
 <a href="/vat/"><b>부가세 계산기</b><span>합계 110만원 → 부가세 <span class="num">${num(PC.vatSplit(1100000, true).vat)}</span>원 · 간이·일반과세자 비교</span></a>
 <a href="/overseas-stock/"><b>해외주식 양도세</b><span>1,000만원 벌면 <span class="num">${num(OS.overseasTax(10000000).total)}</span>원 · 250만원 공제 · 연말 손실 정리</span></a>
 <a href="/gift-tax/"><b>증여세</b><span>자녀에게 1억 → <span class="num">${num(GT.giftTax(100000000, 'child').tax)}</span>원 · 배우자는 6억까지 0원</span></a>
@@ -1007,21 +1012,30 @@ ${section('세금·부동산', null, `<div class="dict">
 <a href="/wolse/"><b>월세 세액공제</b><span>연봉 4,500만·월세 60만 → <span class="num">${num(WS.wolseCredit({ annual: 45000000, rent: 600000 }).save)}</span>원 환급 · 17%·15%</span></a>
 <a href="/median-income/"><b>2027 기준 중위소득</b><span>4인 <span class="num">${num(MD.medianOf(2027, 4))}</span>원 · 우리 집 몇 % · 급여별 기준</span></a>
 <a href="/eitc/"><b>근로장려금</b><span>총급여 1,500만 홑벌이 → <span class="num">${num(EI.eitc({ type: 'one', wage: 15000000 }).work)}</span>원 · 자녀 1명당 +<span class="num">${num(EI.eitc({ type: 'one', wage: 15000000, children: 1 }).perChild)}</span>원</span></a>
-</div>`)}
-${section('가족·생활', null, `<div class="dict">
 <a href="/inflation/"><b>물가 계산기</b><span>2000년의 100만원 → 지금 <span class="num">${INF.priceText(INF.priceMove(1000000, 2000, 'now').value)}</span></span></a>
 <a href="/percent/"><b>퍼센트 계산기</b><span>몇 %·증감률·부가세 · 5만 9,000원 30% 할인 → <span class="num">${num(PC.discount(59000, 30).pay)}</span>원</span></a>
 <a href="/split/"><b>더치페이 계산기</b><span>술 안 마신 사람, 먼저 간 사람까지 누가 얼마 보낼지</span></a>
 <a href="/parental-leave/"><b>육아휴직 급여</b><span>통상임금 300만 → 12개월 <span class="num">${num(PL.parentalLeave({ wage: 3000000, months: 12 }).total)}</span>원 · 6+6은 둘이 <span class="num">${num(PL.bothTotal(3000000).total)}</span>원</span></a>
 <a href="/baby-benefit/"><b>출산·양육 지원금</b><span>첫째 만 2세까지 <span class="num">${num(PL.babyBenefits('2025-01-01', 1, '2025-01-01').total24)}</span>원 · 0세는 월 <span class="num">${num(PL.PARENT_PAY.age0 + PL.CHILD_ALLOWANCE.monthly)}</span>원</span></a>
 <a href="/electric/"><b>전기요금 누진제</b><span>한 달 300kWh → <span class="num">${num(EL.electricBill(300).total)}</span>원 · 여름 <span class="num">${num(EL.electricBill(300, { season: 'summer' }).total)}</span>원</span></a>
-<a href="/pension/"><b>국민연금 예상 수령액</b><span>월 300만·20년 가입 → 65세부터 월 <span class="num">${num(NP.pension({ avgIncome: 3000000, years: 20 }).monthly)}</span>원 · 40년이면 <span class="num">${num(NP.pension({ avgIncome: 3000000, years: 40 }).monthly)}</span>원 (어림)</span></a>
-</div>`)}
-${section('많이 보는 연봉표', null, list(popular))}
-${section('읽을거리', '계산 뒤에 있는 규칙을 풀어 쓴 글', list(GUIDES.slice(0, 6).map((g) => ({ href: guideUrl(g.slug), title: gtitle(g) }))) + `<p class="sub" style="margin-top:8px"><a href="/guide/">서재 전체 보기 →</a></p>`)}
-<section class="section intro"><p class="intro-label">돈표 이야기</p><h2>돈표는 이렇게 계산해요</h2><ol class="steps"><li><i aria-hidden="true">1</i><div><b>공식 기준으로 직접 계산합니다</b><p>소득세는 국세청 근로소득 간이세액표 원문을 그대로 조회하고, 4대보험은 ${YEAR}년 고시 요율을, 세금·수당·연금은 법령 조문의 산식을 씁니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>원 단위까지 맞춰 봅니다</b><p>금액별 표와 계산기는 같은 계산 엔진에서 나옵니다. 공식 계산 사례와 원 단위까지 맞는지 확인하는 자동 테스트를 배포할 때마다 돌립니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>요율이 바뀌면 다시 계산합니다</b><p>최저임금·4대보험 요율·구직급여 상한·기준금리는 매달 공식 발표를 확인하고, 바뀐 값은 모든 페이지에 한 번에 반영됩니다. 결과는 참고용이며 상여·수당 구조나 개인별 공제에 따라 실제 금액은 다를 수 있습니다.</p></div></li></ol><div class="intro-links"><a href="/method/">계산 기준과 출처</a><a href="/guide/">서재: 숫자 뒤의 규칙</a><a href="/about/">돈표 소개</a></div></section>
-${section(`${YEAR}년에 달라진 것`, null, `<div class="callout"><b>국민연금 근로자 부담 ${pct(RATES[PREV].pension, 2)} → ${pct(R0.pension, 2)}</b>, 건강보험 근로자 부담 ${pct(RATES[PREV].health, 3)} → ${pct(R0.health, 3)}, 최저임금 ${num(RATES[PREV].minWage)}원 → ${num(R0.minWage)}원. 같은 연봉이라도 실수령액이 작년보다 조금 줄었습니다. 각 연봉 페이지에서 ${PREV}년과 비교할 수 있습니다.</div>`)}`;
-  write('/', shell({ url: '/', title: `돈표 — 연봉 실수령액·대출 상환·퇴직금·알바 월급 계산 사전 (${YEAR}년)`, desc: `${YEAR}년 요율로 연봉별 실수령액, 대출 월 상환액과 총 이자, 퇴직금 세후, 알바 주휴수당까지 금액별로 미리 계산한 돈 계산 사전.`, body }));
+<a href="/pension/"><b>국민연금 예상 수령액</b><span>월 300만·20년 가입 → 65세부터 월 <span class="num">${num(NP.pension({ avgIncome: 3000000, years: 20 }).monthly)}</span>원 · 40년이면 <span class="num">${num(NP.pension({ avgIncome: 3000000, years: 40 }).monthly)}</span>원 (어림)</span></a>`;
+  const ex = new Map([...cards.matchAll(/<a href="([^"]+)"><b>.*?<\/b><span>(.*)<\/span><\/a>/g)].map((m) => [m[1], m[2]]));
+  const I = insuranceSplit({ pay: 3000000, nontax: NT, year: y2 }), HP = partTime({ wage: mw, day: 5, days: 5 }), CP = compound({ base: 1e7, rate: 5, years: 10 });
+  ex.set('/wage/', `시급 ${num(mw)}원 → 월급 <span class="num">${num(mw * MONTH_HOURS)}</span>원 · 월급·연봉을 시급으로도`);
+  ex.set('/juhyu/', `하루 5시간·주 5일 → 한 주에 <span class="num">${num(HP.holiday)}</span>원`);
+  ex.set('/insurance/', `월급 300만 → 나 <span class="num">${num(I.me)}</span>원, 회사 <span class="num">${num(I.company)}</span>원`);
+  ex.set('/compound/', `1,000만·5%·10년 → <span class="num">${num(CP.total)}</span>원`);
+  ex.set('/couple/', '두 사람 연봉을 더하면 얼마까지 빌릴 수 있을까');
+  ex.set('/yearend/result/', '원천징수영수증 숫자 두 개로 환급인지 아닌지');
+  const miss = TOOLS.filter((t) => !ex.has(t[0])).map((t) => t[0]);
+  if (miss.length) throw new Error('/tools/ 예시가 없습니다: ' + miss.join(' '));
+  const body = `
+${crumb([['/', '홈'], [null, '모든 계산기']])}
+<h1 class="title">계산기 모음</h1>
+<form class="quick fhome" data-finder data-idle="all-tools"><div class="fin1"><input type="search" name="q" placeholder="취득세, 연봉 5000" aria-label="계산기 이름이나 금액" autocomplete="off" enterkeyhint="go"><button class="btn" type="submit">찾기</button></div><div class="fbox" hidden></div></form>
+<div id="all-tools"><nav class="cats" aria-label="갈래">${Object.entries(CATS).map(([k, t]) => `<a href="#${k}">${t}</a>`).join('')}</nav>
+${Object.entries(CATS).map(([k, t]) => `<section class="section" id="${k}"><h2>${t}</h2><div class="tlist">${TOOLS.filter((x) => x[2] === k).map((x) => `<a class="c-${k}" href="${x[0]}"><i>${icon(x[3])}</i><span><b>${x[1]}</b><small>${ex.get(x[0])}</small></span></a>`).join('')}</div></section>`).join('\n')}</div>`;
+  write('/tools/', shell({ url: '/tools/', title: `계산기 모음 ${TOOLS.length}가지 — 연봉·퇴직금·대출·세금·부동산`, desc: '연봉과 월급 실수령액, 시급, 주휴수당, 퇴직금, 대출 이자, 세금, 부동산, 지원금 계산기를 예시와 함께 한곳에 모았습니다.', body }));
 }
 
 function docs() {
@@ -1199,7 +1213,7 @@ ${crumb([['/', '홈'], [null, '이용약관']])}
 ${crumb([['/', '홈'], [null, '개인정보처리방침']])}
 <h1 class="title">개인정보처리방침</h1>
 <div class="doc">
-<h2>1. 수집하는 정보</h2><p>돈표는 회원 가입이나 개인정보 입력을 요구하지 않습니다. 검색창에 넣는 금액은 페이지를 옮기는 데만 쓰고 서버로 보내거나 저장하지 않습니다.</p>
+<h2>1. 수집하는 정보</h2><p>돈표는 회원 가입이나 개인정보 입력을 요구하지 않습니다. 검색창에 넣는 금액은 페이지를 옮기는 데만 쓰고 서버로 보내거나 저장하지 않습니다. 「최근 쓴 계산기」를 보여 주려고 연 계산기의 이름만 이 기기의 브라우저에 적어 두며, 넣은 금액은 적지 않습니다.</p>
 <h2>2. 쿠키와 분석</h2><p>Google Analytics로 방문 통계(페이지 조회, 기기 종류 등)를 익명으로 수집하며, Google AdSense는 광고를 띄우려고 쿠키를 쓸 수 있습니다. 브라우저 설정에서 쿠키를 차단할 수 있습니다.</p>
 <h2>3. 제3자 제공</h2><p>수집한 정보를 제3자에게 판매·제공하지 않습니다.</p>
 <h2>4. 문의</h2><p>개인정보 관련 문의는 인스타그램 <a href="https://www.instagram.com/sajucheop/" target="_blank" rel="noopener">@sajucheop</a> 다이렉트 메시지로 보내 주세요.</p>
@@ -1584,7 +1598,7 @@ ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '연봉 실수령액표']])
 <h1 class="title">2027년 연봉 실수령액표</h1>
 <p class="meta">연봉 2,000만원부터 3억원까지 · 2027년 요율(국민연금 10%·건보 동결·장기요양 ${pct(R2.care, 2)}) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 마지막 열은 2026년과 차이</p>
 ${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결, 장기요양보험료는 조금 오릅니다. 연봉을 누르면 부양가족·비과세별 상세(2026년 기준)와 인상 시 변화를 볼 수 있습니다.`)}
-${section('연봉별 월 실수령액 (2027년)', '원 · 마지막 열은 2026년 대비 월 변화', table(['연봉', '세전 월급', '월 공제', '월 실수령', '2026년 대비'], rows))}
+${section('연봉별 월 실수령액 (2027년)', '원 · 마지막 열은 2026년 대비 월 변화', table(['연봉', '세전 월급', '월 공제', '월 실수령', '2026년 대비'], rows, { cls: 'hide2' }))}
 <p class="note">1억원 초과는 1,000만원, 2억원 초과는 5,000만원 단위로 실었습니다. ${ASSUME}</p>
 ${section('이어서 계산하기', null, link2027('/2027/salary/'))}
 ${guideLinks(['net-pay-steps', 'insurance-rates', 'dependents'])}`;
@@ -2026,6 +2040,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-27', text: '첫 화면을 계산기 단추로 바꾸고, 어느 쪽에서나 이름이나 초성으로 찾는 <a href="/tools/">계산기 찾기</a>를 넣었습니다. 새 계산기는 <a href="/insurance/">4대보험</a>, <a href="/juhyu/">주휴수당</a>, <a href="/wage/">시급 바꾸기</a>, <a href="/compound/">복리</a> 네 가지입니다.' },
   { date: '2026-12-26', text: '<a href="/rank/">연봉 순위</a>와 <a href="/age/">나이대별 월급</a>에 내 연봉·월급을 넣는 칸을 달았습니다. 상위 몇 %인지 그림으로 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/leave/">연차수당</a>, <a href="/jeonse/">전세대출 이자</a>, <a href="/property-tax/">재산세</a>, <a href="/income-tax/">종합소득세</a>에 계산기를 넣었습니다.' },
   { date: '2026-12-26', text: '<a href="/acquisition-tax/">주택 취득세</a>와 <a href="/overtime/">연장·야간·휴일수당</a>에 계산기를 넣었습니다.' },
@@ -4347,13 +4362,17 @@ ${NHIS_NOTE}`;
   write(url, shell({ url, title: `건강보험료 계산기 — 직장가입자 보수월액·지역가입자 소득 재산 (${NH.NHIS_ASOF})`, desc: `${NH.NHIS_ASOF} 건강보험료율 ${pct(NH.HEALTH_RATE, 2)}와 장기요양 ${pct(NH.CARE_RATE, 2)}로 직장가입자 보수월액별 근로자·사업주 부담과 지역가입자 소득·재산 보험료를 계산합니다. 보수월액 200~1,000만원 표, 연소득 500~10,000만원 표, 재산 부과점수 근사표. 정확한 금액은 공단 모의계산에서 확인하세요.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/nhis.js'] }));
 }
 
+/* 숫자로 찾을 때 실제로 있는 쪽만 고르게 하는 금액 목록 — app.js 앞에 붙인다 */
+const GRID_JSON = () => JSON.stringify({ salary: SALARIES, monthly: MONTHLIES, net: NETS, loanA: LOAN_AMOUNTS, loanY: LOAN_YEARS, loanR: LOAN_RATES.map(rateSlug), retireP: RETIRE_PAYS, retireY: RETIRE_YEARS, hourlyW: HOURLY_WAGES, hourlyH: HOURLY_HOURS, uiP: UI_PAYS, uiY: UI_YEARS, jeonse: JEONSE, savM: SAV_M, savN: SAV_N, free: FREE, ot: OT_PAYS, carP: CAR_PRICES, carN: CAR_MONTHS, goals: GOALS, saveM: SAVE_M, gift: GIFT_AMOUNTS, bokbi: BOKBI, acq: ACQ, depP: DEP_P, depN: DEP_N, inh: INH_AMOUNTS, inc: INC, prop: PROP, jongbu: JONGBU, cars: CARS, ltv: LTV_P, subH: SUB_H, subF: SUB_F, leave: PL_WAGES, elec: EL_KWH, eitc: EITC_WAGES, penI: PEN_I, penY: PEN_Y, capS: CAP_SALES, carcost: CARCOST_P, annualY: ANNUAL_YEARS, annualP: ANNUAL_PAYS, nhisE: NHIS_E, nhisL: NHIS_L });
+
 /* ---------- 빌드 ---------- */
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 fs.cpSync(SRC, OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, 'js', 'app.js'), numinJs() + fs.readFileSync(path.join(SRC, 'js', 'app.js'), 'utf8'));
+fs.writeFileSync(path.join(OUT, 'js', 'app.js'), numinJs() + `window.DONPYO_GRID=${GRID_JSON()};\n` + fs.readFileSync(path.join(SRC, 'js', 'app.js'), 'utf8'));
+fs.writeFileSync(path.join(OUT, 'js', 'finder.js'), finderJs() + fs.readFileSync(path.join(SRC, 'js', 'finder.js'), 'utf8'));
 
-home();
+home(); toolsPage();
 salaryIndex(); SALARIES.forEach(salaryPage);
 monthlyIndex(); MONTHLIES.forEach(monthlyPage);
 netIndex(); NETS.forEach(netPage);
@@ -4404,6 +4423,7 @@ buildJanuary({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26
 buildSavings({ write, shell, crumb, section, table, list, ad });   /* 2026-12-26 청년미래적금 · 장병내일준비적금 · 카드 할부 */
 buildVatPro({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 부가세 · 중도 입사·퇴사 월급 */
 buildEveryday({ write, shell, crumb, section, table, list, ad, today: BUILD_ISO });   /* 2026-12-26 퍼센트 · 평수 · 중도상환수수료 · 더치페이 */
+buildWork({ write, shell, crumb, section, table, list, ad });   /* 2026-12-27 4대보험 · 주휴수당 · 시급 바꾸기 · 복리 */
 fs.writeFileSync(path.join(OUT, 'js', 'engine.js'), makeBundle(NT));
 docs();
 

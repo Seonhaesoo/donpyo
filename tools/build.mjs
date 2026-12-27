@@ -551,7 +551,7 @@ function yeLink(m) {
     : { href: `/yearend/?a=${m}`, title: '연말정산 미리보기', sub: '카드·의료비·연금저축을 넣으면 환급인지 추가 납부인지' };
 }
 /* 1월 연말정산 미리보기 상자 — 월급·실수령 역산·연봉 허브와 홈. 간소화 개통일은 SOURCES.ntsYearend2027 */
-const yearendFeature = (YEAR = YE_YEAR) => `<a class="feature" href="/yearend/"><span class="feature-mark">13</span><span class="feature-text"><b>1월 연말정산 미리보기 — ${YEAR}년 귀속 환급 계산기</b><span>${YEAR + 1}년 1월 15일 간소화 서비스가 열리기 전에, 연봉만 넣으면 돌려받을지 더 낼지 · ${YEAR}년 12월 31일까지 할 수 있는 것</span></span>${CHEV}</a>`;
+const yearendFeature = (Y0 = YE_YEAR) => `<a class="feature" href="/yearend/"><span class="feature-mark">13</span><span class="feature-text"><b>${Y0 + 1}년 1월 연말정산 환급 계산기</b><span>연봉만 넣으면 돌려받을지 더 낼지 나와요${YEAR > Y0 ? '' : ' · 12월 31일까지 할 것도'}</span></span>${CHEV}</a>`;
 
 /* 2026-10-15 네이버 유입이 많은 월급·실수령 역산·알바 페이지 보강 — 연봉 페이지에만 있던 위치·나이대·할 수 있는 것·대출 한도를 같이 보여 주고,
  * 그 금액으로 많이 묻는 질문에 답한다(답의 숫자는 모두 같은 계산 엔진에서) */

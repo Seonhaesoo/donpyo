@@ -574,4 +574,39 @@ ${section('이어서 계산하기', null, list([
   { href: '/eitc/', title: '근로장려금', sub: '일하고 있다면' }, { href: '/unemployment/', title: '실업급여', sub: '일을 그만뒀다면' }]))}
 <p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1491453&mid=a10503010100', '보건복지부 2027년 급여별 선정기준과 기준임대료(2026.7.28)')}, ${ext('https://www.mohw.go.kr/menu.es?mid=a10708010300', '수급자 선정기준')}. 정확한 금액은 주민센터에서 재산까지 보고 정합니다.</p>` }));
   }
+
+  { /* ---------- 받을 돈 찾기 ---------- */
+    const url = '/support/';
+    const WHO = [['work', '회사에 다녀요'], ['quit', '일을 그만뒀어요'], ['low', '소득이 적어요'], ['baby', '아이가 태어나요'], ['kid', '아이를 키워요'], ['young', '19~34세예요'], ['old', '65세가 넘었어요'], ['rent', '월세·전세로 살아요'], ['buy', '집을 사려고요'], ['army', '군대에 있어요']];
+    const C = [
+      ['/eitc/', '근로장려금·자녀장려금', '일하지만 소득이 적을 때 1년에 한 번', '최대 330만원', 'work low kid'],
+      ['/unemployment/', '실업급여', '회사 사정으로 그만뒀을 때', '하루 6만 8천원쯤', 'quit'],
+      ['/early-job/', '조기재취업수당', '실업급여가 남았는데 다시 취업했을 때', '남은 돈의 절반', 'quit work'],
+      ['/basic-living/', '생계급여·주거급여', '소득과 재산이 기준보다 적을 때', '혼자 월 875,533원까지', 'low rent quit old'],
+      ['/basic-pension/', '기초연금', '만 65세가 넘고 소득이 기준 아래일 때', '월 349,700원까지', 'old'],
+      ['/baby-2027/', '아이맞이지원금·아동기본수당', '2027년 1월 1일 뒤에 태어나는 아이', '첫째 1,000만원 + 매달', 'baby'],
+      ['/baby-benefit/', '부모급여·아동수당', '2026년까지 태어난 아이', '첫돌까지 월 110만원', 'kid baby'],
+      ['/maternity/', '출산휴가급여', '회사에 다니며 아이를 낳을 때', '90일', 'baby'],
+      ['/parental-leave/', '육아휴직 급여', '아이를 돌보려고 쉴 때', '월 250만원까지', 'baby kid'],
+      ['/shorter-hours/', '육아기 단축 급여', '일하는 시간을 줄일 때', '줄어든 월급을 채워 줘요', 'kid'],
+      ['/newborn-loan/', '신생아 특례대출', '2년 안에 아이를 낳았을 때', '낮은 금리로 집 살 돈', 'baby buy rent'],
+      ['/didimdol/', '디딤돌대출', '집이 없고 처음 살 때', '낮은 금리로 집 살 돈', 'buy'],
+      ['/beotimmok/', '버팀목 전세대출', '전셋집을 구할 때', '낮은 금리로 보증금', 'rent young'],
+      ['/wolse/', '월세 세액공제', '월세를 내는 직장인', '연말정산에서 돌려받기', 'rent work'],
+      ['/yearend/', '연말정산', '직장인이면 누구나 1~2월에', '더 낸 세금 돌려받기', 'work'],
+      ['/irp/', '연금저축·IRP', '넣은 돈의 일부를 세금에서', '한 해 최대 148만 5천원', 'work'],
+      ['/youth-savings/', '청년미래적금', '나라가 돈을 얹어 주는 적금', '3년', 'young'],
+      ['/army-savings/', '장병내일준비적금', '넣은 만큼 나라가 더', '월 55만원까지', 'army'],
+    ];
+    write(url, shell({ url, title: '정부지원금 찾기 — 내 상황만 누르면 받을 수 있는 돈', desc: '직장인, 아이 키우는 집, 65세 이상, 월세 사는 사람까지 상황을 누르면 받을 수 있는 지원금과 돌려받을 세금만 모아 보여 줍니다. 누르면 얼마인지 바로 계산해요.', scripts: ['/js/support.js'], body: `
+${crumb([['/', '홈'], [null, '받을 돈 찾기']])}
+<h1 class="title">나는 뭘 받을 수 있을까</h1>
+<p class="meta">해당하는 것을 모두 누르세요</p>
+<div class="who" id="who" role="group" aria-label="내 상황">${WHO.map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+<p class="sub" id="who-n" aria-live="polite">알아볼 만한 돈 ${C.length}가지</p>
+<div class="sups" id="sups">${C.map(([h, t, when, much, w]) => `<a class="sup" href="${h}" data-w="${w}"><b>${t}</b><span>${when}</span><em>${much}</em></a>`).join('')}</div>
+${ad()}
+${section('신청은 어디서', null, table(['무엇을', '어디서'], [['출산·생계·주거·기초연금', '복지로, 주민센터'], ['실업·육아휴직·출산휴가', '고용24'], ['장려금·연말정산', '홈택스'], ['주택 대출', '기금e든든, 은행']].map((c) => ({ cells: c }))))}
+<p class="note">이름과 조건은 계산기마다 근거를 적어 두었습니다. 누른 내용은 저장하지 않아요. 사는 곳마다 따로 주는 돈은 ${ext('https://www.gov.kr/portal/rcvfvrSvc/main', '정부24 보조금24')}에서 찾아보세요.</p>` }));
+  }
 }

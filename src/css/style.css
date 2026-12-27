@@ -792,3 +792,11 @@ html.fopen { overflow: hidden; }
   #bb-timeline td { white-space: normal; }
 }
 [data-work="senior"]:has([data-k="kind"] [data-v="one"].on) .ye-f:has([data-k="work2"]) { display: none; }
+.who { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 18px; }
+.who button { min-height: 44px; padding: 0 15px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); color: var(--ink); font: 15px var(--sans); cursor: pointer; }
+.who button.on { background: var(--green); border-color: var(--green); color: var(--paper); font-weight: 600; }
+.sups { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+.sup { display: grid; gap: 3px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; }
+.sup[hidden] { display: none; }
+.sup b { font-size: 16px; } .sup span { font-size: 13.5px; color: var(--muted); } .sup em { margin-top: 4px; font-style: normal; font-weight: 600; font-size: 14.5px; color: var(--green); }
+.sup:hover { border-color: var(--green); }

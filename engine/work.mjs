@@ -103,6 +103,17 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 마진 — 파는 값에서 원가·배송비·수수료(파는 값의 %)를 뺀다. 부가세는 값에 들어 있다고 보고 (판 값 − 원가 − 부대비용 − 수수료) × 10/110 */
+export function marginOf({ sell, cost, etc = 0, fee = 0, vat = false }) {
+  const feeWon = sell * fee, left = sell - cost - etc - feeWon, vatWon = vat ? Math.max(0, left) / 11 : 0, net = left - vatWon, base = 1 - fee;
+  return { feeWon, vatWon, net, rate: net / sell, even: base > 0 ? (cost + etc) / base : 0 };
+}
+export function priceFor({ rate, cost, etc = 0, fee = 0, vat = false }) { const k = vat ? 10 / 11 : 1, b = (1 - fee) * k - rate; return b > 0 && cost + etc > 0 ? (cost + etc) * k / b : 0; }
+/* 월세 수익률 — (1년 월세 − 이자 − 비용) ÷ (집값 + 살 때 든 돈 − 보증금 − 대출). 만원 단위 */
+export function rentYield({ price, deposit = 0, rent, cost = 0, loan = 0, rate = 0 }) {
+  const own = price + cost - deposit - loan, interest = loan * rate / 100, year = rent * 12 - interest;
+  return { own, interest, year, y: year / own, plain: price + cost - deposit > 0 ? rent * 12 / (price + cost - deposit) : null };
+}
 /* 일용근로자 — 소득세법 제47조②(하루 15만원 공제)·제129조①4(6%)·제59조③(산출세액의 55% 공제)·제86조(1천원 미만은 안 뗌). 지방소득세 10%. 모아서 받으면 1천원 미만인지를 합계로 본다 */
 export function dayJob({ day, n = 1, lump = true, ins = 'job', year }) {
   const one = Math.max(0, day - 150000) * 0.06 * 0.45, t10 = (x) => Math.floor(x / 10 + 1e-9) * 10, cut = (x) => (x < 1000 ? 0 : t10(x)), local = (x) => t10(x * 0.1);
@@ -164,6 +175,28 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'margin') {
+    if (!(v.sell > 0)) return { ask: '파는 값을 넣어 주세요' };
+    const c = v.cost || 0, e = v.etc || 0, f = (v.fee || 0) / 100, vat = v.vat === '1', m = marginOf({ sell: v.sell, cost: c, etc: e, fee: f, vat }), sg = (x) => (x < 0 ? '−' : '') + W(Math.abs(Math.round(x)));
+    return { label: m.net >= 0 ? '하나 팔면 남는 돈' : '하나 팔 때마다 잃는 돈', value: num(Math.abs(Math.round(m.net))), unit: '원', sub: `마진율 ${(m.rate * 100).toFixed(1).replace('-', '−')}%`,
+      tiles: [['원가에 붙인 비율', c + e > 0 ? `${(m.net / (c + e) * 100).toFixed(1).replace('-', '−')}%` : '–'], ['수수료', W(m.feeWon)], ['부가세', vat ? W(m.vatWon) : '없음'], ['본전 되는 값', m.even ? W(Math.ceil(m.even)) : '–']],
+      head: ['마진율을 맞추려면', '파는 값', '남는 돈'], rows: [10, 20, 30, 40, 50].map((q) => { const x = priceFor({ rate: q / 100, cost: c, etc: e, fee: f, vat }); return [`${q}%`, x ? W(Math.ceil(x / 10) * 10) : '안 돼요', x ? sg(marginOf({ sell: Math.ceil(x / 10) * 10, cost: c, etc: e, fee: f, vat }).net) : '–']; }) };
+  }
+  if (kind === 'fuel') {
+    if (!(v.km > 0) || !(v.eff > 0) || !(v.price > 0)) return { ask: '거리, 연비, 기름값을 넣어 주세요' };
+    const km = v.km * (v.trip === '2' ? 2 : 1), at = (e) => km / e * v.price, all = at(v.eff), n = Math.max(1, Math.floor(v.n || 1));
+    return { label: `${num(km)}km 달리면 기름값`, value: num(Math.round(all)), unit: '원', sub: n > 1 ? `${n}명이 나누면 한 사람 ${W(all / n)}` : `기름 ${(km / v.eff).toFixed(1)}리터`,
+      tiles: [['기름', `${(km / v.eff).toFixed(1)}리터`], ['1km에', W(v.price / v.eff)], ['5만원이면', `${num(Math.floor(50000 / v.price * v.eff))}km`], ['통행료', '따로']],
+      head: ['연비', '기름값', n > 1 ? '한 사람' : '1km에'], rows: [8, 10, 12, 15, 18].map((e) => [`${e}km/L`, W(at(e)), n > 1 ? W(at(e) / n) : W(v.price / e)]) };
+  }
+  if (kind === 'yield') {
+    if (!(v.price > 0) || !(v.rent > 0)) return { ask: '집값과 월세를 넣어 주세요' };
+    const at = (p, rate) => rentYield({ price: p, deposit: v.deposit || 0, rent: v.rent, cost: v.cost || 0, loan: v.loan || 0, rate }), r = at(v.price, v.rate || 0), pc1 = (x) => (x == null ? '–' : `${(x * 100).toFixed(2).replace('-', '−')}%`);
+    if (r.own <= 0) return { ask: '보증금과 대출을 더한 돈이 집값보다 많아요' };
+    return { label: '1년 수익률', value: (r.y * 100).toFixed(2).replace('-', '−'), unit: '%', sub: `내 돈 ${manwon(Math.round(r.own * 10000))}으로 1년에 ${r.year < 0 ? '−' : ''}${manwon(Math.abs(Math.round(r.year)) * 10000)}`,
+      tiles: [['내가 넣은 돈', manwon(Math.round(r.own * 10000))], ['1년 월세', manwon(v.rent * 12 * 10000)], ['1년 이자', r.interest ? manwon(Math.round(r.interest) * 10000) : '없음'], ['대출이 없다면', pc1(r.plain)]],
+      head: ['집값이', '집값', '수익률'], rows: [-10, -5, 0, 5, 10].map((q) => { const p = v.price * (1 + q / 100), x = at(p, v.rate || 0); return [q ? `${Math.abs(q)}% ${q < 0 ? '싸면' : '비싸면'}` : '지금', manwon(Math.round(p) * 10000), x.own > 0 ? pc1(x.y) : '–']; }) };
+  }
   if (kind === 'dayjob') {
     if (!(v.day > 0)) return { ask: '하루 일당을 넣어 주세요' };
     if (v.day > 1000) return { ask: '일당을 만원 단위로 넣어 주세요 (15만원이면 15)' };

@@ -476,6 +476,9 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(lv.live === 525533 && lv.home === 381000 && W.livingAid({ n: 4 }).caps.live === 2217563 && W.livingAid({ n: 4 }).caps.house === 3326345 && l2.live === 0 && l2.home === Math.round(381000 - (1050000 - 875533) * 0.3), '생계·주거급여 2027');
   const sp = W.stockProfit({ buy: 50000, sell: 60000, n: 100, fee: 0.015 });
   ok(sp.tax === 12000 && Math.round(sp.fees) === 1650 && Math.round(sp.net) === 986350 && Math.abs(W.stockProfit({ buy: 50000, sell: W.stockProfit({ buy: 50000, sell: 1, n: 1, fee: 0.015 }).even, n: 1, fee: 0.015 }).net) < 1e-6, '주식 수익률 — 본전 값에 팔면 0원');
+  { const m = W.marginOf({ sell: 13000, cost: 10000 }), o = { cost: 10000, etc: 3000, fee: 0.05, vat: true }, p3 = W.priceFor({ rate: 0.3, ...o }), y = W.rentYield({ price: 20000, deposit: 2000, rent: 80 });
+    ok(Math.abs(m.rate - 3 / 13) < 1e-9 && Math.abs(W.marginOf({ sell: p3, ...o }).rate - 0.3) < 1e-9 && Math.abs(W.marginOf({ sell: W.marginOf({ sell: 1, ...o }).even, ...o }).net) < 1e-6, '마진율 — 거꾸로 구한 값과 맞음');
+    ok(Math.abs(y.y - 960 / 18000) < 1e-9 && Math.abs(W.rentYield({ price: 20000, deposit: 2000, rent: 80, loan: 10000, rate: 4.5 }).y - 510 / 8000) < 1e-9, '월세 수익률'); }
   { const j = (day, n, lump) => W.dayJob({ day, n, lump, ins: 'none', year: 2026 }).tax;
     ok(j(200000, 1, true) === 1480 && j(150000, 20, true) === 0 && j(180000, 7, false) === 0 && j(180000, 7, true) === 5670 + 560 && j(187000, 1, false) === 0 && j(188000, 1, false) === 1120, '일당 세금 — 15만원·55%·1천원 미만', [j(200000,1,true),j(180000,7,true),j(188000,1,false)].join()); }
   { const h = (o) => W.heirShare(o).list.map((x) => `${x.who}${x.count}:${x.a}/${x.b}`).join(' ');

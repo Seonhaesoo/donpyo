@@ -1,10 +1,11 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
+import { FUELS, CARCOST_ASOF } from '../engine/carcost.mjs';
 import { num, won, manwon } from '../engine/fmt.mjs';
 import { tile, ext } from './pages-everyday.mjs';
 
@@ -678,5 +679,62 @@ ${section('이어서 계산하기', null, list([
   { href: '/juhyu/', title: '주휴수당', sub: '일주일에 15시간 넘게 일했다면' }, { href: '/hourly/', title: '알바 월급', sub: '시급과 주 몇 시간' },
   { href: '/freelance/', title: '프리랜서 3.3%', sub: '3.3%를 떼고 받았다면' }, { href: '/eitc/', title: '근로장려금', sub: '받을 수 있는지' }]))}
 <p class="note">근거: 소득세법 ${J(47, '하루 15만원')}, ${J(59, '55% 공제')}, ${J(86, '1천원 미만')}, ${ext('https://www.law.go.kr/법령/소득세법시행령/제20조', '시행령 제20조(일용근로자)')}, ${ext('https://www.law.go.kr/법령/국민연금법시행령/제2조', '국민연금법 시행령 제2조(8일)')}. 원 단위를 버리는 방법에 따라 몇십 원 다를 수 있어요.</p>` }));
+  }
+
+  { /* ---------- 마진율 ---------- */
+    const url = '/margin/', C = [5000, 10000, 20000, 30000, 50000], up = (x) => Math.ceil(x / 10) * 10;
+    write(url, shell({ url, title: '마진율 계산기 — 팔면 얼마 남나, 얼마에 팔아야 하나', desc: '파는 값과 원가, 배송비, 수수료를 넣으면 남는 돈과 마진율이 나옵니다. 부가세까지 뺄 수 있고, 마진율 20%·30%를 맞추려면 얼마에 팔아야 하는지도 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '마진율']])}
+<h1 class="title">마진율 계산기</h1>
+${box('margin', grid(field('sell', '파는 값', '원', '20,000'), field('cost', '원가', '원', '10,000'), field('etc', '배송비·포장비', '원', '3,000'), field('fee', '수수료', '%', '3.7')) + pick('vat', '부가세', [['1', '부가세 빼기', ' data-unit=""'], ['0', '안 빼기', ' data-unit=""']]), { sell: 20000, cost: 10000, etc: 3000, fee: 3.7, vat: '1' })}
+<p class="note">수수료는 파는 곳마다 다릅니다. 결제 수수료와 판매 수수료를 더해 넣으세요. 부가세는 원가에도 세금계산서가 있다고 보고 뺐습니다.</p>
+${section('원가가 이만큼이면 얼마에 팔까', '수수료와 부가세가 없을 때', table(['원가', '마진 20%', '마진 30%', '마진 50%'], C.map((c) => ({ cells: [won(c), ...[0.2, 0.3, 0.5].map((q) => won(up(priceFor({ rate: q, cost: c }))))] }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['마진율 30%면 원가에 30%를 더하나요', '아닙니다. 마진율은 파는 값에서 남는 비율이에요. 원가 10,000원에 30%를 더해 13,000원에 팔면 마진율은 23.1%입니다. 30%를 남기려면 10,000 ÷ 0.7, 약 14,290원에 팔아야 해요.'],
+  ['할인 행사를 하면요', '파는 값만 줄여 보세요. 원가와 배송비는 그대로라서, 10% 깎으면 남는 돈은 그보다 훨씬 많이 줄어듭니다.'],
+  ['광고비는 어디에 넣나요', '한 개 팔 때 든 광고비를 「배송비·포장비」에 더해 넣으세요. 광고에 10만원을 써서 50개를 팔았다면 한 개에 2,000원입니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/vat/', title: '부가세 계산기', sub: '공급가와 부가세 나누기' }, { href: '/discount/', title: '할인율', sub: '몇 % 깎은 값인지' }, { href: '/percent/', title: '퍼센트', sub: '비율 구하기' }]))}
+<p class="note">마진율 = (파는 값 − 원가 − 부대비용 − 수수료 − 부가세) ÷ 파는 값</p>` }));
+  }
+
+  { /* ---------- 기름값 ---------- */
+    const url = '/fuel/', G = FUELS.gasoline.price, DS = FUELS.diesel.price, trips = [['서울 → 대전', 160], ['서울 → 강릉', 220], ['서울 → 광주', 300], ['서울 → 부산', 400]];
+    write(url, shell({ url, title: '기름값 계산기 — 몇 km 가면 얼마, 나눠 내면 얼마', desc: '거리와 연비, 기름값을 넣으면 유류비가 나옵니다. 왕복과 여럿이 나눠 낼 때 한 사람 몫까지. 5만원어치로 몇 km를 가는지도 볼 수 있어요.', scripts, body: `
+${crumb([['/', '홈'], [null, '기름값']])}
+<h1 class="title">기름값 계산기</h1>
+${box('fuel', grid(field('km', '거리', 'km', '100'), field('eff', '연비', 'km/L', '12'), field('price', '기름값', '원', num(G)), field('n', '나눠 낼 사람', '명', '1')) + pick('trip', '왕복', [['1', '편도', ' data-unit=""'], ['2', '왕복', ' data-unit=""']]) + sets('기름 종류', [['휘발유', `price=${G}`], ['경유', `price=${DS}`]]), { km: 100, eff: 12, price: G, n: 1, trip: '1' })}
+<p class="note">기름값은 ${CARCOST_ASOF} 전국 평균입니다. 자주 가는 주유소 값으로 바꿔 넣으세요.</p>
+${section('어디까지 가면 얼마', `편도 · 휘발유 ${num(G)}원 · 거리는 어림`, table(['', '거리', '연비 10', '연비 15'], trips.map(([t, k]) => ({ cells: [t, `${k}km`, won(Math.round(k / 10 * G / 100) * 100), won(Math.round(k / 15 * G / 100) * 100)] }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['내 차 연비를 모르겠어요', '기름을 가득 채우고 달린 거리를 0으로 맞춘 뒤, 다음에 다시 가득 채울 때 들어간 리터로 나누세요. 500km를 달리고 40리터가 들어갔다면 12.5km/L입니다.'],
+  ['표시 연비보다 적게 나와요', '막히는 길, 겨울, 짧은 거리에서는 더 떨어집니다. 표시 연비에서 10~20% 낮춰 넣으면 실제와 비슷해요.'],
+  ['전기차는요', '연비에 1kWh로 가는 거리(보통 5km 안팎), 기름값에 충전 요금(1kWh 값)을 넣으면 됩니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/carcost/', title: '자동차 유지비', sub: '한 달에 모두 얼마' }, { href: '/car-tax/', title: '자동차세', sub: '1월에 한 번에 내면' }, { href: '/split/', title: '더치페이', sub: '여럿이 나눠 낼 때' }]))}
+<p class="note">근거: ${ext('https://www.opinet.co.kr', '한국석유공사 오피넷')} 전국 평균 판매가격. 통행료와 주차비는 넣지 않았습니다.</p>` }));
+  }
+
+  { /* ---------- 월세 수익률 ---------- */
+    const url = '/rent-yield/', y = (p, m) => (rentYield({ price: p, deposit: 1000, rent: m }).y * 100).toFixed(1) + '%';
+    write(url, shell({ url, title: '월세 수익률 계산기 — 오피스텔·상가 임대수익률', desc: '집값, 보증금, 월세를 넣으면 1년 수익률이 나옵니다. 대출 이자와 취득세 같은 살 때 든 돈까지 넣을 수 있어요. 대출을 받으면 수익률이 오르는지 내리는지도 바로 보입니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '월세 수익률']])}
+<h1 class="title">월세 수익률 계산기</h1>
+${box('yield', grid(field('price', '집값', '만원', '20,000'), field('deposit', '받을 보증금', '만원', '2,000'), field('rent', '받을 월세', '만원', '80'), field('cost', '살 때 든 돈', '만원', '0'), field('loan', '대출', '만원', '0'), field('rate', '대출 금리', '%', '4.5')) + sets('대출 예시', [['대출 없음', 'loan=0'], ['5천만', 'loan=5000'], ['1억', 'loan=10000']]), { price: 20000, deposit: 2000, rent: 80, cost: 0, loan: 0, rate: 4.5 })}
+<p class="note">「살 때 든 돈」에는 취득세, 중개수수료, 수리비를 더해 넣으세요.</p>
+${section('집값과 월세로 보면', '보증금 1,000만원 · 대출 없음', table(['집값', '월 50만', '월 80만', '월 100만'], [10000, 15000, 20000, 30000].map((p) => ({ cells: [manwon(p * 10000), y(p, 50), y(p, 80), y(p, 100)] }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['대출을 받으면 수익률이 왜 바뀌나요', '내 돈이 적게 들어가서입니다. 월세 수익률이 대출 금리보다 높으면 올라가고, 낮으면 내려가요. 금리가 오르면 반대가 될 수 있습니다.'],
+  ['실제로는 이보다 적던데요', '빈 달, 수리비, 재산세, 종합소득세가 빠져 있어서입니다. 1년에 한 달은 비어 있다고 보고 월세를 조금 낮춰 넣으면 실제에 가까워요.'],
+  ['상가나 오피스텔도 되나요', '됩니다. 다만 취득세가 집보다 높은 4.6%라 「살 때 든 돈」을 꼭 넣으세요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/acquisition-tax/', title: '취득세', sub: '살 때 내는 세금' }, { href: '/bokbi/', title: '복비', sub: '중개수수료' }, { href: '/loan/', title: '대출 이자', sub: '매달 갚는 돈' }]))}
+<p class="note">수익률 = (1년 월세 − 1년 이자) ÷ (집값 + 살 때 든 돈 − 보증금 − 대출). 집값이 오르내리는 것은 넣지 않았습니다. 투자를 권하는 글이 아니에요.</p>` }));
   }
 }

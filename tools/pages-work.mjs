@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -409,5 +409,63 @@ ${section('이어서 계산하기', null, list([
   { href: '/jeonse/', title: '전월세 전환', sub: '전세와 월세, 어느 쪽이 싼가' }, { href: '/bokbi/', title: '부동산 복비', sub: '전세 계약 중개비' },
   { href: '/newborn-loan/', title: '신생아 특례대출', sub: '2년 안에 아기를 낳았다면' }, { href: '/wolse/', title: '월세 세액공제', sub: '월세라면 연말정산에서' }]))}
 ${asof} 근거: ${nh('FP0502/FP05020101.jsp', '버팀목 전세자금')}, ${nh('FP0502/FP05020301.jsp', '청년 전용')}, ${nh('FP0502/FP05020401.jsp', '신혼부부 전용')}, ${nh('FP0502/FP05021401.jsp', '신생아 특례')}.</p>` }));
+  }
+
+  { /* ---------- 파킹통장 ---------- */
+    const url = '/parking/', n = (m, r) => num(Math.round(parking({ money: m * 1e4, rate: r, days: 30 }).net));
+    write(url, shell({ url, title: '파킹통장 이자 계산기 — 하루 이자, 한 달 이자 얼마', desc: '맡긴 돈과 금리를 넣으면 파킹통장·CMA 이자가 하루, 한 달, 1년으로 나옵니다. 얼마까지만 높은 금리를 주는 통장도 두 금리를 넣어 진짜 금리를 알 수 있어요.', scripts, body: `
+${crumb([['/', '홈'], [null, '파킹통장 이자']])}
+<h1 class="title">파킹통장 이자 계산기</h1>
+${box('parking', grid(field('money', '맡긴 돈', '만원', '1,000'), field('rate', '금리 (연)', '%', '2.5'), field('cap', '이 금리를 주는 한도', '만원', '').replace('value=""', 'value="" placeholder="없으면 비움"'), field('rate2', '넘는 돈의 금리', '%', '').replace('value=""', 'value="" placeholder="없으면 비움"')) + sets('맡긴 돈 예시', [[100, '100만'], [500, '500만'], [1000, '1천만'], [3000, '3천만'], [5000, '5천만']].map(([m, t]) => [t, `money=${m}`])), { money: 1000, rate: 2.5 })}
+${section('한 달 이자표', '30일 · 세금 15.4% 뗀 금액 · 원', table(['맡긴 돈', '연 2%', '연 2.5%', '연 3%'], [100, 500, 1000, 3000, 5000, 10000].map((m) => ({ cells: [manwon(m * 1e4), n(m, 2), n(m, 2.5), n(m, 3)] }))))}
+${ad()}
+${section('고를 때 볼 것', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>높은 금리를 얼마까지 주나</b><p>「최고 연 5%」라도 50만원까지만 주는 통장이 있습니다. 한도와 넘는 돈의 금리를 함께 넣어 보세요.</p></div></li><li><i aria-hidden="true">2</i><div><b>조건이 붙나</b><p>급여 이체나 카드 사용을 해야 주는 금리는 빼고 넣어야 맞습니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>보호받는 돈인가</b><p>은행과 저축은행 통장은 한 곳에서 원금과 이자를 더해 1억원까지 보호됩니다. 증권사 CMA는 종류에 따라 보호되지 않아요.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['이자가 매일 붙나요', '하루마다 남은 돈으로 이자를 셉니다. 통장에 들어오는 날은 매일이나 한 달에 한 번으로 상품마다 달라요.'],
+  ['정기예금과 뭐가 다른가요', '파킹통장은 언제든 꺼낼 수 있고 금리가 바뀝니다. 오래 안 쓸 돈이면 금리가 정해진 <a href="/deposit/">정기예금</a>과 비교해 보세요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/deposit/', title: '예금 이자', sub: '한 번에 맡기면' }, { href: '/savings/', title: '적금 이자', sub: '매달 넣으면' },
+  { href: '/compound/', title: '복리', sub: '오래 두면' }, { href: '/goal/', title: '1억 모으기', sub: '몇 년 걸릴까' }]))}
+<p class="note">1년을 365일로 셌습니다. 이자에 붙는 이자는 넣지 않아 실제로는 조금 더 받을 수 있어요.</p>` }));
+  }
+
+  { /* ---------- 육아기 근로시간 단축 ---------- */
+    const url = '/shorter-hours/', t = (w, h) => num(Math.round(shorterHours({ wage: w * 1e4, after: h }).total));
+    write(url, shell({ url, title: '육아기 근로시간 단축 급여 계산기 — 줄여 일하면 월급은 얼마', desc: '월급과 줄인 시간을 넣으면 회사 월급과 정부 지원금을 더해 한 달에 얼마 받는지 나옵니다. 매주 처음 10시간은 월급 100%(250만원까지) 기준, 2026년 금액입니다.', scripts, body: `
+${crumb([['/', '홈'], ['/parental-leave/', '육아휴직'], [null, '육아기 단축']])}
+<h1 class="title">육아기 근로시간 단축 급여</h1>
+${box('shorter', grid(field('pay', '한 달 통상임금', '만원', '300'), field('before', '지금 일주일', '시간', '40'), field('after', '줄인 뒤 일주일', '시간', '30')) + sets('줄인 뒤 시간', [35, 30, 25, 20, 15].map((h) => [`${h}시간`, `after=${h}`])), { pay: 300, before: 40, after: 30 })}
+${section('월급별로 받는 돈', '주 40시간에서 줄일 때 · 회사와 정부를 더한 금액 · 원', table(['지금 월급', '35시간', '30시간', '20시간'], [250, 300, 350, 400, 500].map((w) => ({ cells: [`${w}만원`, t(w, 35), t(w, 30), t(w, 20)] }))))}
+${ad()}
+${section('어떻게 정해지나', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>회사는 일한 만큼</b><p>40시간에서 30시간으로 줄이면 월급의 4분의 3을 줍니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>매주 처음 10시간은 월급 100%</b><p>정부가 줄어든 만큼 채워 줍니다. 월급을 250만원까지만 쳐서 계산해요.</p></div></li><li><i aria-hidden="true">3</i><div><b>그보다 더 줄인 시간은 80%</b><p>160만원까지만 쳐 줍니다. 회사 월급과 더해 원래 월급을 넘지는 않습니다.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['누가 쓸 수 있나요', '만 12세 이하이거나 초등학교 6학년 이하인 아이가 있으면 됩니다. 줄인 뒤 일주일에 15~35시간을 일해야 해요.'],
+  ['얼마나 오래 쓰나요', '1년입니다. 쓰지 않은 육아휴직이 있으면 그 기간의 두 배를 더해 가장 길게 3년까지 됩니다.'],
+  ['고용보험은 얼마나 들어야 하나요', '단축을 시작하기 전에 180일 이상이어야 하고, 30일 이상 줄여 일해야 합니다.'],
+  ['어디서 신청하나요', '회사에 30일 전까지 신청하고, 시작한 뒤 1개월부터 고용24에서 급여를 신청합니다. 끝나고 12개월이 지나면 받지 못해요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/parental-leave/', title: '육아휴직 급여', sub: '아예 쉬면 얼마 받나' }, { href: '/maternity/', title: '출산휴가급여', sub: '90일 동안 받는 돈' },
+  { href: '/ordinary-wage/', title: '통상임금', sub: '내 통상임금 알아보기' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/고용보험법시행령/제104조의2', '고용보험법 시행령 제104조의2')}·제104조의4, ${ext('https://www.law.go.kr/법령/남녀고용평등과일ㆍ가정양립지원에관한법률/제19조의2', '남녀고용평등법 제19조의2')}.</p>` }));
+  }
+
+  { /* ---------- 전역일 ---------- */
+    const url = '/discharge/', f3 = (k, l, u, v) => field(k, l, u, v).replace(' data-comma', '');
+    write(url, shell({ url, title: '전역일 계산기 — 입대일만 넣으면 전역일과 남은 날', desc: '입대한 날을 넣으면 육군·해병대 18개월, 해군 20개월, 공군 21개월 기준 전역일과 남은 날, 지금까지 몇 %를 마쳤는지 나옵니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '전역일']])}
+<h1 class="title">전역일 계산기</h1>
+${box('discharge', `<div class="ye-grid ye-grid3">${f3('y', '입대한 해', '년', '2026')}${f3('m', '달', '월', '3')}${f3('d', '날', '일', '10')}</div>` + pick('kind', '어디', [['army', '육군', ' data-unit=""'], ['marine', '해병', ' data-unit=""'], ['navy', '해군', ' data-unit=""'], ['air', '공군', ' data-unit=""'], ['public', '사회복무', ' data-unit=""']]), { y: 2026, m: 3, d: 10, kind: 'army' })}
+${section('제대할 때 챙길 돈', null, list([
+  { href: '/army-savings/', title: '장병내일준비적금', sub: '매달 55만원 넣으면 전역 때 얼마' }, { href: '/youth-savings/', title: '청년미래적금', sub: '전역하고 이어서 들기' },
+  { href: '/deposit/', title: '예금 이자', sub: '모은 돈을 맡기면' }, { href: '/wage/', title: '시급 계산기', sub: '아르바이트 월급은' }]))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['전역일은 어떻게 세나요', '입대한 날부터 셉니다. 3월 10일에 입대해 18개월을 채우면 다음 해 9월 9일이 마지막 날이에요.'],
+  ['휴가를 모아 나가면 빨라지나요', '남은 휴가를 마지막에 붙여 쓰면 부대를 나서는 날은 빨라지지만, 전역일은 그대로입니다.'],
+  ['날짜가 부대에서 알려 준 것과 달라요', '군기교육처럼 복무 기간에 들어가지 않는 날이 있으면 늦어집니다. 부대에서 알려 준 날이 맞아요.'],
+]))}
+<p class="note">복무 기간은 ${ext('https://mma.go.kr/contents.do?mc=usr0000041', '병무청 안내')}를 따랐습니다. 상근예비역은 육군과 같은 18개월입니다.</p>` }));
   }
 }

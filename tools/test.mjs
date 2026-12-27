@@ -461,6 +461,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const m9 = W.maternity({ wage: 3000000 }), mB = W.maternity({ wage: 3000000, big: true }), mT = W.maternity({ wage: 3000000, days: 120, big: true });
   ok(m9.gov === 6600000 && m9.firm === 1600000 && mB.gov === 2200000 && mB.firm === 6000000 && Math.round(mT.gov) === 3300000 && Math.round(mT.firm) === 7500000 && Math.round(W.maternity({ wage: 1e7, days: 100 }).gov) === 7333333, '출산휴가급여');
   ok(W.lottoTax(2000000).total === 0 && W.lottoTax(3e8 + 1000).total === 66000000 && W.lottoTax(2e9).tax === 569999700 && Math.round(W.dayInterest(1e7, 5, 30)) === 41096, '로또 세금·이자');
+  const sh = W.shorterHours({ wage: 3000000, after: 30 }), s2 = W.shorterHours({ wage: 3000000, after: 20 });
+  ok(sh.firm === 2250000 && sh.gov === 625000 && s2.gov === 625000 + 400000 && W.shorterHours({ wage: 2000000, after: 35 }).lost === 0, '육아기 근로시간 단축 급여');
+  const dd = (...a) => W.discharge(...a).toISOString().slice(0, 10);
+  ok(dd(2026, 3, 10, 18) === '2027-09-09' && dd(2026, 1, 1, 18) === '2027-06-30' && dd(2025, 8, 31, 18) === '2027-02-28' && dd(2026, 12, 28, 21) === '2028-09-27', '전역일');
+  ok(Math.round(W.parking({ money: 1e7, rate: 2.5, days: 30 }).net) === 17384 && W.parking({ money: 2e7, rate: 3, cap: 1e7, rate2: 1 }).avg === 2, '파킹통장');
   const GL = await import('../engine/govloan.mjs');
   ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
   const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });

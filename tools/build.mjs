@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1035,6 +1035,9 @@ function toolsPage() {
   ex.set('/didimdol/', '연 5,000만·2억 30년 → 매달 <span class="num">93</span>만원쯤');
   ex.set('/newborn-loan/', '2년 안에 아기를 낳았다면 연 <span class="num">1.8~4.5</span>%');
   ex.set('/beotimmok/', '청년 1억 → 한 달 이자 <span class="num">208,333</span>원부터');
+  ex.set('/parking/', '1,000만원 연 2.5% → 한 달 <span class="num">17,384</span>원');
+  ex.set('/shorter-hours/', '월급 300만·주 30시간 → 모두 <span class="num">287.5</span>만원');
+  ex.set('/discharge/', '입대한 날만 넣으면 전역일과 남은 날');
   ex.set('/averaging/', '5만원 100주 + 4만원 100주 → <span class="num">45,000</span>원');
   ex.set('/discount/', '59,000원 30% + 10% → <span class="num">37,170</span>원');
   ex.set('/irp/', '연봉 5,000만·900만 납입 → <span class="num">1,485,000</span>원');
@@ -1304,6 +1307,7 @@ ${crumb([['/', '홈'], [null, '실업급여']])}
 <p class="sub" style="margin-top:8px;font-size:13.5px" id="ui-why"></p>
 <p class="note">하루 8시간 일한 경우예요. 권고사직·계약만료처럼 원하지 않게 그만두고, 퇴직 전 18개월 안에 고용보험에 든 날(유급일)이 180일 이상이어야 받을 수 있어요. 근거: <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조 · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료</a></p>
 ${section('실업급여 조건', '네 가지를 모두 채워야 받아요', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>18개월 동안 180일 이상 고용보험</b><p>돈을 받은 날만 셉니다. 주 5일이면 일한 5일에 주휴일 하루를 더해 일주일에 6일쯤이라, 보통 7개월 넘게 다녀야 해요.</p></div></li><li><i aria-hidden="true">2</i><div><b>원하지 않게 그만뒀을 것</b><p>권고사직, 계약 만료, 해고, 폐업이 여기에 들어갑니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>일할 마음과 몸 상태가 될 것</b><p>바로 일할 수 있는데 일자리를 못 구한 상태여야 합니다.</p></div></li><li><i aria-hidden="true">4</i><div><b>일자리를 찾고 있을 것</b><p>고용센터에 신고하고 정해진 날마다 구직활동을 알립니다.</p></div></li></ol>`)}
+${section('실업급여 신청 방법', '그만둔 다음 날부터 12개월 안에 모두 받아야 해서 빨리 할수록 좋아요', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>회사에 서류 부탁하기</b><p>고용보험 상실신고와 이직확인서를 내 달라고 하세요.</p></div></li><li><i aria-hidden="true">2</i><div><b>고용24에서 구직 등록</b><p>이력서를 올리고, 신청자 온라인 교육도 미리 듣습니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>신분증 들고 고용센터 가기</b><p>사는 곳 고용센터에서 수급자격을 신청합니다.</p></div></li><li><i aria-hidden="true">4</i><div><b>정해진 날마다 구직활동 알리기</b><p>인정받은 날만큼 통장으로 들어옵니다. 처음 7일은 주지 않아요.</p></div></li></ol>`)}
 ${section('스스로 그만둬도 받는 경우', null, `<div class="doc"><ul><li>그만두기 전 1년 안에 임금이 밀리거나 최저임금보다 적게 받은 일이 2개월 이상</li><li>회사가 옮겨 가거나 먼 곳으로 발령 나서 오가는 데 3시간 이상</li><li>가족이 아파 30일 이상 돌봐야 하는데 회사가 휴가·휴직을 주지 않음</li><li>괴롭힘, 성희롱, 차별을 당함</li><li>몸이 아파 일하기 어려운데 회사가 다른 일이나 휴직을 주지 않음</li></ul><p>증명할 서류가 있어야 합니다. 그만두기 전에 고용센터(1350)에 먼저 물어보세요. 근거: <a href="https://www.law.go.kr/법령/고용보험법/제40조" target="_blank" rel="noopener">고용보험법 제40조</a>, 시행규칙 별표 2. 남은 날이 많을 때 취업하면 <a href="/early-job/">조기재취업수당</a>을 받습니다.</p></div>`)}
 ${section('월급 × 피보험기간', '총 수령액(원) · 칸을 누르면 하루·한 달 금액과 50세 이상 일수', table(['월급', '하루'].concat(UI_YEARS.map(uiLabel)), rows))}
 <p class="note">${YEAR}년은 상한액 ${won(up)}과 하한액 ${won(lo)} 차이가 작아 월급 차이가 거의 반영되지 않습니다. 피보험기간이 길수록, 50세 이상이면 더 오래 받습니다.</p>
@@ -2083,6 +2087,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
+  { date: '2026-12-27', text: '<a href="/parking/">파킹통장 이자</a>, <a href="/shorter-hours/">육아기 근로시간 단축 급여</a>, <a href="/discharge/">전역일</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/didimdol/">디딤돌대출</a>, <a href="/newborn-loan/">신생아 특례대출</a>, <a href="/beotimmok/">버팀목 전세대출</a> 계산기를 만들었습니다. 금리와 조건은 주택도시기금 안내를 옮겼습니다.' },
   { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a>, <a href="/maternity/">출산휴가급여</a>, <a href="/lotto-tax/">로또 세금</a>, <a href="/interest/">이자</a> 계산기를 더했습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
@@ -2480,7 +2485,7 @@ ${section(`연봉 ${manwon(exAnnual)}이면 얼마나 돌려받나`, `식대 비
   { cells: ['연금계좌 900만 + 주택청약 300만원', won(exAll.total), exRes(exAll)] },
   { cells: ['카드 공제가 없다면 (문턱 아래)', won(exNoCard.total), exRes(exNoCard)] },
 ]) + `<p class="sub">카드 공제 문턱은 총급여의 25%인 ${won(exTh)}이고, 이 예시의 카드 공제는 ${won(ex0.card)}입니다. 연금계좌 900만원은 세금을 ${won(ex0.total - exPa9.total)} 줄입니다(15% + 지방소득세 1.5%). 위 계산기 연봉 칸에 ${exAnnual / 10000}(만원)을 넣으면 같은 값이 나옵니다.</p>`)}
-${section(`${YEAR + 1}년 1월, 날짜별로 할 일`, `${YEAR}년 귀속 연말정산 · 1월 날짜는 <a href="${SOURCES.ntsYearend2027}" target="_blank" rel="noopener">국세청 ${YEAR}년 12월 16일 발표</a>`, dates([
+${section(`연말정산 기간 — ${YEAR + 1}년 날짜별로 할 일`, `${YEAR}년 귀속 연말정산 · 1월 날짜는 <a href="${SOURCES.ntsYearend2027}" target="_blank" rel="noopener">국세청 ${YEAR}년 12월 16일 발표</a>`, dates([
   { cells: [`${YEAR}년 12월 31일까지`, '<b>공제 지출 마감</b>', '연금저축·IRP와 주택청약 납입, 기부, 월세 이체, 혼인신고'] },
   { cells: ['1월 초', '<b>간소화에 안 뜨는 서류</b> 모으기', '임대차계약서와 월세 이체 내역, 안경 영수증, 기부금 영수증, 부모님을 새로 올리면 가족관계증명서'] },
   { cells: ['1월 15일(금)', '홈택스 <b>간소화 서비스</b> 열림', '성년 자녀·부모님 자료는 본인이 자료 제공에 동의해야 보입니다'] },

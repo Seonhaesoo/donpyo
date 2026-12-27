@@ -84,8 +84,51 @@ export function lottoTax(win, cost = 1000) {
 /* 날수로 세는 이자 */
 export const dayInterest = (p, rate, days) => p * rate / 100 * days / 365;
 
+/* 파킹통장 — 한도까지 rate, 넘는 돈은 rate2. 하루 이자를 날수로 */
+export function parking({ money, rate, cap = 0, rate2 = 0, days = 365 }) {
+  const a = cap > 0 ? Math.min(money, cap) : money, y = a * rate / 100 + (money - a) * (rate2 || 0) / 100;
+  return { year: y, day: y / 365, gross: y * days / 365, net: y * days / 365 * (1 - INTEREST_TAX), avg: money ? y / money * 100 : 0 };
+}
+/* 육아기 근로시간 단축 급여 — 고용보험법 시행령 제104조의2(2025.12.23 개정): 매주 처음 10시간 통상임금 100%(상한 250만·하한 50만), 나머지 80%(상한 160만·하한 50만). 제104조의4: 회사 월급과 더해 통상임금을 넘지 않게 */
+export function shorterHours({ wage, before = 40, after }) {
+  const cut = before - after, first = Math.min(10, cut), rest = Math.max(0, cut - 10), c = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const firm = wage * after / before, raw = c(wage, 500000, 2500000) * first / before + c(wage * 0.8, 500000, 1600000) * rest / before, gov = Math.min(raw, wage - firm);
+  return { firm, gov, total: firm + gov, lost: wage - firm - gov, cut };
+}
+/* 전역일 — 복무 개월 수를 더한 날의 하루 전 */
+export const SERVE = { army: ['육군', 18], marine: ['해병대', 18], navy: ['해군', 20], air: ['공군', 21], public: ['사회복무', 21] };
+export function discharge(y, m, d, months) {
+  const t = new Date(Date.UTC(y, m - 1 + months, 1)), last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
+}
+const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'parking') {
+    if (!(v.money > 0) || v.rate == null) return ASK;
+    if (v.rate > 100 || (v.rate2 || 0) > 100) return { ask: '금리를 % 로 넣어 주세요 (2.5%면 2.5)' };
+    const o = { money: v.money * 10000, rate: v.rate, cap: (v.cap || 0) * 10000, rate2: v.rate2 || 0 }, r = parking({ ...o, days: 30 });
+    return { label: '한 달(30일) 이자, 세금 떼고', value: num(Math.round(r.net)), unit: '원', sub: `하루에 ${W(r.day * (1 - INTEREST_TAX))}씩 쌓여요`,
+      tiles: [['세금 떼기 전 한 달', W(r.gross)], ['1년 두면 (세금 떼고)', W(r.year * (1 - INTEREST_TAX))], ['내 돈 전체로 본 금리', `연 ${r.avg.toFixed(2)}%`]],
+      head: ['맡긴 돈', '하루', '한 달'], rows: [100, 500, 1000, 3000, 5000, 10000].map((m) => { const x = parking({ ...o, money: m * 10000, days: 30 }); return [M(m), W(x.day * (1 - INTEREST_TAX)), W(x.net)]; }) };
+  }
+  if (kind === 'shorter') {
+    if (!(v.pay > 0) || !(v.after > 0)) return ASK;
+    if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
+    const b = v.before || 40;
+    if (v.after < 15 || v.after > 35) return { ask: '줄인 뒤 시간은 일주일 15~35시간이어야 해요' };
+    if (v.after >= b) return { ask: '줄인 뒤 시간이 지금보다 적어야 해요' };
+    const o = { wage: v.pay * 10000, before: b }, r = shorterHours({ ...o, after: v.after });
+    return { label: `일주일 ${v.after}시간만 일하면 한 달에`, value: num(Math.round(r.total)), unit: '원', sub: r.lost > 0.5 ? `지금보다 ${W(r.lost)} 적어요` : '지금 월급과 같아요',
+      tiles: [['회사가 주는 월급', W(r.firm)], ['정부가 주는 돈', W(r.gov)]], head: ['일주일', '회사', '정부', '모두'], rows: [35, 30, 25, 20, 15].filter((h) => h < b).map((h) => { const x = shorterHours({ ...o, after: h }); return [`${h}시간`, num(Math.round(x.firm)), num(Math.round(x.gov)), num(Math.round(x.total))]; }) };
+  }
+  if (kind === 'discharge') {
+    const { y, m, d } = v; if (!y || !m || !d) return { ask: '입대한 날을 넣어 주세요' };
+    if (y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31 || new Date(Date.UTC(y, m - 1, d)).getUTCDate() !== d) return { ask: '날짜를 다시 봐 주세요 (예: 2026년 3월 10일)' };
+    const S = SERVE[v.kind], end = discharge(y, m, d, S[1]), start = Date.UTC(y, m - 1, d), n = v.now ? new Date(v.now) : new Date(), now = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()), all = Math.round((end - start) / 864e5) + 1, left = Math.round((end - now) / 864e5), done = Math.min(all, Math.max(0, Math.round((now - start) / 864e5)));
+    return { label: `${S[0]} 전역일`, value: ymd(end), unit: '', sub: left > 0 ? (now < start ? `입대까지 ${num(Math.round((start - now) / 864e5))}일` : `앞으로 ${num(left)}일`) : left ? '전역했어요. 고생하셨습니다' : '오늘 전역이에요. 고생하셨습니다',
+      tiles: [['모두', `${num(all)}일 (${S[1]}개월)`], ['지금까지', `${num(done)}일 · ${(done / all * 100).toFixed(1)}%`]], head: ['같은 날 입대했다면', '기간', '전역일'], rows: Object.values(SERVE).map(([t, k]) => [t, `${k}개월`, ymd(discharge(y, m, d, k))]) };
+  }
   if (kind === 'didimdol' || kind === 'newborn') {
     if (!(v.inc > 0) || !(v.price > 0)) return ASK;
     if (v.inc > 1e5) return { ask: '한 해 버는 돈을 만원 단위로 넣어 주세요 (5,000만원이면 5,000)' };

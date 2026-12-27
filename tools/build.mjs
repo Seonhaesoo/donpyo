@@ -208,6 +208,14 @@ function moved(from, to) {
   fs.mkdirSync(path.join(OUT, from), { recursive: true });
   fs.writeFileSync(path.join(OUT, from, 'index.html'), `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>돈표</title><link rel="canonical" href="${SITE}${to}"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">옮긴 쪽으로 가기</a></body></html>`);
 }
+/* 상세 쪽은 답(초록 상자)을 설명 글보다 먼저 보인다 (2026-12-27) — 검색으로 바로 들어온 사람이 답부터 보게 */
+function heroFirst(html) {
+  const L0 = html.indexOf('<p class="lead">'), H = html.indexOf('<div class="hero">'); if (L0 < 0 || H < L0 || /<section|<form/.test(html.slice(L0, H))) return html;
+  const end = (i) => { const re = /<div\b|<\/div>/g; re.lastIndex = i; let d = 0, m; while ((m = re.exec(html))) { d += m[0] === '</div>' ? -1 : 1; if (!d) return re.lastIndex; } return -1; };
+  let e = end(H); if (e < 0) return html;
+  const t = /^\s*<div class="tiles">/.exec(html.slice(e)); if (t) { const e2 = end(e + t[0].length - 19); if (e2 > 0) e = e2; }
+  return html.slice(0, L0) + html.slice(H, e) + '\n' + html.slice(L0, H) + html.slice(e);
+}
 /* 긴 설명은 앞 문장만 보이고 나머지는 「자세히」로 접는다 (2026-12-27) — 글은 그대로 문서 안에 있다. 이미 접힌 구역 안의 것은 건드리지 않는다 */
 function foldLong(html) {
   const plain = (t) => t.replace(/<[^>]+>/g, '').trim(), even = (t) => ['a', 'b', 'span', 'em', 'strong'].every((g) => (t.match(new RegExp(`<${g}[ >]`, 'g')) || []).length === (t.match(new RegExp(`</${g}>`, 'g')) || []).length);
@@ -222,7 +230,7 @@ function foldLong(html) {
 }
 function write(url, html) {
   if (MW_NOW) html = html.replaceAll('href="/minimum-wage/2027/"', 'href="/minimum-wage/"');
-  if (!/^\/(guide|about|privacy|terms|method)/.test(url)) html = foldLong(html);
+  if (!/^\/(guide|about|privacy|terms|method)/.test(url)) html = foldLong(heroFirst(html));
   const dir = path.join(OUT, url);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);

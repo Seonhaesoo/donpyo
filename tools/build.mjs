@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { YEAR, RATES, PENSION_SCHEDULE, MONTH_HOURS, WEEKS_PER_MONTH, CONVERSION_CAP, INTEREST_TAX, MIN_WAGE_HISTORY } from '../data/rates.mjs';
+import { YEAR, YE_YEAR, RATES, PENSION_SCHEDULE, MONTH_HOURS, WEEKS_PER_MONTH, CONVERSION_CAP, INTEREST_TAX, MIN_WAGE_HISTORY } from '../data/rates.mjs';
 import { netPay, insurance, incomeTax, grossForNet } from '../engine/tax.mjs';
 import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
@@ -79,6 +79,9 @@ const GA_ID = 'G-4M37GXENV1';                       /* GA4 측정 ID — 속성 
 const ADSENSE = '';   /* 애드센스 코드는 2026-11-25 뺐다(승인 전이라 수익 0) — 다시 신청할 때 넣는다 (게시자 ID ca-pub-9924140539322407) */
 const SAJU = 'https://sajucheop.com';
 const R0 = RATES[YEAR];
+const netPay0 = netPay, insurance0 = insurance;   /* 아래에서 해를 바꿔 쓰는 함수가 같은 이름으로 가린다 */
+const YEAR_NOW = YEAR;
+const MW_NOW = YEAR >= 2027;   /* 2027 최저임금 쪽이 /minimum-wage/ 로 옮겨 간 뒤 */
 const CHICKEN = PRICES.find((x) => x.key === 'chicken').price;   /* 치킨 한 마리 — data/prices.mjs 와 같은 값 */
 const PREV = YEAR - 1;
 const kst = new Date(Date.now() + 9 * 3600 * 1000);
@@ -188,6 +191,9 @@ const GUIDES = [...BASE_GUIDES, ...GUIDES_A, ...GUIDES_B, ...GUIDES_C];   /* 서
  * 아래 가상 연도(국민연금 일정만 바꾼 요율)를 채우기 전에 판정하므로, YEAR 를 2027 로 올리면 RATES[2028] 이 없어 예전 제목으로 돌아간다 */
 const NY = YEAR + 1;
 const NY_ON = Boolean(RATES[NY]);
+/* 나란히 놓을 두 해 — 다음 해 요율이 있으면 올해와 다음 해, 없으면(1월부터) 지난해와 올해 */
+const PRE_Y = Math.max(YEAR, 2027);   /* 자동차세 연납(1·3·6·9월)을 안내하는 해 */
+const CMP = NY_ON ? YEAR : YEAR - 1;
 
 /* 국민연금 인상 일정용 가상 연도 요율 (다른 요율은 올해 그대로) */
 for (const [y, r] of Object.entries(PENSION_SCHEDULE)) if (!RATES[y]) RATES[y] = { ...R0, pension: r };
@@ -197,7 +203,13 @@ const n = (v) => `<span class="num">${num(v)}</span>`;
 const CHEV = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" stroke="#8A948E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
 const LOGO = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="4" stroke="#1E5C46" stroke-width="1.6"></rect><path d="M7 9h10M7 12.5h10M7 16h6" stroke="#1E5C46" stroke-width="1.6" stroke-linecap="round"></path></svg>';
 
+/* 옮긴 주소 — 새 주소로 보내고 사이트맵에는 넣지 않는다 */
+function moved(from, to) {
+  fs.mkdirSync(path.join(OUT, from), { recursive: true });
+  fs.writeFileSync(path.join(OUT, from, 'index.html'), `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>돈표</title><link rel="canonical" href="${SITE}${to}"><meta http-equiv="refresh" content="0;url=${to}"></head><body><a href="${to}">옮긴 쪽으로 가기</a></body></html>`);
+}
 function write(url, html) {
+  if (MW_NOW) html = html.replaceAll('href="/minimum-wage/2027/"', 'href="/minimum-wage/"');
   const dir = path.join(OUT, url);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html);
@@ -473,7 +485,7 @@ function provisionalNote(R2, Y2) {
   return `${labels.length ? `${labels.join('과 ')}은 ${Y2}년 값이 아직 확정되지 않아 ${YEAR}년 값으로 계산했고` : ''}${lim ? `${labels.length ? ', ' : ''}국민연금 기준소득월액 상·하한(${num(R2.pensionMin)}~${num(R2.pensionMax)}원)은 ${Y2}년 7월에 조정됩니다` : ''}. 간이세액표도 지금 표(2026년 2월 개정)를 그대로 썼습니다. 확정되는 대로 갱신합니다.`;
 }
 function nextYearBlock(gross, { nontax = NT, dependents = 1, tail = '' } = {}) {
-  const Y2 = YEAR + 1, R2 = RATES[Y2];
+  const YEAR = CMP, R0 = RATES[YEAR], Y2 = YEAR + 1, R2 = RATES[Y2], netPay = (o) => netPay0({ year: YEAR, ...o });
   if (!R2 || !R2.minWage) return '';
   const a = netPay({ monthly: gross, nontax, dependents }), b = netPay({ monthly: gross, nontax, dependents, year: Y2 });
   const items = [['국민연금', 'pension'], ['건강보험', 'health'], ['장기요양', 'care'], ['고용보험', 'employment'], ['소득세·지방소득세', 'taxTotal']];
@@ -492,7 +504,7 @@ function nextYearBlock(gross, { nontax = NT, dependents = 1, tail = '' } = {}) {
   else why = `가장 큰 변화는 국민연금입니다. 보험료율이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}로 0.25%p 오르면서 과세 급여 ${won(a.taxable)} × 0.25%p = ${won(diff('pension'))}이 매달 더 나갑니다. 건강보험료율(7.19%)과 간이세액표는 그대로입니다.`;
   if (biggest.k === 'pension' && biggest.d !== 0) why += careTxt;
   const prov = provisionalNote(R2, Y2);
-  return section(`${Y2}년 1월부터 달라지는 내 월급`, `세전 월급 ${won(gross)}이 그대로일 때 · 원`,
+  return section(`${Y2}년 1월부터 ${NY_ON ? '달라지는' : '달라진'} 내 월급`, `세전 월급 ${won(gross)}이 그대로일 때 · 원`,
     table(['항목', `${YEAR}년`, `${Y2}년`, '차이'], rows)
     + `<div class="doc"><details class="qa-d"><summary>${b.net < a.net ? '왜 줄어드나요' : '무엇이 바뀌나요'}</summary><p>${why}${prov ? ' ' + prov : ''}</p></details></div>${tail}`
     + list([{ href: '/2027/rates/', title: `${Y2}년 4대보험 요율표`, sub: `국민연금 ${pct(R2.pension * 2, 0)} · 건강보험 7.19% 동결 · 무엇이 확정됐는지` }]));
@@ -513,7 +525,7 @@ function yeLink(m) {
     : { href: `/yearend/?a=${m}`, title: '연말정산 미리보기', sub: '카드·의료비·연금저축을 넣으면 환급인지 추가 납부인지' };
 }
 /* 1월 연말정산 미리보기 상자 — 월급·실수령 역산·연봉 허브와 홈. 간소화 개통일은 SOURCES.ntsYearend2027 */
-const yearendFeature = () => `<a class="feature" href="/yearend/"><span class="feature-mark">13</span><span class="feature-text"><b>1월 연말정산 미리보기 — ${YEAR}년 귀속 환급 계산기</b><span>${YEAR + 1}년 1월 15일 간소화 서비스가 열리기 전에, 연봉만 넣으면 돌려받을지 더 낼지 · ${YEAR}년 12월 31일까지 할 수 있는 것</span></span>${CHEV}</a>`;
+const yearendFeature = (YEAR = YE_YEAR) => `<a class="feature" href="/yearend/"><span class="feature-mark">13</span><span class="feature-text"><b>1월 연말정산 미리보기 — ${YEAR}년 귀속 환급 계산기</b><span>${YEAR + 1}년 1월 15일 간소화 서비스가 열리기 전에, 연봉만 넣으면 돌려받을지 더 낼지 · ${YEAR}년 12월 31일까지 할 수 있는 것</span></span>${CHEV}</a>`;
 
 /* 2026-10-15 네이버 유입이 많은 월급·실수령 역산·알바 페이지 보강 — 연봉 페이지에만 있던 위치·나이대·할 수 있는 것·대출 한도를 같이 보여 주고,
  * 그 금액으로 많이 묻는 질문에 답한다(답의 숫자는 모두 같은 계산 엔진에서) */
@@ -539,7 +551,7 @@ function loanBlock(annual, net) {
 function monthlyFaq(gross, p) {
   const p0 = netPay({ monthly: gross, nontax: 0 });
   const p2 = netPay({ monthly: gross, nontax: NT, dependents: 2 });
-  const Y2 = YEAR + 1, nx = RATES[Y2] ? netPay({ monthly: gross, nontax: NT, year: Y2 }) : null;
+  const Y2 = YEAR + 1, nx = NY_ON ? netPay({ monthly: gross, nontax: NT, year: Y2 }) : null;
   return [
     [`월급 ${manwon(gross)}이면 연봉으로 얼마인가요?`, `세전 월급 × 12 = 연봉 ${manwon(gross * 12)}입니다(상여·성과급 제외). 퇴직금을 연봉에 넣어 13으로 나눠 주는 회사라면 같은 월급이 연봉 ${manwon(gross * 13)}으로 표시됩니다.`],
     ['식대 비과세가 없으면 실수령이 얼마인가요?', `비과세 식대 20만원이 없으면 그만큼 보험료와 세금이 붙어 월 ${won(p0.net)}을 받습니다. 비과세가 있을 때보다 ${won(p.net - p0.net)} 적습니다.`],
@@ -725,7 +737,7 @@ ${hero({ label: NY_ON ? `필요한 세전 월급 (${YEAR}년)` : '필요한 세�
 ${ledger('이때의 공제 내역', '월 기준 · 원', [
   { label: '국민연금', value: p.pension }, { label: '건강보험', value: p.health }, { label: '장기요양', value: p.care }, { label: '고용보험', value: p.employment }, { label: '소득세', value: p.tax }, { label: '지방소득세', value: p.local },
 ], { label: '공제 합계', value: p.deductions })}
-${(() => { const Y2 = YEAR + 1; if (!RATES[Y2] || !RATES[Y2].minWage) return ''; const g2 = grossForNet(target, { nontax: NT, year: Y2 }); return nextYearBlock(g1, { tail: `<p class="sub" style="margin-top:6px">월 ${manwon(target)}을 ${Y2}년에도 그대로 손에 쥐려면 세전 월급 ${won(g2)}, 연봉 ${won(g2 * 12)}이 필요합니다${g2 > g1 ? `(지금보다 연 ${won((g2 - g1) * 12)} 더)` : ''}.</p>` }); })()}
+${(() => { const Y2 = CMP + 1; const g2 = grossForNet(target, { nontax: NT, year: Y2 }); return nextYearBlock(g1, { tail: `<p class="sub" style="margin-top:6px">월 ${manwon(target)}을 ${Y2}년에도 그대로 손에 쥐려면 세전 월급 ${won(g2)}, 연봉 ${won(g2 * 12)}이 필요합니다${g2 > g1 ? `(지금보다 연 ${won((g2 - g1) * 12)} 더)` : ''}.</p>` }); })()}
 ${section('부양가족·비과세에 따라', '가족이 많으면 같은 실수령액에 필요한 연봉이 줄고, 비과세 식대가 없으면 늘어납니다', table(['조건', '세전 월급', '연봉', '실수령'], rows.concat(rowsNt)))}
 ${section('이웃 실수령액', '칩의 숫자는 필요한 연봉(원)', chips(nb.map((v) => ({ label: short(v * 10000), value: grossForNet(v * 10000, { nontax: NT }) * 12, href: netUrl(v), on: v === m }))))}
 ${section('실수령을 더 받으려면', '실수령을 늘리고 싶을 때 필요한 연봉 · 늘어나는 실수령보다 연봉이 더 많이 올라야 합니다', table(['목표 실수령', '필요한 연봉', '지금보다'], [10, 20, 30, 50].map((d) => { const g = grossForNet(target + d * 10000, { nontax: NT }); return { cells: [`월 ${manwon(target + d * 10000)}`, num(g * 12), '+' + num((g - g1) * 12)] }; })))}
@@ -934,7 +946,7 @@ ${section('시간이 바뀌면', `시급 ${num(w)}원`, cells(HOURLY_HOURS.map((
 ${ad()}
 ${section('시급이 바뀌면', `주 ${h}시간`, cells(HOURLY_WAGES.map((x) => { const wk = x * h + (eligible ? Math.round(x * Math.min(h, 40) / 40 * 8) : 0); return { label: `${num(x)}원${x === R0.minWage ? ' (최저)' : ''}`, value: Math.round(wk * WEEKS_PER_MONTH), href: hourlyUrl(x, h), on: x === w }; }), 3))}
 ${(() => {
-  const Y2 = YEAR + 1, W2 = RATES[Y2] && RATES[Y2].minWage;
+  const Y2 = YEAR + 1, W2 = MIN_WAGE_HISTORY[Y2];
   const m2 = W2 ? Math.round((W2 * h + (eligible ? Math.round(W2 * Math.min(h, 40) / 40 * 8) : 0)) * WEEKS_PER_MONTH) : 0;
   return faqDoc([
     ['주휴수당은 언제 받나요?', `1주 소정근로시간이 15시간 이상이고 그 주를 개근하면 하루치 임금을 더 받습니다. 주 ${h}시간이면 ${eligible ? `한 주에 ${won(weeklyHoliday)}, 한 달이면 약 ${won(Math.round(weeklyHoliday * WEEKS_PER_MONTH))}입니다` : '15시간 미만이라 받지 못합니다'}.`],
@@ -1007,7 +1019,7 @@ function toolsPage() {
 <a href="/prorate/"><b>중도 입사·퇴사 월급</b><span>300만원, 31일인 달 11일에 입사 → <span class="num">${num(PRO.prorate({ pay: 3000000, date: '2027-01-11' }).calendar)}</span>원 · 일할계산 비교</span></a>
 <a href="/net/"><b>실수령으로 연봉 찾기</b><span>월 300만원 받으려면 연봉 <span class="num">${num(grossForNet(3000000, { nontax: NT }) * 12)}</span>원</span></a>
 <a href="/minimum-wage/"><b>${YEAR}년 최저임금</b><span>시급 ${num(R0.minWage)}원 → 월급 <span class="num">${num(R0.minWage * MONTH_HOURS)}</span>원</span></a>
-<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR + 1}년 최저임금 확정</b><span>시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원 → 월급 <span class="num">${num(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}</span>원 · 실수령까지</span></a>
+${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR + 1}년 최저임금 확정</b><span>시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원 → 월급 <span class="num">${num(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}</span>원 · 실수령까지</span></a>` : ''}
 <a href="/freelance/"><b>프리랜서 3.3%</b><span>300만원 → 2027년 2.2% 떼면 <span class="num">${num(FR.withholding(3000000, 'business27').net)}</span>원 · 기타소득 8.8%면 <span class="num">${num(FR.withholding(3000000, 'other').net)}</span>원</span></a>
 <a href="/overtime/"><b>연장·야간·휴일수당</b><span>월급 350만 → 연장 1시간 <span class="num">${num(LB.overtime(3500000).ext)}</span>원</span></a>
 <a href="/leave/"><b>연차수당</b><span>월급 350만 → 하루 <span class="num">${num(LB.leaveDaily(3500000))}</span>원</span></a>
@@ -1139,7 +1151,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>알바</h2>
 <p>주휴수당은 1주 소정근로시간이 15시간 이상이고 개근했을 때 발생하며, 주 40시간 기준 8시간(그 미만이면 비례)의 시급을 더 받습니다. 한 달은 365 ÷ 7 ÷ 12 = 4.345주로 환산했습니다. 월 60시간 이상이면 4대보험 가입 대상으로 보고 근로자 부담분을 뺐습니다.</p>
 <h2>실업급여</h2>
-<p>구직급여일액 = 퇴직 전 3개월 평균임금(1일) × 60%. ${YEAR}년 상한액 ${won(U.UPPER[YEAR])}, 하한액은 최저시급 × 80% × 8시간 = ${won(Math.round(R0.minWage * 0.8 * 8))}. 소정급여일수는 피보험기간(1년 미만·1~3년·3~5년·5~10년·10년 이상)과 퇴직 당시 나이(50세 기준)로 120~270일. 한 달 수령액은 30일 기준 근사값입니다. 상한액의 근거는 <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조제1항의 임금일액 상한(11만 3,500원 × 60% = 68,100원)으로, 대통령령 제35934호(2025년 12월 23일 공포, 2026년 1월 1일 시행)가 11만원에서 올렸습니다(<a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료 2025.12.16</a>). 2025년 12월 31일 이전에 이직했으면 종전 상한 66,000원이 적용됩니다(부칙 제4조).</p>
+<p>구직급여일액 = 퇴직 전 3개월 평균임금(1일) × 60%. ${YEAR}년 상한액 ${won(U.upperOf(YEAR))}, 하한액은 최저시급 × 80% × 8시간 = ${won(Math.round(R0.minWage * 0.8 * 8))}. 소정급여일수는 피보험기간(1년 미만·1~3년·3~5년·5~10년·10년 이상)과 퇴직 당시 나이(50세 기준)로 120~270일. 한 달 수령액은 30일 기준 근사값입니다. 상한액의 근거는 <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조제1항의 임금일액 상한(11만 3,500원 × 60% = 68,100원)으로, 대통령령 제35934호(2025년 12월 23일 공포, 2026년 1월 1일 시행)가 11만원에서 올렸습니다(<a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료 2025.12.16</a>). 2025년 12월 31일 이전에 이직했으면 종전 상한 66,000원이 적용됩니다(부칙 제4조).</p>
 <h2>전세 vs 월세</h2>
 <p>전세대출 월 이자 = 대출금 × 연이율 ÷ 12(만기일시, 이자만 납부). 월세 전환액 = 줄이는 보증금 × 전환율 ÷ 12이며 법정 전환율 상한은 기준금리(${fmtRate(R0.baseRate)}) + 2%p = ${fmtRate(CONVERSION_CAP)}입니다(갱신 계약에 적용, 신규 계약은 시장 전환율).</p>
 <h2>적금</h2>
@@ -1209,8 +1221,8 @@ ${vatProMethod()}
 <li>근로소득 간이세액표 — <a href="${SOURCES.ganyiPdf}" target="_blank" rel="noopener">법제처 소득세법 시행령 별표 2 PDF (2026.2.27 개정, 대통령령 제36129호)</a> · <a href="${SOURCES.lawIncomeDecree}" target="_blank" rel="noopener">소득세법 시행령 현행 조문</a>(제146조 상여등에 대한 징수세액 — 성과급·상여금 계산기) · <a href="${SOURCES.ntsWithholding}" target="_blank" rel="noopener">국세청 근로소득 원천징수 방법(간이세액표·80/100/120%)</a></li>
 <li>국민연금 — <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 ${YEAR}년도 기준소득월액 상·하한액 조정 안내 (${R0.pensionLimitPeriod} 하한 ${num(R0.pensionMin)}원·상한 ${num(R0.pensionMax)}원)</a> · <a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 (보험료율 9.5%, 2033년 13%까지 인상 일정)</a> · <a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a></li>
 <li>건강보험·장기요양 — <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 ${YEAR}년 건강보험료율 7.19%로 결정 (2025.8.28 건정심)</a> · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">국민건강보험공단 ${YEAR}년도 보험료율 기준 안내 (장기요양 0.9448%, 부과점수당 ${NH.POINT_VALUE}원)</a> · <a href="${SOURCES.lawHealth}" target="_blank" rel="noopener">국민건강보험법</a> 제69조~제73조·<a href="${SOURCES.lawHealthDecree}" target="_blank" rel="noopener">시행령</a>(월 보험료 하한 ${num(NH.PREMIUM_MIN)}원·상한 ${num(NH.PREMIUM_MAX)}원) · <a href="${SOURCES.lawCare}" target="_blank" rel="noopener">노인장기요양보험법</a> 제9조</li>
-<li>고용보험·구직급여 — <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조(임금일액 상한 11만 3,500원 → 구직급여 상한 ${num(U.UPPER[YEAR])}원, 대통령령 제35934호 2026.1.1 시행)·육아휴직 급여(2025.1.1 시행) · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료 2025.12.16</a> · <a href="${SOURCES.lawEi}" target="_blank" rel="noopener">고용보험법</a> 제45·46·50조</li>
-<li>최저임금 — <a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 최저임금 결정현황 (${YEAR}년 ${num(R0.minWage)}원 · ${YEAR + 1}년 ${num(RATES[YEAR + 1].minWage)}원)</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 ${YEAR}년 적용 최저임금 고시 보도자료 (2025.8.5)</a> · <a href="${SOURCES.lawMinWageNotice}" target="_blank" rel="noopener">${YEAR}년 적용 최저임금 고시(법제처 행정규칙)</a> · <a href="${SOURCES.lawMinWage}" target="_blank" rel="noopener">최저임금법</a></li>
+<li>고용보험·구직급여 — <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조(임금일액 상한 11만 3,500원 → 구직급여 상한 ${num(U.upperOf(YEAR))}원, 대통령령 제35934호 2026.1.1 시행)·육아휴직 급여(2025.1.1 시행) · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료 2025.12.16</a> · <a href="${SOURCES.lawEi}" target="_blank" rel="noopener">고용보험법</a> 제45·46·50조</li>
+<li>최저임금 — <a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 최저임금 결정현황 (${YEAR}년 ${num(R0.minWage)}원${MIN_WAGE_HISTORY[YEAR + 1] ? ` · ${YEAR + 1}년 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원` : ''})</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 ${YEAR}년 적용 최저임금 고시 보도자료 (2025.8.5)</a> · <a href="${SOURCES.lawMinWageNotice}" target="_blank" rel="noopener">${YEAR}년 적용 최저임금 고시(법제처 행정규칙)</a> · <a href="${SOURCES.lawMinWage}" target="_blank" rel="noopener">최저임금법</a></li>
 <li>주휴수당·퇴직금·연차·연장수당 — <a href="${SOURCES.lawLabor}" target="_blank" rel="noopener">근로기준법</a> 제49조·제55조·제56조·제60조·제61조 · <a href="${SOURCES.lawLaborDecree}" target="_blank" rel="noopener">근로기준법 시행령</a></li>
 </ul>
 <h3>통계</h3>
@@ -1350,7 +1362,7 @@ ${crumb([['/', '홈'], [null, '실업급여']])}
 <label class="ye-f"><span>세전 월급 (만원)</span><input id="ui-pay" type="text" inputmode="decimal" value="300"></label>
 <label class="ye-f"><span>고용보험 가입기간</span><select id="ui-yrs">${UI_YEARS.map((y, i) => `<option value="${y}"${y === 3 ? ' selected' : ''}>${y === 0 || y === 10 ? uiLabel(y) : `${y}년 이상 ${UI_YEARS[i + 1]}년 미만`}</option>`).join('')}</select></label>
 <label class="ye-f"><span>그만둘 때 나이</span><select id="ui-age"><option value="0">50세 미만</option><option value="50">50세 이상·장애인</option></select></label>
-<label class="ye-f"><span>그만두는 해</span><select id="ui-year">${[YEAR, YEAR + 1].filter((y) => RATES[y]?.minWage).map((y) => `<option value="${y}">${y}년</option>`).join('')}</select></label>
+<label class="ye-f"><span>그만두는 해</span><select id="ui-year">${(NY_ON ? [YEAR, NY] : [YEAR, YEAR - 1]).map((y) => `<option value="${y}">${y}년</option>`).join('')}</select></label>
 </div>
 </form>
 <div class="hero"><div class="hero-label">모두 받으면</div><div class="hero-num"><span class="num" id="ui-total">${num(ex.daily * uiDays(3))}</span><span class="unit">원</span></div><div class="hero-sub" id="ui-sub">하루 ${won(ex.daily)} × ${uiDays(3)}일</div></div>
@@ -1577,7 +1589,7 @@ ${guideLinks(['weekly-holiday-pay', 'net-pay-steps'])}
  * 아직인 것: 고용보험(정부안 근로자 1.0%, 시행령 개정 전), 국민연금 상·하한(2027.7 조정), 간이세액표.
  * data/rates.mjs 의 RATES[2027] 을 쓴다. 해마다 1월: 확정값으로 바꾸고 이 주석을 지운다. */
 function year2027Pages() {
-  const Y2 = YEAR + 1, R2 = RATES[Y2];
+  const Y2 = 2027, YEAR = Y2 - 1, R0 = RATES[YEAR], R2 = RATES[Y2], netPay = (o) => netPay0({ year: YEAR, ...o });
   if (!R2) return;
   const net2 = (o) => netPay({ ...o, year: Y2 });
   const ASSUME = '고용보험료율은 정부가 근로자 1.0%로 올리는 안을 냈지만 시행령이 바뀌기 전이라 0.9%로 두었고, 국민연금 기준소득월액 상·하한과 간이세액표도 지금 값입니다. 확정되는 대로 갱신합니다.';
@@ -2032,7 +2044,7 @@ function ratesPage() {
     row('산재보험', '사업주 전액, 업종별 요율', '-', '-'),
     row('국민연금 기준소득 상한', `하한 ${num(R0.pensionMin)}원 · ${R0.pensionLimitPeriod} 적용${R0.pensionMinH1 ? `(${YEAR}년 1~6월은 ${num(R0.pensionMinH1)}~${num(R0.pensionMaxH1)}원)` : ''} · 매년 7월 조정`, num(R1.pensionMax), num(R0.pensionMax)),
     row('최저임금 (시급)', `월급 ${num(R0.minWage * MONTH_HOURS)}원`, num(R1.minWage), num(R0.minWage)),
-    row('구직급여 상한 (1일)', `하한 ${num(Math.round(R0.minWage * 0.8 * 8))}원`, num(U.UPPER[PREV]), num(U.UPPER[YEAR])),
+    row('구직급여 상한 (1일)', `하한 ${num(Math.round(R0.minWage * 0.8 * 8))}원`, num(U.UPPER[PREV]), num(U.upperOf(YEAR))),
   ];
   const cut = (y) => netPay({ monthly: 3000000, year: y }).deductions;
   const next = R2 ? [
@@ -2042,7 +2054,7 @@ function ratesPage() {
     row('고용보험', yet('employment') ? '정부안은 1.0%' : '', pct(R0.employment, 1), pct(R2.employment, 1), yet('employment')),
     row('최저임금 (시급)', `월급 ${num(R0.minWage * MONTH_HOURS)} → ${num(R2.minWage * MONTH_HOURS)}원`, num(R0.minWage), num(R2.minWage)),
     row('국민연금 기준소득 상한', yet('pensionMax') ? `${NY}년 7월에 다시 정해요` : '', num(R0.pensionMax), num(R2.pensionMax), yet('pensionMax')),
-    row('구직급여 상한 (1일)', '', num(U.UPPER[YEAR]), U.UPPER[NY] ? num(U.UPPER[NY]) : '<small class="rt-wait">확정 전</small>'),
+    row('구직급여 상한 (1일)', '', num(U.upperOf(YEAR)), U.UPPER[NY] ? num(U.UPPER[NY]) : '<small class="rt-wait">확정 전</small>'),
     row('월급 300만원이면 떼는 돈', '식대 비과세 없음 · 세금까지', num(cut(YEAR)), `<b>${num(cut(NY))}</b>`),
   ] : [];
   const sched = Object.keys(PENSION_SCHEDULE).map(Number).sort().map((y) => ({ cls: y === YEAR ? 'on' : '', cells: [`${y}년`, pct(PENSION_SCHEDULE[y], 2), pct(PENSION_SCHEDULE[y] * 2, 1), num(Math.floor(3000000 * PENSION_SCHEDULE[y] / 10) * 10)] }));
@@ -2486,6 +2498,7 @@ ${section('연봉별', '원', table(['연봉', '2020년', `${YEAR}년`, '2033년
 
 /* ---------- 연말정산 미리보기 ---------- */
 function yearendPage() {
+  const YEAR = YE_YEAR, R0 = RATES[YEAR], netPay = (o) => netPay0({ year: YEAR, ...o }), insurance = (t, y = YEAR) => insurance0(t, y);
   const url = '/yearend/';
   /* 자녀세액공제 대상 출생연도 — 소득세법 부칙(법률 제21548호) 제2조: 2026년 귀속은 9세 이상이되 2017년생은 13세부터라 실제로는 2016년생까지. 2027년 귀속(10세 이상)도 2016·2017년생 구분이 같다 */
   const kidFrom = YEAR - 20, kidTo = Math.min(2016, YEAR - 9);
@@ -2577,7 +2590,7 @@ ${section(`${YEAR} 연말정산 공제 항목 체크리스트`, `${YEAR}년 귀�
   { cells: ['<b>결혼</b><br>세액공제', '1인 50만원(평생 1회)', `${YEAR}년 12월 31일까지 혼인신고 — 올해가 마지막`, '부부가 각각 50만원'] },
   { cells: ['<b>표준세액공제</b>', '13만원', '보험료·의료비·교육비·기부금·월세 공제와 건강·고용보험료 등 특별소득공제를 신청하지 않을 때 대신', '항목별 공제가 적으면 이쪽이 유리 — 위 계산기가 자동으로 고릅니다'] },
 ]) + `<p class="sub">근거: <a href="${SOURCES.lawIncome}" target="_blank" rel="noopener">소득세법</a> 제59조의2(자녀)·제59조의3(연금계좌)·제59조의4(보험료·의료비·교육비·기부금·표준세액공제), <a href="${SOURCES.lawSpecialTax}" target="_blank" rel="noopener">조세특례제한법</a> 제126조의2(신용카드)·제87조(주택청약)·제95조의2(월세)·제58조(고향사랑)·제92조(혼인), <a href="${SOURCES.lawSpecialTaxDecree}" target="_blank" rel="noopener">같은 법 시행령</a> 제95조(월세 주택)·제121조의2(카드 한도 자녀 요건). 위 계산기는 전통시장·대중교통·문화체육 공제율과 추가 한도, 고향사랑 기부금, 의료비 700만원 한도는 따로 계산하지 않습니다.</p>`)}
-${section(`${YEAR}년 12월 31일까지 할 수 있는 것`, '공제는 대부분 "올해 낸 돈" 기준이라 해가 바뀌면 되돌릴 수 없습니다', `<div class="doc">
+${RATES[YEAR + 1] && YEAR_NOW > YEAR ? '' : section(`${YEAR}년 12월 31일까지 할 수 있는 것`, '공제는 대부분 "올해 낸 돈" 기준이라 해가 바뀌면 되돌릴 수 없습니다', `<div class="doc">
 <p><b>① 카드 25% 문턱부터 확인.</b> 카드사 앱에서 올해 사용액을 보고 총급여의 25%(연봉 ${manwon(exAnnual)}이면 약 ${manwon(Math.round(exTh / 10000) * 10000)})를 넘겼는지 봅니다. 넘겼다면 남은 기간은 체크카드·현금영수증(30%)이 신용카드(15%)보다 두 배 공제됩니다. 연말까지 못 넘길 것 같으면 어느 카드를 써도 공제가 없으니 혜택 좋은 카드를 쓰면 됩니다. 이미 한도(300만원 등)를 채웠다면 카드 종류는 상관없고, 전통시장·대중교통(총급여 7천만원 이하는 도서·공연·체육시설 등 포함) 사용분만 추가 한도가 남습니다.</p>
 <p><b>② 연금저축·IRP 채우기.</b> 연 900만원(연금저축은 600만원까지)을 12월 31일까지 넣으면 총급여 5,500만원 이하는 넣은 돈의 16.5%(지방소득세 포함), 초과는 13.2%를 돌려받습니다. 단, 돌려받는 돈은 내가 낼 세금(결정세액) 안에서만 생기고, 연금 외 방식으로 중간에 빼면 공제받은 만큼을 기타소득세(16.5%)로 다시 냅니다. 묶어 둘 수 있는 돈만 넣으세요.</p>
 <p><b>③ 주택청약 납입 확인.</b> 총급여 7천만원 이하 무주택 세대주라면 올해 납입액 300만원까지 40%가 소득공제됩니다. 이 공제는 표준세액공제와 함께 받을 수 있습니다. 내년 2월 말까지 은행에 무주택 확인서를 내야 합니다.</p>
@@ -2629,6 +2642,7 @@ const yeSalUrl = (m) => `/yearend/${m}/`;
 const yeLab = (m) => (m >= 10000 ? `${m / 10000}억` : `${num(m)}만`);
 /* 연봉 m만원 · 식대 비과세 월 20만원 · 본인 1인 · 기납부 = 간이세액표 12개월 — 허브 예시와 같은 가정 */
 function yeSetup(m) {
+  const YEAR = YE_YEAR, R0 = RATES[YEAR], netPay = (o) => netPay0({ year: YEAR, ...o }), insurance = (t, y = YEAR) => insurance0(t, y);
   const gross = m * 10000 - 2400000, month = Math.round(gross / 12), ins = insurance(month);
   const base = { gross, dependents: 1, pension: ins.pension * 12, health: (ins.health + ins.care) * 12, employment: ins.employment * 12, prepaid: incomeTax(month, 1, 0).tax * 12 };
   const run = (o) => YE.yearEnd({ ...base, ...o });
@@ -2637,6 +2651,7 @@ function yeSetup(m) {
 }
 const yeChips = (on) => chips(YE_SAL.map((v) => { const s = yeSetup(v); return { label: `연봉 ${yeLab(v)}`, value: s.run(s.spend(0.4)).refund, href: yeSalUrl(v), on: v === on }; }));
 function yearendSalaryPages() {
+  const YEAR = YE_YEAR, R0 = RATES[YEAR], netPay = (o) => netPay0({ year: YEAR, ...o }), insurance = (t, y = YEAR) => insurance0(t, y);
   for (const m of YE_SAL) {
     const url = yeSalUrl(m);
     const { gross, base, run, spend } = yeSetup(m);
@@ -2680,6 +2695,7 @@ ${section('이어서 계산하기', null, list([
  * 환급인지 추가 납부인지, 지방소득세까지 얼마인지, 분납이 되는지, 같은 총급여의 보통 결정세액과 견주어 보여 준다.
  * 2월 '차감징수세액 마이너스', '결정세액 0원', '연말정산 토해내는 이유' 검색용. 예시·표는 /yearend/ 와 같은 엔진·같은 가정 ---------- */
 function yearendResultPage() {
+  const YEAR = YE_YEAR, R0 = RATES[YEAR], netPay = (o) => netPay0({ year: YEAR, ...o }), insurance = (t, y = YEAR) => insurance0(t, y);
   const url = '/yearend/result/';
   const inp = (id, label, ph) => `<label class="ye-f"><span>${label}</span><input id="${id}" type="text" inputmode="numeric" placeholder="${ph}"></label>`;
   const ex = (() => { const s = yeSetup(5000); return { s, r: s.run(s.spend(0.4)) }; })();
@@ -3351,7 +3367,7 @@ ${CAR_NOTE}`;
 
 function carTaxIndex() {
   const rows = CARS.map((cc) => { const t = CT.carTax(cc, { year: YEAR }), t5 = CT.carTax(cc, { age: 5, year: YEAR }); return { cells: [`<a href="${carTaxUrl(cc)}">${num(cc)}cc</a>${CAR_EX[cc] ? `<br><small>${CAR_EX[cc]}</small>` : ''}`, `${t.unit}원`, num(t.tax), num(t.educ), num(t.total), num(t.prepaid), num(t5.total)] }; });
-  const cx = carPrepayBox(YEAR + 1, section);   /* 다음 해 1월 연납 — 요율은 ANNUAL_DISCOUNT 에 그해 값이 있어야 한다 */
+  const cx = carPrepayBox(PRE_Y, section);   /* 다음 해 1월 연납 — 요율은 ANNUAL_DISCOUNT 에 그해 값이 있어야 한다 */
   const body = `
 ${crumb([['/', '홈'], [null, '자동차세']])}
 <h1 class="title">자동차세, 1월에 연납하면 얼마 아낄까</h1>
@@ -3366,7 +3382,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>자동차 취득세와 다른가요?</b> 취득세는 살 때 한 번(승용차 7%), 자동차세는 보유하는 동안 해마다 내는 세금입니다.</p>
 </div>`)}
 ${CAR_NOTE}`;
-  write('/car-tax/', shell({ url: '/car-tax/', title: `${YEAR + 1} 자동차세 연납 계산기 — 1월에 내면 얼마 아끼나, 배기량별 세금표`, desc: `배기량과 등록 연도를 넣으면 ${YEAR + 1}년 1월·3월·6월·9월에 한꺼번에 낼 때 아끼는 돈을 계산합니다. 1,999cc 새 차는 1월에 ${won(CT.carTax(1999, { year: YEAR + 1 }).prepay)}. 납부 기간과 내는 곳, 배기량별 자동차세표까지.`, body, nav: 'loan', scripts: ['/js/engine.js', '/js/car-tax.js'] }));
+  write('/car-tax/', shell({ url: '/car-tax/', title: `${PRE_Y} 자동차세 연납 계산기 — 1월에 내면 얼마 아끼나, 배기량별 세금표`, desc: `배기량과 등록 연도를 넣으면 ${PRE_Y}년 1월·3월·6월·9월에 한꺼번에 낼 때 아끼는 돈을 계산합니다. 1,999cc 새 차는 1월에 ${won(CT.carTax(1999, { year: PRE_Y }).prepay)}. 납부 기간과 내는 곳, 배기량별 자동차세표까지.`, body, nav: 'loan', scripts: ['/js/engine.js', '/js/car-tax.js'] }));
 }
 
 /* ---------- LTV 대출 한도 ---------- */
@@ -4505,7 +4521,7 @@ jeonseIndex(); JEONSE.forEach(jeonsePage);
 savingsIndex(); SAV_M.forEach((m) => SAV_N.forEach((nm) => savingsPage(m, nm)));
 dsrIndex(); SALARIES.forEach(dsrPage);
 rankPage(); agePage();
-minWagePage(YEAR); minWagePage(YEAR - 1); if (MIN_WAGE_HISTORY[YEAR + 1] && RATES[YEAR + 1]) minWagePage(YEAR + 1); year2027Pages();
+minWagePage(YEAR); minWagePage(YEAR - 1); if (MW_NOW) moved('/minimum-wage/2027/', '/minimum-wage/'); if (MIN_WAGE_HISTORY[YEAR + 1] && RATES[YEAR + 1]) minWagePage(YEAR + 1); year2027Pages();
 freelanceIndex(); FREE.forEach(freelancePage);
 overtimeIndex(); OT_PAYS.forEach(overtimePage);
 leaveIndex(); OT_PAYS.forEach(leavePage);

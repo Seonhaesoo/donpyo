@@ -2,7 +2,11 @@
  * 출처를 반드시 적고, 매년 1월(4대보험)·7월(국민연금 기준소득 상·하한, 다음 해 최저임금 확정)에 갱신한다.
  * ※ 2026 값은 발표 자료 기준으로 적었으며 배포 전 원문 대조가 필요한 항목은 check: true */
 
-export const YEAR = 2026;
+/* 월급 요율의 해 — 2027년 1월 1일(한국시간)에 저절로 2027 이 된다. 그날 새벽 GitHub 이 사이트를 한 번 다시 만든다(.github/workflows/deploy.yml 의 schedule).
+ * 미리 보려면 DONPYO_YEAR=2027 node tools/build.mjs. 다음 해 요율(RATES[2028])을 넣기 전에는 2027 에서 멈춘다 */
+export const YEAR = +(globalThis.process?.env?.DONPYO_YEAR || 0) || Math.min(2027, Math.max(2026, new Date(Date.now() + 9 * 3600e3).getUTCFullYear()));
+/* 연말정산 귀속 해 — 1월에는 지난해 것을 정산하므로 따로 둔다. 2027년 귀속 규정(engine/yearend.mjs)을 넣는 가을에 올린다 */
+export const YE_YEAR = 2026;
 
 export const RATES = {
   2025: {
@@ -25,6 +29,7 @@ export const RATES = {
   },
   2027: {
     pension: 0.05, pensionMin: 410000, pensionMax: 6590000,    /* 연금개혁 일정: 2027년 보험료율 10% (근로자 5%) · 상·하한은 2026.7 값, 2027.7 조정 */
+    pensionLimitPeriod: '2026년 7월~2027년 6월',
     health: 0.03595,            /* 건강보험료율 7.19% 동결 (2026.9.8 건정심) */
     care: 0.1390,               /* 장기요양 13.90% (소득 대비 0.9994%) — 2026.10.30 장기요양위원회 의결, 12.22 국무회의 시행령 의결 */
     employment: 0.009,          /* 정부안 1.0%(2026.9.1 고용보험위원회, 실업급여 보험료율 1.8→2.0%) — 시행령 개정 전이라 0.9% 유지 */

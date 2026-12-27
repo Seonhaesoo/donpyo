@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX, MONTH_HOURS, WEEKS_PER_MONTH, MIN_WAGE_HISTORY } from '../data/rates.mjs';
+import { YEAR, YE_YEAR, RATES, PENSION_SCHEDULE, INTEREST_TAX, MONTH_HOURS, WEEKS_PER_MONTH, MIN_WAGE_HISTORY } from '../data/rates.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
 import { GOV } from '../data/govpay.mjs';
 import { CPI_INDEX, CPI_NOW } from '../data/cpi.mjs';
@@ -71,12 +71,12 @@ export function makeBundle(NT = 200000, only) {
     wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
     wrap('HV', 'const { ltvLimit } = LV, { rank: rankOf, incomeAt, STAT } = K, { ageRank, medianOf: ageMedian } = A, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'rankView', 'ageView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
     wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
-    `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
+    `window.Donpyo = Object.assign({ YEAR, YE_YEAR: ${YE_YEAR}, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
   ];
   if (only) {
     const keep = parts.filter((x) => { const m = x.match(/^const (\w+)/); return m && only.includes(m[1]); });
     if (keep.length !== only.length) throw new Error('작은 엔진 묶음에 빠진 것이 있습니다');
-    parts.splice(0, parts.length, ...keep, `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, ${only.slice(1).join(', ')});`);
+    parts.splice(0, parts.length, ...keep, `window.Donpyo = Object.assign({ YEAR, YE_YEAR: ${YE_YEAR}, RATES, NT: ${NT} }, ${only.slice(1).join(', ')});`);
   }
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${slim(parts.join('\n'))}\n})();\n`;
 }

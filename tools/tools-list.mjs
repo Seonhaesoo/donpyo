@@ -1,5 +1,6 @@
 /* 계산기 목록 한 벌 — 첫 화면 아이콘, 「계산기 찾기」 창(src/js/finder.js), /tools/, 쪽 아래 「다른 계산기」가 모두 여기서 나온다 (2026-12-27)
  * [주소, 짧은 이름, 갈래, 아이콘, 찾는 말] — 이름은 단추에 들어가게 여덟 글자쯤으로 */
+import { YEAR } from '../data/rates.mjs';
 export const CATS = { pay: '급여·일', loan: '대출·저축', tax: '세금', home: '집·차', help: '지원금·연금', life: '생활' };
 
 const p = (d) => `<path d="${d}"/>`, c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
@@ -49,7 +50,7 @@ export const TOOLS = [
   ['/net/', '실수령으로 연봉', 'pay', 'search', '역산 세전 받으려면'],
   ['/bonus/', '성과급 세금', 'pay', 'up', '상여금 보너스 성과급 실수령 인센티브'],
   ['/freelance/', '프리랜서 3.3%', 'pay', 'doc', '3.3 2.2 원천징수 사업소득 기타소득 8.8'],
-  ['/minimum-wage/2027/', '2027 최저임금', 'pay', 'clock', '최저시급 최저임금계산기 10700'],
+  [YEAR >= 2027 ? '/minimum-wage/' : '/minimum-wage/2027/', '2027 최저임금', 'pay', 'clock', '최저시급 최저임금계산기 10700'],
   ['/ordinary-wage/', '통상임금', 'pay', 'doc', '통상임금계산기 해고예고수당 통상시급'],
   ['/prorate/', '중도 입퇴사 월급', 'pay', 'door', '일할계산 입사 퇴사 달'],
   ['/gov-pay/', '공무원 봉급표', 'pay', 'doc', '공무원 월급 호봉 경찰 소방 교사 군인 9급'],

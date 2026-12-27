@@ -10,7 +10,7 @@ import * as CT from '../engine/cartax.mjs';
 import * as YE from '../engine/yearend.mjs';
 import { GOV } from '../data/govpay.mjs';
 import { CPI_INDEX, CPI_NOW, CPI_SOURCE } from '../data/cpi.mjs';
-import { YEAR } from '../data/rates.mjs';
+import { YE_YEAR as YEAR } from '../data/rates.mjs';   /* 이 파일의 해는 연말정산 귀속 해 */
 import { num, won, manwon, pct } from '../engine/fmt.mjs';
 import { ext, seg, hero, tile, field, rows } from './pages-everyday.mjs';
 

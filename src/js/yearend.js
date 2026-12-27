@@ -2,6 +2,8 @@
 (function () {
   var D = window.Donpyo;
   if (!D || !D.yearEnd) return;
+  /* 연말정산은 귀속 해의 요율로 센다 */
+  D = (function (B) { var o = Object.assign({}, B, { YEAR: B.YE_YEAR }); o.netPay = function (x) { return B.netPay(Object.assign({ year: B.YE_YEAR }, x)); }; o.insurance = function (t, y) { return B.insurance(t, y || B.YE_YEAR); }; return o; })(D);
   var num = D.num, won = D.won, manwon = D.manwon;
   var $ = function (id) { return document.getElementById(id); };
   var val = function (id) { return D.valOf($(id)); };

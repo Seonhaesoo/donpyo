@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|insurance|juhyu|wage|compound|updates)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -264,6 +264,9 @@ function shell(o) {
   const ADS = ADSENSE && !o.bare ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE}" crossorigin="anonymous"></script>\n` : '';
   const ld = o.ld || { '@context': 'https://schema.org', '@type': 'WebPage', name: o.title, description: o.desc, url: SITE + o.url, inLanguage: 'ko', isPartOf: { '@type': 'WebSite', name: '돈표', url: SITE } };
   const on = (k) => o.nav === k ? ' class="on"' : '';
+  /* 계산 칸이 설명 문단보다 먼저 보이게 — 휴대폰에서 한참 내려야 숫자를 넣을 수 있던 쪽들 (2026-12-27) */
+  const _lead = /<p class="lead">[\s\S]*?<\/p>\s*/.exec(o.body || ''), _form = String(o.body || '').search(/<form class="quick/), _sec = String(o.body || '').indexOf('<section class="section"');
+  if (_lead && _form > _lead.index && _sec > _form) o.body = o.body.slice(0, _lead.index) + o.body.slice(_lead.index + _lead[0].length, _sec) + _lead[0].trim() + '\n' + o.body.slice(_sec);
   const _dyn = o.noDyn || o.bare || /^\/(about|terms|privacy|method)\//.test(o.url) ? '' : DYN_BANNER;
   const _mid = _dyn ? midInsert(o.body, _dyn) : null;
   return `<!doctype html>
@@ -2977,10 +2980,10 @@ function depositIndex() {
   const rows = DEP_P.map((pm) => ({ cells: [manwon(pm * 10000)].concat(DEP_N.map((nm) => `<a href="${depUrl(pm, nm)}">${num(DP.deposit(pm * 10000, nm, 0.03).net)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '예금']])}
-<h1 class="title">예금 이자 계산표</h1>
-<p class="meta">원금 × 기간별 세후 이자(연 3% 단리) · 칸을 누르면 금리별·월 이자 지급식·복리·적금 비교</p>
+<h1 class="title">예금 이자 계산기</h1>
+${saveCalc('dep')}
 ${lead(`정기예금은 목돈을 한 번에 맡기고 만기에 이자를 받습니다. 1억원을 1년 넣으면 연 3%에서 세후 ${won(DP.deposit(100000000, 12, 0.03).net)}, 매달 이자를 받는 상품이면 한 달 ${won(DP.deposit(100000000, 12, 0.03).monthlyNet)}입니다. 같은 금리라면 예금 이자가 적금의 두 배 가까이 되지만, 목돈이 없다면 적금으로 모으는 수밖에 없습니다.`)}
-${section('원금 × 기간', '세후 이자(원) · 연 3%', table(['원금'].concat(DEP_N.map(nmText)), rows))}
+${section('원금 × 기간', '연 3%일 때 세금 뗀 이자(원) · 누르면 금리별 이자와 월 이자까지', table(['원금'].concat(DEP_N.map(nmText)), rows))}
 ${ad()}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>세후 이자는 왜 84.6%인가요?</b> 이자에 소득세 14%와 지방소득세 1.4%, 합쳐 15.4%가 원천징수됩니다. 세전 100만원이면 84만 6,000원을 받습니다.</p>
@@ -2989,7 +2992,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/savings/', title: '적금 이자표', sub: '매달 나눠 넣을 때' }, { href: '/goal/', title: '1억 모으기 시계', sub: '저축액·금리별 도달 기간' }, { href: '/gift-tax/', title: '증여세', sub: '목돈을 가족에게 줄 때' }]))}
 ${DEP_NOTE}`;
-  write('/deposit/', shell({ url: '/deposit/', title: `예금 이자 계산표 — 원금·기간·금리별 세후 이자와 월 이자 (${YEAR}년)`, desc: '100만원부터 5억원까지, 6개월부터 3년까지 정기예금 세후 이자와 만기 수령액, 월 이자 지급식, 복리, 적금과의 비교를 계산했습니다.', body, nav: 'loan' }));
+  write('/deposit/', shell({ url: '/deposit/', title: '예금 이자 계산기 — 만기에 받는 돈, 세금 뗀 이자', desc: '맡길 돈과 기간, 금리만 넣으면 세금 뗀 이자와 만기에 받는 돈이 나와요. 100만원부터 5억원까지, 6개월부터 3년까지 정기예금 세후 이자와 만기 수령액, 월 이자 지급식, 복리, 적금과의 비교를 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 상속세 ---------- */

@@ -751,3 +751,10 @@ html.fopen { overflow: hidden; }
   .tbl .gap td:first-child { position: static; }
   .hide2 tr > :nth-child(2), .hide5 tr > :nth-child(5) { display: none; }
 }
+
+/* 넣는 칸은 손가락으로 누르기 좋게 — 높이 44px, 긴 선택지는 한 줄을 다 쓰게 */
+.ye-f input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), .ye-f select, .quick-in input { min-height: 44px; }
+.ye-f span { font-size: 13px; }
+.seg button { min-height: 42px; }
+.ye-f input { font-size: 20px; }
+@media (max-width: 479px) { #fr-form .ye-f:has(select), #ei-form .ye-f:has(select), #nh-form .ye-f:has(select), #el-form .ye-f:has(select), #bn-form .ye-f:has(select) { grid-column: 1 / -1; } }

@@ -42,11 +42,12 @@ ${seg('hb-stress', Object.entries(STRESS_KINDS).map(([k, t]) => [k, t[0]]), 'non
 const two = (v, t1, t2) => `${hero(v.label, num(v.value), '원', v.sub)}
 <div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>${t1}</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
 <div class="ledger jan-kr"><div class="lg-head"><h2>${t2}</h2><span>원</span></div><div id="hb-ways">${v.ways}</div></div></div>`;
-export function saveCalc() {
-  return wrap('save', `${seg('hb-kind', Object.entries(SAVE_KINDS), 'save', '적금인지 예금인지')}
-<div class="ye-grid ye-grid2">${box('hb-amount', '<span id="hb-amount-t">한 달에 넣는 돈</span>', '50', '만원')}
+export function saveCalc(kind = 'save') {
+  const dep = kind === 'dep';
+  return wrap('save', `${seg('hb-kind', Object.entries(SAVE_KINDS), kind, '적금인지 예금인지')}
+<div class="ye-grid ye-grid2">${box('hb-amount', '<span id="hb-amount-t">' + (dep ? '한 번에 넣는 돈' : '한 달에 넣는 돈') + '</span>', dep ? '1,000' : '50', '만원')}
 ${box('hb-rate', '금리 (1년)', '3.5', '%')}</div>
-${seg('hb-months', [['6', '6개월'], ['12', '1년'], ['24', '2년'], ['36', '3년'], ['60', '5년']], '12', '기간')}`, two(saveView({ amount: 500000, months: 12, rate: 3.5 }), '어떻게 나온 금액인가요', '금리가 다르면'));
+${seg('hb-months', [['6', '6개월'], ['12', '1년'], ['24', '2년'], ['36', '3년'], ['60', '5년']], '12', '기간')}`, two(saveView({ kind, amount: dep ? 10000000 : 500000, months: 12, rate: 3.5 }), '어떻게 나온 금액인가요', '금리가 다르면'));
 }
 export function carCalc() {
   return wrap('car', `${box('hb-price', '차값', '3,000', '만원')}

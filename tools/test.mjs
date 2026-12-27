@@ -467,6 +467,9 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(dd(2026, 3, 10, 18) === '2027-09-09' && dd(2026, 1, 1, 18) === '2027-06-30' && dd(2025, 8, 31, 18) === '2027-02-28' && dd(2026, 12, 28, 21) === '2028-09-27', '전역일');
   ok(Math.round(W.parking({ money: 1e7, rate: 2.5, days: 30 }).net) === 17384 && W.parking({ money: 2e7, rate: 3, cap: 1e7, rate2: 1 }).avg === 2, '파킹통장');
   ok(W.baby27({ months: 156 }).more === 1280 && W.baby27({ plus: true, months: 156 }).more === 3028 && W.baby27({}).total === 2200 && W.baby27({}).old === 2240 && W.baby27({ order: 3, home: false }).gift === 1500, '2027년 출생아 지원금 — 정부가 낸 증가액과 맞음');
+  const sn = W.seniorIncome({ work: 2000000, pension: 300000 }), s3 = W.seniorIncome({ two: true, work: 2000000, pension: 300000, work2: 1500000 });
+  ok(Math.round(sn.total) === 888000 && Math.round(s3.total) === 1126000, '기초연금 소득평가액 — 복지부 예시 두 개');
+  ok(W.seniorPay({}).pay === 349700 && Math.round(W.seniorPay({ two: true }).pay) === 559520 && !W.seniorPay({ work: 4700000 }).ok && W.seniorPay({ work: 4680000 }).ok && Math.round(W.seniorPay({ pension: 700000 }).pay) === 174250 && Math.round(W.seniorPay({ etc: 2300000 }).pay) === 170000, '기초연금 금액 — 부부 감액·국민연금 연계·역전방지');
   const GL = await import('../engine/govloan.mjs');
   ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
   const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });

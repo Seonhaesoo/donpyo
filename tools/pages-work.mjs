@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -495,5 +495,34 @@ ${section('함께 챙길 돈', null, list([
   { href: '/maternity/', title: '출산휴가급여', sub: '90일 동안 받는 돈' }, { href: '/parental-leave/', title: '육아휴직 급여', sub: '쉬는 동안 월 얼마' },
   { href: '/shorter-hours/', title: '육아기 단축 급여', sub: '줄여 일하면 월급은' }, { href: '/newborn-loan/', title: '신생아 특례대출', sub: '2년 안에 낳았다면' }]))}
 <p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1492776&mid=a10503010100', '보건복지부 2027년 예산 확정(2026.12.3)')}, ${ext('https://www.ibabynews.com/news/articleView.html?idxno=158653', '아동수당법 개정안 법사위 통과(베이비뉴스 12.22)')}. 2026년 출생아와의 차이는 부모급여를 모두 현금으로 받을 때이고, 우대지역은 지금 아동수당 월 12만원으로 견줬습니다.</p>` }));
+  }
+
+  { /* ---------- 기초연금 ---------- */
+    const url = '/basic-pension/', S = SENIOR, eok = (x) => `${Math.floor(x / 1e6 + 1e-6) / 100}억원`, top = (k, r) => eok(S.limit[k] * 12 / S.rate + S.base[r]);
+    write(url, shell({ url, title: '기초연금 계산기 — 받을 수 있는지, 얼마 받는지 (2026년 수급자격)', desc: '집값, 예금, 월급, 국민연금을 넣으면 소득인정액과 기초연금을 받을 수 있는지, 한 달에 얼마인지 나옵니다. 혼자 월 247만원, 부부 395만 2천원 기준과 2027년에 바뀌는 내용까지.', scripts, body: `
+${crumb([['/', '홈'], [null, '기초연금']])}
+<h1 class="title">기초연금, 받을 수 있을까</h1>
+<p class="meta">만 65세 이상 · ${S.year}년 기준 · 한 달에 가장 많이 ${num(S.full)}원</p>
+${box('senior', pick('kind', '누구', [['one', '혼자'], ['two', '부부 둘 다']]) + pick('region', '사는 곳', [['big', '광역시·특례시'], ['mid', '시'], ['small', '군']]) + grid(field('house', '집·땅 공시가격', '만원', '30,000'), field('cash', '예금·주식', '만원', '3,000'), field('work', '내 월급', '만원', '0'), field('pension', '내 국민연금', '만원', '40'), field('work2', '배우자 월급', '만원', '0'), field('etc', '그 밖의 소득', '만원', '0'), field('debt', '빚', '만원', '0')), { kind: 'one', region: 'big', house: 30000, cash: 3000, pension: 40 })}
+<p class="note">배우자 국민연금, 임대료, 이자는 「그 밖의 소득」에 한 달 금액으로 넣으세요. 서울은 광역시와 같습니다.</p>
+${section('집만 있다면 얼마까지', '다른 소득과 예금이 없을 때 · 공시가격', table(['사는 곳', '혼자', '부부'], [['big', '서울·광역시·특례시'], ['mid', '시'], ['small', '군']].map(([r, t]) => ({ cells: [t, top('one', r), top('two', r)] }))))}
+${ad()}
+${section('어떻게 정하나', '월 소득과, 재산을 소득으로 바꾼 돈을 더해 기준과 견줍니다', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>월급은 많이 빼 줍니다</b><p>한 사람마다 ${num(S.workCut / 1e4)}만원을 빼고, 남은 돈의 70%만 소득으로 봅니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>재산은 사는 곳만큼 빼 줍니다</b><p>집·땅은 1억 3,500만원(시 8,500만원, 군 7,250만원), 예금은 2,000만원을 뺍니다. 남은 돈의 4%를 1년 소득으로 봐요.</p></div></li><li><i aria-hidden="true">3</i><div><b>기준보다 적으면 받습니다</b><p>혼자면 월 247만원, 부부면 395만 2천원입니다.</p></div></li></ol>`)}
+${section('금액이 줄어드는 때', null, table(['이럴 때', '얼마나'], [
+  ['부부가 둘 다 받을 때', '한 사람마다 20% 적게'], ['국민연금이 월 524,550원을 넘을 때', '국민연금이 많을수록 적게'], ['소득이 기준에 가까울 때', '기준을 넘지 않는 만큼만'],
+].map((c) => ({ cells: c }))))}
+${section('2027년에 바뀌는 것', '12월 27일 확인', `<div class="callout">소득이 적은 분은 월 38만원까지 올리고, 부부 감액을 20%에서 10%로 줄이는 개정안이 12월 21일 국회 법사위를 지났습니다. <b>본회의가 남아 있어 아직 확정은 아니에요.</b> ${ext('https://www.ibabynews.com/news/articleView.html?idxno=158653', '기사 보기')}. 2027년 기준 금액도 새로 고시되면 고치겠습니다.</div>`)}
+${section('자주 묻는 것', null, qa([
+  ['언제 신청하나요', '만 65세 생일이 있는 달의 한 달 전부터 할 수 있습니다. 늦게 신청하면 지난달 것은 받지 못해요.'],
+  ['어디서 신청하나요', '주민센터나 국민연금공단 지사에 가거나, 복지로에서 합니다. 국민연금공단(1355)에 전화하면 집으로 찾아오기도 해요.'],
+  ['자녀 집에 살아도 되나요', '됩니다. 다만 자녀 이름으로 된 집의 시가표준액이 6억원 이상이면 임차료만큼 소득이 있는 것으로 봅니다. 6억원 집이면 월 39만원이에요.'],
+  ['차가 있으면 못 받나요', '4,000만원 이상인 차는 찻값이 그대로 한 달 소득으로 잡혀 받기 어렵습니다. 10년이 넘었거나 생업에 쓰는 차는 보통 재산으로 봐요.'],
+  ['공무원연금을 받는데요', '공무원·사학·군인·별정우체국 연금을 받는 분과 그 배우자는 원칙으로 받지 못합니다.'],
+  ['자녀에게 재산을 넘기면 되나요', '넘긴 재산도 한동안 내 재산으로 칩니다. 의료비나 빚 갚은 돈처럼 인정되는 것만 빼 줘요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/pension/', title: '국민연금 예상 수령액', sub: '얼마씩 받게 될까' }, { href: '/nhis/dependent/', title: '피부양자 자격', sub: '자녀 건강보험에 올릴 수 있나' },
+  { href: '/nhis/', title: '건강보험료', sub: '집과 연금으로 얼마' }, { href: '/median-income/', title: '기준 중위소득', sub: '다른 지원도 되는지' }]))}
+<p class="note">근거: 보건복지부 기초연금 ${ext('https://basicpension.mohw.go.kr/menu.es?mid=a10102020000', '소득인정액 산정방식')}·${ext('https://basicpension.mohw.go.kr/menu.es?mid=a10103010000', '기초연금액 산정')}. 어림값이에요. 국민연금 가입 이력에 따라 더 받을 수도 있습니다.</p>` }));
   }
 }

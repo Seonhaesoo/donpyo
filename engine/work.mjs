@@ -102,6 +102,19 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 기초연금 — basicpension.mohw.go.kr 2026년 기준(2026-12-27 확인). 해마다 1월에 선정기준액·기준연금액·근로소득 공제를 고친다 */
+export const SENIOR = { year: 2026, limit: { one: 2470000, two: 3952000 }, full: 349700, workCut: 1160000, base: { big: 135000000, mid: 85000000, small: 72500000 }, cashCut: 20000000, rate: 0.04 };
+export function seniorIncome({ two = false, region = 'big', work = 0, work2 = 0, pension = 0, etc = 0, house = 0, cash = 0, debt = 0 }) {
+  const S = SENIOR, w = (x) => Math.max(0, x - S.workCut) * 0.7, z = (x) => Math.max(0, x);
+  const income = w(work) + (two ? w(work2) : 0) + pension + etc, asset = z(z(house - S.base[region]) + z(cash - S.cashCut) - debt) * S.rate / 12;
+  return { income, asset, total: income + asset, limit: two ? S.limit.two : S.limit.one };
+}
+/* 금액 — 국민연금이 기준연금액의 150%를 넘으면 250% − 국민연금(A급여액 산식은 가입 이력이 있어야 해서 뺌), 부부는 20% 감액, 선정기준액을 넘지 않게 */
+export function seniorPay(o) {
+  const F = SENIOR.full, r = seniorIncome(o); if (r.total > r.limit) return { ...r, ok: false, pay: 0 };
+  const p = o.pension > F * 1.5 ? Math.min(F, Math.max(F * 0.1, F * 2.5 - o.pension)) : F, raw = o.two ? (p + F) * 0.8 : p;
+  return { ...r, ok: true, raw, pay: Math.max(F * (o.two ? 0.2 : 0.1), Math.min(raw, r.limit - r.total)), linked: p < F };
+}
 /* 2027년 출생아 양육지원 개편 — 보건복지부 2026.12.3(예산 확정)·정부 개편안. 아동수당법 개정안은 12.21 법사위 통과, 본회의 전.
    정부가 낸 13세까지 증가액(수도권 첫째 +1,280만, 우대지역 첫째 +3,028만)과 맞춰 봤다 */
 export const BABY27 = { gift: { 1: 1000, 2: 1200, 3: 1500 }, giftPlus: 500, month: 20, monthPlus: 30, home: 30, old: { first: { 1: 200, 2: 300, 3: 300 }, parent: 1800, month: 10, monthPlus: 12 } };
@@ -112,6 +125,13 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'senior') {
+    const w = (k) => (v[k] || 0) * 10000, two = v.kind === 'two', o = { two, region: v.region || 'big', work: w('work'), work2: w('work2'), pension: w('pension'), etc: w('etc'), house: w('house'), cash: w('cash'), debt: w('debt') };
+    const r = seniorPay(o), gap = Math.abs(r.limit - r.total);
+    return { label: r.ok ? (two ? '받을 수 있어요 · 둘이 합쳐 한 달' : '받을 수 있어요 · 한 달') : '지금 기준으로는 받기 어려워요', value: r.ok ? num(Math.round(r.pay / 10) * 10) : '0', unit: '원', sub: r.ok ? `기준보다 ${M(Math.round(gap / 1000) / 10)} 적어요` : `기준보다 ${M(Math.round(gap / 1000) / 10)} 많아요`,
+      tiles: [['내 소득인정액', M(Math.round(r.total / 1000) / 10)], [two ? '부부 기준' : '혼자 사는 분 기준', M(r.limit / 10000)]],
+      head: ['', '한 달'], rows: [['소득으로 치는 돈', M(Math.round(r.income / 1000) / 10)], ['재산을 소득으로 바꾼 돈', M(Math.round(r.asset / 1000) / 10)]].concat(r.ok && r.pay < r.raw ? [['기준에 가까워 줄어든 돈', M(Math.round((r.raw - r.pay) / 1000) / 10)]] : []) };
+  }
   if (kind === 'baby27') {
     const plus = v.area === 'plus', home = v.care !== 'day', o = { order: +v.kind || 1, plus, home }, r = baby27(o), all = baby27({ ...o, months: 156 });
     return { label: '두 돌까지 받는 돈', value: num(r.total), unit: '만원', sub: home ? `13세 전까지 모두 더하면 2026년생보다 ${num(all.more)}만원 많아요` : '어린이집 보육료는 따로 지원돼요',

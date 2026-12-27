@@ -400,18 +400,20 @@
       return v >= 1e6 ? Math.round(v / 1e4).toLocaleString('en-US') + '만' : (v / 1e4).toFixed(1).replace(/\.0$/, '') + '만';
     });
   }
-  Array.prototype.forEach.call(document.querySelectorAll('.tbl:not(.cards)'), function (t) {
-    var b = t.querySelector('tbody'); if (!b || b.id || !t.offsetParent || t.scrollWidth - t.clientWidth < 12) return;
+  function fit() { Array.prototype.forEach.call(document.querySelectorAll('.tbl:not(.cards)'), function (t) {
+    var b = t.querySelector('tbody'); if (!b || b.id || t.fitted || !t.offsetParent || t.scrollWidth - t.clientWidth < 4) return; t.fitted = 1;
     var N = [], w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT), n;
     while ((n = w.nextNode())) if (n.parentElement.closest('td:not(:first-child)')) N.push([n, n.nodeValue]);
     var run = function (min) { N.forEach(function (x) { x[0].nodeValue = short(x[1], min); }); };
-    run(1e6); if (t.scrollWidth - t.clientWidth >= 12) run(1e5);
+    run(1e6); if (t.scrollWidth - t.clientWidth >= 4) run(1e5);
     if (!N.some(function (x) { return x[0].nodeValue !== x[1]; })) return;
     var u = document.createElement('button'), at = t.nextElementSibling && t.nextElementSibling.className === 'tbl-more' ? t.nextElementSibling : t;
     u.type = 'button'; u.className = 'tbl-won'; u.textContent = '원 단위까지 보기';
     u.onclick = function () { N.forEach(function (x) { x[0].nodeValue = x[1]; }); u.remove(); };
     at.parentNode.insertBefore(u, at.nextSibling);
-  });
+  }); }
+  /* 글꼴이 늦게 들어오면 그때 넘치기도 한다 (2026-12-27) */
+  fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(fit, 0); }); window.addEventListener('load', function () { fit(); setTimeout(fit, 1200); }); document.addEventListener('toggle', fit, true); document.addEventListener('click', function () { setTimeout(fit, 0); });
 })();
 
 /* 카드로 쌓인 긴 표(7줄부터)는 휴대폰에서 이름만 보이고 누르면 펼친다 */

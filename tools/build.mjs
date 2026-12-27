@@ -155,7 +155,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|hometown|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1095,6 +1095,7 @@ ${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR +
   ex.set('/coin-tax/', '2028년까지 <span class="num">0</span>원, 2029년부터 22%');
   ex.set('/sme-tax/', `월급 300만 청년 → 1년에 <span class="num">${num(Math.round(netPay({ monthly: 3000000, nontax: NT, year: NY_ON ? NY : YEAR }).tax * 12 * 0.99 / 10000))}만</span>원 덜 내요`);
   ex.set('/isa/', '1,000만원씩 3년, 4% → 세금 <span class="num">33만</span>원 아껴요');
+  ex.set('/hometown/', '20만원 기부 → 세금 <span class="num">14만 4천</span>원 돌려받아요');
   ex.set('/refinance/', '2억을 4.5%에서 3.8%로 바꾸면 <span class="num">1,643만</span>원 절약');
   ex.set('/margin/', '2만원에 팔고 원가 1만원 → 남는 돈 <span class="num">5,691</span>원');
   ex.set('/fuel/', '100km 달리면 기름값 <span class="num">15,083</span>원');
@@ -2171,6 +2172,7 @@ const UPDATES = [
   { date: '2026-12-27', text: '코인 세금이 2029년으로 미뤄졌습니다. 바뀐 법으로 셈하는 <a href="/coin-tax/">코인 세금 계산기</a>를 더했습니다.' },
   { date: '2026-12-27', text: '2029년까지 늘어난 <a href="/sme-tax/">중소기업 소득세 감면</a> 계산기를 더했습니다. 지역에 따라 청년은 10년까지 받습니다.' },
   { date: '2026-12-27', text: '2027년 1월 1일부터 가입하는 생산적금융 ISA까지 견주는 <a href="/isa/">ISA 계산기</a>를 더했습니다.' },
+  { date: '2026-12-27', text: '12월 31일까지 하면 이번 연말정산에 들어가는 <a href="/hometown/">고향사랑기부</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '금리를 낮춰 옮기면 얼마를 아끼는지 보는 <a href="/refinance/">대출 갈아타기</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '<a href="/margin/">마진율</a>, <a href="/fuel/">기름값</a>, <a href="/rent-yield/">월세 수익률</a> 계산기를 더했습니다.' },
   { date: '2026-12-27', text: '새 계산기에 「결과 보내기」를 넣었습니다. 받은 사람이 링크를 열면 같은 숫자가 채워져 있어요.' },
@@ -2603,7 +2605,7 @@ ${section(`${YEAR} 연말정산 공제 항목 체크리스트`, `${YEAR}년 귀�
   { cells: ['<b>보장성 보험료</b><br>세액공제', '12% · 장애인전용 15%', '각각 연 100만원 납입분까지', '기본공제대상 가족을 피보험자로 한 보험'] },
   { cells: ['<b>교육비</b><br>세액공제', '15%', '본인은 한도 없음(대학원 포함) · 취학 전·초중고 1명 300만원 · 대학생 900만원', `${YEAR}년 지출분부터 9세 미만·초등 2학년 이하 예체능 학원·체육시설도 대상`] },
   { cells: ['<b>기부금</b><br>세액공제', '15% · 1,000만원 초과분 30%', '일반기부금은 소득금액의 30%(종교단체는 10%)까지', '연말까지 낸 것만 · 간소화에 안 뜨면 기부금 영수증'] },
-  { cells: ['<b>고향사랑 기부금</b><br>세액공제', '10만원까지 전액(지방소득세 포함) · 10만~20만원 40% · 20만원 초과 15%', '연 2,000만원까지', '답례품과 별개로 공제'] },
+  { cells: ['<b><a href="/hometown/">고향사랑 기부금</a></b><br>세액공제', '10만원까지 전액(지방소득세 포함) · 10만~20만원 40% · 20만원 초과 15%', '연 2,000만원까지', '답례품과 별개로 공제'] },
   { cells: ['<b>자녀</b><br>세액공제', `${kidFrom}~${kidTo}년생 1명 25만 · 2명 55만 · 셋째부터 1명당 40만원 추가`, `${YEAR}년 귀속은 9세 이상, 2017년생은 아동수당을 받아 제외(<a href="${SOURCES.ntsYearend2027}" target="_blank" rel="noopener">국세청</a>) · 올해 출산·입양하면 첫째 30만 · 둘째 50만 · 셋째 이상 70만원`, '출생신고한 아이를 회사 부양가족에 등록'] },
   { cells: ['<b>결혼</b><br>세액공제', '1인 50만원(평생 1회)', `${YEAR}년 12월 31일까지 혼인신고 — 올해가 마지막`, '부부가 각각 50만원'] },
   { cells: ['<b>표준세액공제</b>', '13만원', '보험료·의료비·교육비·기부금·월세 공제와 건강·고용보험료 등 특별소득공제를 신청하지 않을 때 대신', '항목별 공제가 적으면 이쪽이 유리 — 위 계산기가 자동으로 고릅니다'] },
@@ -2768,7 +2770,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/salary/', title: '연봉 실수령액표', sub: '매달 손에 쥐는 돈' },
 ]))}
 ${guideLinks(['yearend-refund', 'withholding-table', 'dependents'])}
-<p class="note">입력한 소득세에 지방소득세(10%, 10원 미만 버림)를 더해 계산합니다. 납부특례세액, 외국인·중소기업 취업자 감면은 넣지 않았습니다. 정확한 금액은 회사가 발급한 원천징수영수증과 급여명세서로 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
+<p class="note">입력한 소득세에 지방소득세(10%, 10원 미만 버림)를 더해 계산합니다. 납부특례세액, 외국인·<a href="/sme-tax/">중소기업 취업자 감면</a>은 넣지 않았습니다. 정확한 금액은 회사가 발급한 원천징수영수증과 급여명세서로 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
   write(url, shell({ url, title: `연말정산 결과 보는 법 — 결정세액·기납부세액·차감징수세액 마이너스면 환급 (${YEAR}년 귀속)`, desc: `원천징수영수증의 결정세액과 기납부세액을 넣으면 차감징수세액, 지방소득세까지 합친 환급·추가 납부액, 10만원 넘는 추가 납부의 분납, 같은 총급여의 보통 결정세액과 비교를 바로 보여 줍니다. 연봉 ${yeLab(5000)}원이면 결정세액 ${won(r.determined)}, 차감징수세액 ${sign(exDiff)}원.`, body, nav: 'yearend', scripts: ['/js/yearend-result.js'] }));
 }
 

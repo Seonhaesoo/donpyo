@@ -129,6 +129,9 @@ export function isa({ yearly, years, rate, type = 'basic' }) {
   const gain = bal - paid, normal = gain * 0.154, tax = T.rate ? Math.max(0, gain - T.free) * T.rate : 0;
   return { paid, gain, normal, tax, save: normal - tax };
 }
+/* 고향사랑기부 — 조특법 제58조: 10만원까지 100/110, 20만원까지 40%(2027년 3·4권역 50%), 넘는 몫 15%(2027년 4권역 25%, 특별재난지역 30%). 지방소득세 10%를 더해 돌려받는다. 답례품 30% */
+export function hometown({ money, mid = 0.4, top = 0.15 }) { const m = Math.min(money, 2e7), a = Math.min(m, 1e5) * 100 / 110 + Math.max(0, Math.min(m, 2e5) - 1e5) * mid + Math.max(0, m - 2e5) * top, back = Math.round(a * 1.1); return { back, gift: m * 0.3, cost: m - back - m * 0.3 }; }
+export const HOME_AREA = [['2026년에 기부', 0.4, 0.15], ['2027년 · 1·2권역', 0.4, 0.15], ['2027년 · 3권역', 0.5, 0.15], ['2027년 · 4권역', 0.5, 0.25]];
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -255,6 +258,14 @@ export function workView(kind, v) {
     return { label: `${o.years}년 뒤 아끼는 세금`, value: num(Math.round(r.save)), unit: '원', sub: r.tax ? `ISA에서 내는 세금은 ${W(r.tax)}` : 'ISA에서 내는 세금이 없어요',
       tiles: [['넣은 돈', manwon(r.paid)], ['이자·배당', W(r.gain)], ['그냥 계좌면 세금', W(r.normal)], ['ISA 세금', W(r.tax)]],
       head: ['종류', '내는 세금', '아끼는 돈'], rows: Object.keys(ISA).map((k) => { const q = isa({ ...o, type: k }); return [ISA[k].name, W(q.tax), W(q.save)]; }) };
+  }
+  if (kind === 'hometown') {
+    if (!(v.money > 0)) return { ask: '기부할 돈을 넣어 주세요' };
+    if (v.money > 2000) return { ask: '한 사람이 1년에 2,000만원까지 기부할 수 있어요' };
+    const dis = v.dis === '1', f = (mid, top) => hometown({ money: v.money * 10000, mid, top: dis ? 0.3 : top }), r = f(0.4, 0.15);
+    return { label: '돌려받는 세금', value: num(r.back), unit: '원', sub: r.cost < 0 ? `답례품까지 치면 ${W(-r.cost)} 이득이에요` : `답례품까지 빼면 ${W(r.cost)}을 기부하는 셈이에요`,
+      tiles: [['기부한 돈', W(v.money * 10000)], ['답례품 (30%까지)', W(r.gift)], ['돌려받는 비율', `${(r.back / (v.money * 10000) * 100).toFixed(1).replace('.0', '')}%`], ['세금 + 답례품', W(r.back + r.gift)]],
+      head: ['언제, 어디에', '돌려받는 세금'], rows: HOME_AREA.map(([n, a, b]) => [n, W(f(a, b).back)]) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

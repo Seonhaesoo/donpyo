@@ -2,7 +2,7 @@
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay } from '../engine/tax.mjs';
-import { shift, hm, lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { hometown, HOME_AREA, shift, hm, lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -246,6 +246,7 @@ ${table(['', '지금', '2027년부터'], [
   ['<a href="/jongbu/">종부세 공제 (사는 집)</a>', '12억원', '<b>14억원</b>'],
   ['<a href="/sme-tax/">중소기업 청년 감면</a>', '5년', '<b>5~10년</b>'],
   ['<a href="/isa/">국내 주식 전용 ISA</a>', '없음', '<b>새로 생김 · 세금 0원</b>'],
+  ['<a href="/hometown/">고향사랑기부 20만원</a>', '14만 4천원 돌려받음', '<b>3·4권역 15만 5천원</b>'],
   ['<a href="/coin-tax/">코인 세금</a>', '2027년 시작 예정', '<b>2029년으로 미룸</b>'],
   ['출산·입양 세액공제', '30만~70만원', '없어짐'],
   ['대중교통 카드 공제율', '40%', '카드 종류대로 15~30%'],
@@ -935,5 +936,27 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/irp/', title: '연금저축·IRP', sub: '세액공제 얼마 받나' }, { href: '/youth-savings/', title: '청년미래적금', sub: '정부가 보태 주는 적금' }, { href: '/savings/', title: '적금 이자', sub: '세금 떼고 받는 돈' }]))}
 <p class="note">근거: ${ext(J, '조세특례제한법(법률 제22152호)')} 제91조의18·제91조의29·제129조의2. 12월 27일에 원문을 읽고 정리했습니다. 투자를 권하는 글이 아니에요. 상품이 나오는 날은 증권사마다 다를 수 있습니다.</p>` }));
+  }
+
+  { /* ---------- 고향사랑기부 ---------- */
+    const url = '/hometown/', J = 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831', B = (m, k) => num(hometown({ money: m * 1e4, mid: HOME_AREA[k][1], top: HOME_AREA[k][2] }).back);
+    write(url, shell({ url, title: '고향사랑기부 세액공제 계산기 — 10만원·20만원 하면 얼마 돌려받나', desc: '고향사랑기부제로 기부할 돈을 넣으면 연말정산에서 돌려받는 세금과 답례품이 나옵니다. 10만원은 전부, 20만원은 14만 4천원을 돌려받아요. 2027년부터 지역에 따라 달라지는 것도 비교했습니다.', scripts, body: `
+${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '고향사랑기부']])}
+<h1 class="title">고향사랑기부 계산기</h1>
+${box('hometown', grid(field('money', '기부할 돈', '만원', '10')) + sets('금액 예시', [['10만', 'money=10'], ['20만', 'money=20'], ['30만', 'money=30'], ['50만', 'money=50'], ['100만', 'money=100']]) + pick('dis', '받는 곳', [['0', '보통 지역', ' data-unit=""'], ['1', '특별재난지역', ' data-unit=""']]), { money: 10, dis: '0' })}
+<p class="note">그해 낼 세금보다 많이 돌려받을 수는 없습니다. 세금이 없는 해라면 돌려받을 것도 없어요.</p>
+${section('얼마를 하면 얼마를 돌려받나', '원 · 보통 지역', table(['기부', '2026년', '2027년 3권역', '2027년 4권역'], [10, 20, 30, 50, 100, 500].map((m) => ({ cells: [`${num(m)}만원`, B(m, 0), B(m, 2), B(m, 3)] }))))}
+<p class="note">2027년 1·2권역은 2026년과 같습니다. 어느 지역이 몇 권역인지는 시행령에서 정합니다.</p>
+${ad()}
+${section('하는 방법', '올해 연말정산에 넣으려면 12월 31일까지', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>「고향사랑e음」에서 기부하기</b><p>내가 사는 시·군·구와 시·도만 빼고 어디든 됩니다. 농협은행 창구에서도 할 수 있어요.</p></div></li><li><i aria-hidden="true">2</i><div><b>답례품 고르기</b><p>기부한 돈의 30%만큼 포인트가 생깁니다. 쌀, 고기, 과일, 지역 상품권 같은 것을 골라요.</p></div></li><li><i aria-hidden="true">3</i><div><b>연말정산</b><p>기부 내역은 국세청 간소화 서비스에 올라옵니다. 회사에 간소화 자료를 낼 때 함께 들어가요.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['10만원을 하면 정말 이득인가요', '낼 세금이 10만원 넘게 있다면 10만원을 모두 돌려받고 3만원어치 답례품을 받습니다.'],
+  ['부부가 각자 할 수 있나요', '네. 이름마다 따로 셉니다. 다만 세금을 내지 않는 배우자 이름으로 하면 돌려받을 것이 없어요.'],
+  ['배우자가 한 기부를 내가 공제받을 수 있나요', '아니요. 본인 이름으로 한 것만 됩니다.'],
+  ['20만원이 넘으면 손해인가요', '넘는 돈은 16.5%만 돌려받습니다. 답례품 30%를 더해도 절반쯤은 정말로 기부하는 돈이에요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/yearend/', title: '연말정산', sub: '낼 세금이 얼마인지 먼저' }, { href: '/irp/', title: '연금저축·IRP', sub: '12월 31일까지 넣으면' }, { href: '/tax-receipt/', title: '내 세금 영수증', sub: '한 해 낸 세금' }]))}
+<p class="note">근거: ${ext(J, '조세특례제한법')} 제58조, ${ext('https://www.law.go.kr/법령/고향사랑기부금에관한법률', '고향사랑 기부금에 관한 법률')} 제8조·시행령 제5조. 돌려받는 돈에는 지방소득세 10%를 더했습니다. 12월 27일에 원문을 읽고 정리했습니다.</p>` }));
   }
 }

@@ -196,6 +196,11 @@ export function workView(kind, v) {
       tiles: [['지금 한 달', W(r.payNow)], ['옮기면 한 달', W(r.payNext)], ['한 달 차이', `${r.save < 0 ? '+' : r.save > 0 ? '−' : ''}${W(Math.abs(r.save))}`], ['옮기는 비용', r.cost ? mw(r.cost) : '없음']],
       head: ['새 금리', '한 달', '아끼는 돈'], rows: [0.3, 0.5, 0.7, 1, 1.5].map((d) => Math.round((v.now - d) * 100) / 100).filter((x) => x > 0).map((x) => { const q = loanSwitch({ ...o, next: x }); return [`${x}%`, W(q.payNext), (q.gain < 0 ? '−' : '') + mw(q.gain)]; }) };
   }
+  if (kind === 'jeonse27') {   /* 2027.1.1 전세대출 보증 — 금융위원회 2026.8.13 */
+    const metro = v.area === '1', none = v.own === '0', shut = !none && v.apt === '1' && v.let === '1' && v.lived === '0', r = none ? (metro ? 80 : 90) : metro ? 70 : 80, was = metro ? 80 : 90;
+    return { label: '1월 1일부터 전세대출은', value: shut ? '막혀요' : none ? '그대로예요' : '받을 수 있어요', unit: '', sub: shut ? '새로 받는 것도, 기간을 늘리는 것도 원칙적으로 안 돼요' : none ? '집이 없으면 바뀌는 것이 없어요' : `보증 비율이 ${was}%에서 ${r}%로 줄어요`,
+      tiles: [['지금 보증 비율', `${was}%`], ['1월 1일부터', shut ? '없음' : `${r}%`]], head: [], rows: [] };
+  }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };
     const rate = v.own > 0 ? v.own : +v.rate || 5, o = { money: v.money * 10000, from: v.from, to: v.to }, r = lateInterest({ ...o, rate });

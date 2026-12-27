@@ -829,3 +829,6 @@ html.fopen { overflow: hidden; }
 .q-mini input::placeholder { color: var(--ghost); font-weight: 400; }
 
 .ev-in input[type=date]{font-size:15.5px;letter-spacing:-.02em;min-width:0;padding-left:0;padding-right:0}
+.wk-q+.seg{margin:0}
+.wk-q{margin:12px 0 5px;font-size:14px;font-weight:600}
+.wk-q:first-child{margin-top:0}

@@ -2,7 +2,7 @@
  * workView(종류, 값) 이 화면에 보일 문구를 만든다. 서버 첫 화면과 브라우저(src/js/work.js)가 같은 함수를 쓴다.
  * 값이 모자라면 { ask }, 되면 { label, value, unit, sub, tiles: [[이름, 값]], head: [], rows: [[]] } */
 import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY } from '../data/rates.mjs';
-import { netPay } from './tax.mjs';
+import { netPay, grossForNet } from './tax.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
 
@@ -55,6 +55,14 @@ export function workView(kind, v) {
       tiles: [['회사가 내는 돈', W(r.company)], ['둘이 합쳐', W(r.me + r.company)], ['소득세·지방세', W(r.taxTotal)], ['세금까지 떼고 받는 돈', W(r.net)]],
       head: ['보험', '내 요율', '나', '회사'],
       rows: [row('국민연금', pc(R.pension), r.pension), row('건강보험', pc(R.health), r.health), row('장기요양', `건보료의 ${pc(R.care)}`, r.care), row('고용보험', pc(R.employment), r.employment)] };
+  }
+  if (kind === 'net') {
+    if (!(v.want > 0)) return ASK;
+    if (v.want < 50 || v.want > 5000) return { ask: '한 달에 받고 싶은 돈을 만원 단위로 넣어 주세요. 50만원부터 5,000만원까지 돼요' };
+    const want = Math.round(v.want * 10000), y = +v.year, o = { nontax: +v.nontax || 0, dependents: +v.dep || 1, year: y }, g = grossForNet(want, o), p = netPay({ monthly: g, ...o });
+    const y2 = y - 1, g2 = RATES[y2] ? grossForNet(want, { ...o, year: y2 }) : 0;
+    return { label: `한 달에 ${manwon(want)} 받으려면 연봉은`, value: num(g * 12), unit: '원', sub: `${y}년 요율로 세전 월급 ${W(g)}`,
+      tiles: [['4대보험', W(p.insurance)], ['소득세·지방세', W(p.taxTotal)], ['떼고 받는 돈', W(p.net)], ...(g2 ? [[`${y2}년 요율이면 연봉`, W(g2 * 12)]] : [])], head: [], rows: [] };
   }
   if (kind === 'juhyu') {
     const r = partTime({ wage: v.wage, day: v.day, days: v.days });

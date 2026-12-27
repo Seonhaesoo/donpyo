@@ -7,7 +7,7 @@
   --gold: #B8862B; --gold-soft: #E8C979; --gold-line: #E6D3AE; --gold-bg: #FFFBF0;
   --serif: 'Gowun Batang', 'Nanum Myeongjo', Batang, serif;
   --sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --mono: 'IBM Plex Mono', Consolas, Menlo, monospace;
+  --mono: 'IBM Plex Mono', Consolas, Menlo, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;   /* 숫자 옆 '원'이 굴림으로 나오지 않게 */
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }

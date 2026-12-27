@@ -31,7 +31,7 @@ import * as JB from '../engine/jongbu.mjs';
 import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
-import { buildWork } from './pages-work.mjs';
+import { buildWork, netBox } from './pages-work.mjs';
 import { TOOLS, CATS, ICONS, icon, popular as POP, tile as tlTile, toolOf, siblings, finderJs } from './tools-list.mjs';
 import { insuranceSplit, compound } from '../engine/work.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit|net)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -716,9 +716,8 @@ function netIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '실수령 역산']])}
 <h1 class="title">실수령액으로 연봉 찾기${NY_ON ? ` — ${NY}년·${YEAR}년` : ''}</h1>
-<p class="meta">"월 300만원은 받고 싶다"를 세전 연봉으로 옮기는 표 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히` : `${YEAR}년 요율`} · 본인 1인 · 식대 비과세 20만원 포함</p>
+${netBox()}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 같은 실수령액을 받으려면 연봉이 조금 더 높아야 합니다. 월 300만원을 손에 쥐려면 ${YEAR}년 요율로 연봉 ${won(a300 * 12)}, ${NY}년에는 <b>${won(b300 * 12)}</b>이 필요해 연 ${won((b300 - a300) * 12)} 차이가 납니다. 금액을 누르면 부양가족·비과세별 필요 연봉과 공제 내역을 볼 수 있습니다.`) : ''}
-<form class="quick" data-quick="net" data-step="10" data-min="150" data-max="800"><label for="q-net">원하는 월 실수령액</label><div class="quick-row"><div class="quick-in"><input id="q-net" type="text" inputmode="numeric" placeholder="300"><span>만원</span></div><button class="btn" type="submit">필요 연봉 보기</button></div>${quickAdd(-10, 10, 50, 100)}</form>
 ${yearendFeature()}
 ${NY_ON
   ? section(`실수령액별 필요 연봉 (${NY}년 · ${YEAR}년)`, `원 · 차이는 ${NY}년에 더 필요한 연봉 · 세전 월급은 연봉 ÷ 12`, table(['월 실수령', `${NY}년 연봉`, `${YEAR}년 연봉`, '차이'], rows))
@@ -727,7 +726,7 @@ ${NY_ON ? nyNote() : ''}`;
   write('/net/', shell({ url: '/net/',
     title: NY_ON ? `실수령액으로 연봉 찾기 ${NY} — 월 150만원부터 800만원까지, ${YEAR}년과 비교` : `실수령액으로 연봉 찾기 — 월 150만원부터 800만원까지 (${YEAR}년)`,
     desc: NY_ON ? `월 300만원을 손에 쥐려면 연봉이 얼마여야 할까요? ${NY}년에는 ${manwon(b300 * 12)}, ${YEAR}년 요율로는 ${manwon(a300 * 12)}입니다(${nyShort()} 반영). 월 실수령액 150만원부터 800만원까지 10만원 단위로 필요한 연봉을 두 해 나란히 거꾸로 계산한 표예요. 부양가족 수와 비과세 식대에 따른 차이까지.` : `월 300만원을 손에 쥐려면 연봉이 얼마여야 할까요? 월 실수령액 150만원부터 800만원까지 10만원 단위로 필요한 세전 월급과 연봉을 거꾸로 계산한 표예요. 부양가족 수와 비과세 식대에 따른 차이까지.`,
-    body, nav: 'monthly' }));
+    body, nav: 'monthly', scripts: ['/js/engine.js', '/js/work.js'] }));
 }
 
 /* ---------- 대출 페이지 ---------- */
@@ -2195,7 +2194,7 @@ function timeIndex() {
 ${crumb([['/', '홈'], [null, '내 시간으로 사는 물건']])}
 <h1 class="title">내 시간으로 사는 물건</h1>
 <p class="meta">연봉을 세후 시급으로 바꾸고, 물건값을 "몇 시간 일해야 하나"로 환산 · 물건값은 ${PRICES_ASOF} 어림 시세</p>
-<form class="quick" data-quick="time" data-step="100" data-min="2000" data-max="30000"><label for="q-time">연봉</label><div class="quick-row"><div class="quick-in"><input id="q-time" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">내 시간으로 보기</button></div></form>
+<form class="quick" data-quick="time" data-pages="${SALARIES.join()}" data-step="100" data-min="2000" data-max="30000"><label for="q-time">연봉</label><div class="quick-row"><div class="quick-in"><input id="q-time" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">내 시간으로 보기</button></div></form>
 ${section('연봉별', null, table(['연봉', '세후 시급'].concat(picks.map((it) => it.label.replace(/ 한 \S+$/, ''))), rows))}`;
   write('/time/', shell({ url: '/time/', title: '내 시간으로 사는 물건 — 연봉별 세후 시급으로 환산한 물건값', desc: '연봉별 세후 시급을 구해 아메리카노·치킨·아이폰·자동차·아파트를 사려면 몇 시간을 일해야 하는지 환산했습니다.', body, nav: 'salary' }));
 }
@@ -2242,6 +2241,7 @@ function taxReceiptIndex() {
 ${crumb([['/', '홈'], [null, '세금 영수증']])}
 <h1 class="title">내 세금 영수증 — 1년에 나와 회사가 내는 돈</h1>
 <p class="meta">연봉별 4대보험·세금 연간 합계와 회사 부담분 · 그 돈이 어디로 가는지</p>
+<form class="quick" data-quick="tax-receipt" data-pages="${SALARIES.join()}" data-min="2000" data-max="30000"><label for="q-tax-receipt">내 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-tax-receipt" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">영수증 보기</button></div></form>
 ${section('연봉별 · 연간', '원', table(['연봉', '내 4대보험', '내 세금', '회사 부담', '연봉 대비 합계'], rows))}`;
   write('/tax-receipt/', shell({ url: '/tax-receipt/', title: '내 세금 영수증 — 연봉별 1년 4대보험·세금과 회사 부담분', desc: '연봉별로 1년 동안 내 월급에서 나가는 4대보험과 세금, 회사가 따로 내는 보험료, 그 돈이 가는 곳을 정리했습니다.', body, nav: 'salary' }));
 }
@@ -2329,7 +2329,7 @@ function negotiateIndex() {
 ${crumb([['/', '홈'], [null, '연봉 협상 근거']])}
 <h1 class="title">연봉 협상 근거 만들기</h1>
 <p class="meta">내 연봉의 위치, 물가·최저임금 인상률, 요율 인상으로 줄어든 실수령을 숫자로 정리하고 복사해 쓰는 문장까지</p>
-<form class="quick" data-quick="negotiate" data-step="100" data-min="2000" data-max="30000"><label for="q-nego">현재 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-nego" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">근거 만들기</button></div></form>
+<form class="quick" data-quick="negotiate" data-pages="${SALARIES.join()}" data-step="100" data-min="2000" data-max="30000"><label for="q-nego">현재 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-nego" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">근거 만들기</button></div></form>
 ${section('연봉별', `물가 ${pct(cpi)} 유지선과 7% 인상 시 연봉`, table(['연봉', '상위', `물가 유지선`, '7% 인상'], rows))}
 ${section('이어서 계산하기', null, list([{ href: '/inflation/', title: '물가 계산기', sub: '입사 때 월급이 지금 돈으로 얼마' }, { href: '/percent/#change', title: '인상률 계산', sub: '작년보다 몇 % 올랐는지' }]))}`;
   write('/negotiate/', shell({ url: '/negotiate/', title: '연봉 협상 근거 만들기 — 상위 %·나이대 평균·물가·최저임금으로 한 장 정리', desc: '현재 연봉의 통계적 위치와 물가상승률, 최저임금 인상률, 요율 인상으로 줄어든 실수령을 근거로 정리하고 협상에 쓸 문장을 만들어 줍니다.', body, nav: 'salary' }));
@@ -2371,6 +2371,7 @@ function historyIndex() {
 ${crumb([['/', '홈'], [null, '실수령 변화']])}
 <h1 class="title">같은 연봉의 실수령 변화 — 2020년부터 2033년까지</h1>
 <p class="meta">4대보험 요율 인상으로 같은 연봉의 손에 쥐는 돈이 어떻게 바뀌었고 바뀔지 · 월 기준</p>
+<form class="quick" data-quick="history" data-pages="${SALARIES.join()}" data-min="2000" data-max="30000"><label for="q-history">내 연봉</label><div class="quick-row"><div class="quick-in"><input id="q-history" type="text" inputmode="numeric" placeholder="4200"><span>만원</span></div><button class="btn" type="submit">변화 보기</button></div></form>
 ${section('연봉별', '원', table(['연봉', '2020년', `${YEAR}년`, '2033년 (예정)', `${YEAR} − 2020`], rows))}
 <p class="note">국민연금 근로자 부담률이 2033년 6.5%까지 오르는 일정만 반영한 예정치입니다.</p>`;
   write('/history/', shell({ url: '/history/', title: '같은 연봉의 실수령 변화 2020→2033 — 요율 인상으로 얼마나 줄었나', desc: `연봉별로 2020년과 ${YEAR}년, 국민연금 인상이 끝나는 2033년의 월 실수령을 비교했습니다.`, body, nav: 'salary' }));

@@ -9,7 +9,7 @@ import { tile, ext } from './pages-everyday.mjs';
 const NY = RATES[YEAR + 1] ? YEAR + 1 : YEAR, MIN = MIN_WAGE_HISTORY[NY];
 const LAW_HOL = 'https://www.law.go.kr/법령/근로기준법/제55조', LAW_SHORT = 'https://www.law.go.kr/법령/근로기준법/제18조', LAW_MIN = 'https://www.law.go.kr/법령/최저임금법시행령/제5조';
 
-const field = (k, label, unit, value) => `<label class="ye-f ev-f${k === 'amount' || k === 'pay' || k === 'wage' ? ' wide' : ''}"><span${k === 'amount' ? ' id="wk-amount-l"' : ''}>${label}</span><span class="ev-in"><input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" data-comma value="${value}"><i${k === 'amount' ? ' id="wk-amount-u"' : ''}>${unit}</i></span></label>`;
+const field = (k, label, unit, value) => `<label class="ye-f ev-f${k === 'amount' || k === 'want' || k === 'pay' || k === 'wage' ? ' wide' : ''}"><span${k === 'amount' ? ' id="wk-amount-l"' : ''}>${label}</span><span class="ev-in"><input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" data-comma value="${value}"><i${k === 'amount' ? ' id="wk-amount-u"' : ''}>${unit}</i></span></label>`;
 const pick = (k, label, items) => `<div class="seg ev-seg" data-k="${k}" role="group" aria-label="${label}">${items.map(([v, t, x = ''], i) => `<button type="button" data-v="${v}"${x} class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
 const sets = (label, items) => `<div class="quick-ex quick-add" role="group" aria-label="${label}">${items.map(([t, v]) => `<button type="button" data-set="${v}">${t}</button>`).join('')}</div>`;
 function box(kind, form, v) {
@@ -20,6 +20,10 @@ function box(kind, form, v) {
 <div class="tiles tiles-wide tx-tiles" id="wk-tiles">${r.tiles.map((t) => tile(t[0], t[1])).join('')}</div><div id="wk-table">${workTable(r)}</div></div>`;
 }
 const grid = (...f) => `<div class="ye-grid ye-grid2">${f.join('')}</div>`;
+
+/* /net/ 첫 화면 — 받고 싶은 돈으로 연봉 찾기 */
+export const netBox = () => box('net', grid(field('want', '한 달에 받고 싶은 돈', '만원', '300')) + sets('금액 예시', [200, 250, 350, 500].map((x) => [`${x}만`, `want=${x}`])) + pick('dep', '부양가족', [['1', '혼자'], ['2', '2명'], ['3', '3명'], ['4', '4명']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 비과세'], ['0', '비과세 없음']]) + pick('year', '몇 년 요율', [...new Set([NY, YEAR])].map((y) => [String(y), `${y}년`])), { want: 300, dep: '1', nontax: '200000', year: String(NY) })
+  + '\n<p class="note">부양가족에는 나도 들어갑니다. 2명이면 나와 한 사람이에요.</p>';
 
 export function buildWork({ write, shell, crumb, section, table, list, ad }) {
   const scripts = ['/js/engine.js', '/js/work.js'];

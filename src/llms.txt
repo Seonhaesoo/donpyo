@@ -10,6 +10,12 @@
 
 ## 자주 찾는 페이지
 - 2027년 달라지는 돈(최저임금 10,700원·국민연금 10%·건보 동결): https://donpyo.com/2027/
+- 2027년 바뀌는 세금(프리랜서 2.2%·월세 공제·근로장려금·양도세·종부세): https://donpyo.com/2027/tax/
+- 물타기 계산기: https://donpyo.com/averaging/
+- 할인율 계산기: https://donpyo.com/discount/
+- 연금저축·IRP 세액공제 계산기: https://donpyo.com/irp/
+- 조기재취업수당 계산기: https://donpyo.com/early-job/
+- 통상임금 계산기: https://donpyo.com/ordinary-wage/
 - 2027년 최저임금 확정: https://donpyo.com/minimum-wage/2027/
 - 2027년 4대보험 요율표: https://donpyo.com/2027/rates/
 - 2027년 연봉 실수령액표: https://donpyo.com/2027/salary/

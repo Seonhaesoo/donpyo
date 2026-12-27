@@ -38,7 +38,7 @@ export function makeBundle(NT = 200000) {
     wrap('S', strip(read('subscription.mjs')), ['subscriptionScore', 'homelessScore', 'familyScore', 'accountScore', 'subGrade', 'maxForFamily', 'SUB_MAX', 'HOMELESS_TABLE', 'FAMILY_TABLE', 'ACCOUNT_TABLE']),
     wrap('P', strip(read('parental.mjs')), ['parentalLeave', 'monthPay', 'bothTotal', 'babyBenefits', 'benefitTimeline', 'ageMonths', 'MODES', 'BENEFITS', 'BOTH_CAPS', 'NORMAL_CAPS', 'LEAVE_MIN']),
     wrap('E', strip(read('electric.mjs')), ['electricBill', 'marginalPerKwh', 'PLANS', 'SEASONS']),
-    wrap('EI', strip(read('eitc.mjs')), ['eitc', 'workCredit', 'childCredit', 'propertyFactor', 'phaseText', 'TYPES', 'CTC', 'PROPERTY_LIMIT', 'PROPERTY_HALF', 'EITC_ASOF']),
+    wrap('EI', strip(read('eitc.mjs')), ['eitc', 'eitcTypeAt: typeAt', 'workCredit', 'childCredit', 'propertyFactor', 'phaseText', 'TYPES', 'CTC', 'PROPERTY_LIMIT', 'PROPERTY_HALF', 'EITC_ASOF']),
     wrap('NP', strip(read('pension.mjs')), ['pension', 'shiftTable', 'premium', 'premiumTable', 'payback', 'startAge', 'yearsFactor', 'A_VALUE', 'B_MIN', 'B_MAX', 'DEFAULT_CONST', 'MIN_YEARS', 'RATE_SCHEDULE']),
     wrap('CG', strip(read('capgain.mjs')), ['capitalGains', 'longTermRate', 'bracketOf', 'EXEMPT_PRICE', 'BASIC_DEDUCTION', 'SURCHARGE_UNTIL', 'SURCHARGE']),
     wrap('CC', strip(read('cartax.mjs')) + '\n' + strip(read('carcost.mjs')), ['carTax', 'carPrepay', 'carCost', 'depreciationRate', 'FUELS', 'DEFAULTS', 'CARCOST_ASOF']),
@@ -49,7 +49,7 @@ export function makeBundle(NT = 200000) {
     wrap('JB', strip(read('property.mjs')) + '\n' + strip(read('jongbu.mjs')), ['jongbu', 'propertyTax', 'oneHomeRatio', 'JB_ASOF', 'JB_DEDUCT', 'JB_TWO', 'JB_THREE', 'AGE_CREDIT', 'HOLD_CREDIT', 'CREDIT_MAX']),
     wrap('GT', strip(read('gift.mjs')) + '\n' + strip(read('inherit.mjs')), ['inheritTax', 'filingDue', 'giftTax', 'freeLimit', 'GIFT_RELATIONS: RELATIONS', 'GIFT_BRACKETS', 'MARRIAGE_DEDUCTION']),   /* 2026-11-28 증여세 계산기, 2026-12-26 상속세 계산기·신고 기한 */
     wrap('OS', strip(read('overseas.mjs')), ['OS_DEDUCTION', 'OS_RATE', 'OS_LOCAL', 'overseasTax', 'overseasPlan']),   /* 2026-11-28 해외주식 양도세 */
-    wrap('WS', 'const { yearEnd } = Y; const { insurance } = T;' + String.fromCharCode(10) + strip(read('wolse.mjs')), ['WOLSE_LIMIT', 'WOLSE_GROSS_MAX', 'wolseRate', 'wolseCredit']),   /* 2026-11-28 월세 세액공제 */
+    wrap('WS', 'const { yearEnd } = Y; const { insurance } = T;' + String.fromCharCode(10) + strip(read('wolse.mjs')), ['WOLSE_LIMIT', 'WOLSE_LIMIT_2027', 'WOLSE_GROSS_MAX', 'wolseRate', 'wolseCredit']),   /* 2026-11-28 월세 세액공제 */
     wrap('MD', strip(read('median.mjs')), ['MEDIAN', 'BENEFITS', 'COMMON_PCTS', 'medianOf', 'pctAmount', 'medianCheck']),   /* 2026-11-28 기준 중위소득 */
     wrap('UI', strip(read('unemploy.mjs')), ['dailyBenefit', 'benefitDays']),   /* 2026-12-26 실업급여 허브 계산기 */
     wrap('PC', strip(read('percent.mjs')), ['dec', 'pctOf', 'ratioOf', 'changeRate', 'discount', 'originalPrice', 'vatSplit', 'PERCENT_MODES', 'percentView']),   /* 2026-12-26 생활 계산기 네 장 */
@@ -66,7 +66,7 @@ export function makeBundle(NT = 200000) {
     wrap('IC', strip(read('retire.mjs')) + '\n' + strip(read('income.mjs')), ['incSettle: settle']),
     wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
     wrap('HV', 'const { ltvLimit } = LV, { rank: rankOf, incomeAt, STAT } = K, { ageRank, medianOf: ageMedian } = A, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'rankView', 'ageView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
-    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { partTime } = HW, { num, manwon } = F;\n` + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
+    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI;\n` + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
     `window.Donpyo = Object.assign({ YEAR, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
   ];
   return `/* 돈표 계산 엔진 — 브라우저용, 빌드 때 engine/*.mjs 에서 생성 */\n(function(){\n${parts.join('\n')}\n})();\n`;

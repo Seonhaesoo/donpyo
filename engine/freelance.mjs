@@ -1,8 +1,10 @@
 /* 프리랜서 원천징수 — 소득세법 제127조(원천징수의무)·제129조(원천징수세율)·제84조(과세최저한),
  * 소득세법 시행령 제87조(기타소득 필요경비), 지방세법 제103조의13(특별징수)
  *
- * 사업소득(인적용역): 소득세 3% + 지방소득세 0.3%(소득세의 10%) = 3.3%.
- *   실지급액 = 계약금액 × 0.967. 세전 = 실수령 ÷ 0.967.
+ * 사업소득(인적용역): 2026년까지 지급분은 소득세 3% + 지방소득세 0.3%(소득세의 10%) = 3.3%.
+ *   2027년 1월 1일 지급분부터 소득세 2% + 지방소득세 0.2% = 2.2% (소득세법 제129조제1항제3호, 법률 제22151호 2026.12.22 공포, 부칙 제16조).
+ *   의료보건 용역·보험모집·방문판매·음료품 배달은 2027년에도 3% 그대로(같은 호 가·나목), 외국인 직업운동가는 20%.
+ *   실지급액 = 계약금액 × 0.967(2027년 0.978). 세전은 거꾸로 나눈다.
  *
  * 기타소득(강연료·원고료·자문료 등 일시적인 용역): 필요경비 60%를 인정하므로
  *   기타소득금액(과세표준) = 총액 × 40%, 소득세 20% + 지방소득세 2%(소득세의 10%) = 총액의 8.8%.
@@ -20,7 +22,8 @@
  *   원천징수세액 1,000원 미만 소액부징수(사업소득에는 적용하지 않는다), 4대보험(지역가입자로 따로 낸다). */
 
 export const FREELANCE_ASOF = '소득세법 제127조·제129조';
-export const BUSINESS_RATE = 0.03;        /* 사업소득 소득세 */
+export const BUSINESS_RATE = 0.03;        /* 사업소득 소득세 — 2026년까지 지급분, 2027년에도 3%로 남는 직종 */
+export const BUSINESS_RATE_2027 = 0.02;   /* 2027.1.1 지급분부터 */
 export const LOCAL_RATE = 0.1;            /* 지방소득세 = 소득세의 10% */
 export const OTHER_RATE = 0.2;            /* 기타소득 소득세 */
 export const OTHER_EXPENSE = 0.6;         /* 기타소득 필요경비 인정률 */
@@ -31,8 +34,14 @@ export const TYPES = {
   business: {
     key: 'business', label: '사업소득 (인적용역)', short: '사업소득',
     total: 0.033, netRate: 0.967, taxRate: BUSINESS_RATE, localRate: 0.003, expense: 0,
-    who: '계속·반복해서 용역을 제공하는 프리랜서(디자이너·개발자·강사·번역가·배달·보험모집인 등)',
+    who: '계속·반복해서 용역을 제공하는 프리랜서(디자이너·개발자·강사·번역가·배달 등)',
     code: '거주자의 사업소득 (원천징수 3.3%)',
+  },
+  business27: {
+    key: 'business27', label: '사업소득 (2027년 지급분)', short: '사업소득',
+    total: 0.022, netRate: 0.978, taxRate: BUSINESS_RATE_2027, localRate: 0.002, expense: 0,
+    who: '2027년 1월 1일부터 받는 돈(디자이너·개발자·강사·번역가·배달 등)',
+    code: '거주자의 사업소득 (원천징수 2.2%)',
   },
   other: {
     key: 'other', label: '기타소득 (강연료·원고료 등)', short: '기타소득',
@@ -58,7 +67,7 @@ export function withholding(amount, type = 'business') {
     const local = floor10(tax * LOCAL_RATE);
     return { type: t, label: T.label, amount: a, expense, base, tax, local, total: tax + local, net: a - tax - local, rate: a ? (tax + local) / a : 0, exempt: false };
   }
-  const tax = floor10(a * BUSINESS_RATE);
+  const tax = floor10(a * T.taxRate);
   const local = floor10(tax * LOCAL_RATE);
   return { type: t, label: T.label, amount: a, expense: 0, base: a, tax, local, total: tax + local, net: a - tax - local, rate: a ? (tax + local) / a : 0, exempt: false };
 }

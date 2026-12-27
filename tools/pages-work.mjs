@@ -1,7 +1,8 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
 import { num, won, manwon } from '../engine/fmt.mjs';
 import { tile, ext } from './pages-everyday.mjs';
@@ -9,7 +10,8 @@ import { tile, ext } from './pages-everyday.mjs';
 const NY = RATES[YEAR + 1] ? YEAR + 1 : YEAR, MIN = MIN_WAGE_HISTORY[NY];
 const LAW_HOL = 'https://www.law.go.kr/법령/근로기준법/제55조', LAW_SHORT = 'https://www.law.go.kr/법령/근로기준법/제18조', LAW_MIN = 'https://www.law.go.kr/법령/최저임금법시행령/제5조';
 
-const field = (k, label, unit, value) => `<label class="ye-f ev-f${k === 'amount' || k === 'want' || k === 'pay' || k === 'wage' ? ' wide' : ''}"><span${k === 'amount' ? ' id="wk-amount-l"' : ''}>${label}</span><span class="ev-in"><input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" data-comma value="${value}"><i${k === 'amount' ? ' id="wk-amount-u"' : ''}>${unit}</i></span></label>`;
+const TAX_LAW = 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292829';
+const field = (k, label, unit, value) => `<label class="ye-f ev-f${k === 'amount' || k === 'want' || k === 'pay' || k === 'wage' || k === 'full' ? ' wide' : ''}"><span${k === 'amount' ? ' id="wk-amount-l"' : ''}>${label}</span><span class="ev-in"><input data-k="${k}" type="text" inputmode="decimal" autocomplete="off" data-comma value="${value}"><i${k === 'amount' ? ' id="wk-amount-u"' : ''}>${unit}</i></span></label>`;
 const pick = (k, label, items) => `<div class="seg ev-seg" data-k="${k}" role="group" aria-label="${label}">${items.map(([v, t, x = ''], i) => `<button type="button" data-v="${v}"${x} class="${i ? '' : 'on'}" aria-pressed="${!i}">${t}</button>`).join('')}</div>`;
 const sets = (label, items) => `<div class="quick-ex quick-add" role="group" aria-label="${label}">${items.map(([t, v]) => `<button type="button" data-set="${v}">${t}</button>`).join('')}</div>`;
 function box(kind, form, v) {
@@ -110,5 +112,152 @@ ${section('이어서 계산하기', null, list([
   { href: '/goal/', title: '1억 모으기', sub: '매달 얼마씩 몇 년' }, { href: '/savings/', title: '적금 이자', sub: '세금 떼고 받는 돈' },
   { href: '/deposit/', title: '예금 이자', sub: '단리와 월복리' }, { href: '/inflation/', title: '물가', sub: '그때 돈으로 얼마일까' }]))}
 <p class="note">매달 초에 돈을 넣고 이자가 달마다 붙는 것으로 계산합니다(월 이율 = 1년 수익률 ÷ 12).</p>` }));
+  }
+
+  { /* ---------- 물타기 ---------- */
+    const url = '/averaging/', B = { price: 50000, qty: 100, price2: 40000 };
+    write(url, shell({ url, title: '물타기 계산기 — 더 사면 평단가가 얼마나 내려갈까', desc: '산 값과 수량, 지금 가격과 더 살 수량을 넣으면 새 평균 단가와 본전까지 올라야 하는 폭이 나옵니다. 원하는 평단가까지 몇 주를 더 사야 하는지 표로도 볼 수 있어요.', scripts, body: `
+${crumb([['/', '홈'], [null, '물타기']])}
+<h1 class="title">물타기 계산기</h1>
+${box('averaging', grid(field('price', '지금 평균 단가', '원', '50,000'), field('qty', '가진 수량', '주', '100'), field('price2', '더 살 가격', '원', '40,000'), field('qty2', '더 살 수량', '주', '100')) + sets('더 살 수량 예시', [50, 100, 200, 300].map((q) => [`${q}주`, `qty2=${q}`])), { ...B, qty2: 100 })}
+${section('원하는 평단가까지 몇 주', '5만원에 100주를 샀고 지금 4만원일 때', table(['바라는 평단가', '더 사야 하는 수량', '드는 돈'], [48000, 46000, 45000, 44000, 42000, 41000].map((t) => { const q = sharesFor({ ...B, target: t }); return { cells: [won(t), `${num(q)}주`, manwon(q * B.price2)] }; })))}
+<p class="note">평단가를 지금 가격에 가깝게 내릴수록 필요한 돈이 빠르게 늘어납니다.</p>
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['어떻게 계산하나요', '(지금 평단가 × 가진 수량 + 더 살 가격 × 더 살 수량) ÷ 모두 합친 수량입니다.'],
+  ['코인이나 펀드도 되나요', '네. 수량에 소수점을 넣어도 계산됩니다. 1주 대신 1개로 보면 돼요.'],
+  ['불타기도 되나요', '됩니다. 더 살 가격이 지금 평단가보다 높으면 평단가가 올라갑니다.'],
+  ['수수료와 세금은요', '넣지 않았습니다. 팔 때 드는 수수료와 세금이 있어 실제 본전은 조금 더 높습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/overseas-stock/', title: '해외주식 세금', sub: '250만원 넘게 벌었다면' }, { href: '/compound/', title: '복리', sub: '오래 두면 얼마가 될까' },
+  { href: '/percent/', title: '퍼센트', sub: '몇 % 오르고 내렸나' }]))}
+<p class="note">평단가가 내려가도 값이 더 떨어지면 손해는 커집니다. 셈만 도와주는 계산기이고, 사라거나 팔라는 뜻은 아니에요.</p>` }));
+  }
+
+  { /* ---------- 할인율 ---------- */
+    const url = '/discount/';
+    write(url, shell({ url, title: '할인율 계산기 — 몇 % 할인하면 얼마, 추가 할인까지', desc: '정가와 할인율을 넣으면 내는 돈과 아끼는 돈이 나옵니다. 30% 할인에 10% 추가 할인처럼 두 번 깎을 때의 진짜 할인율도 알려 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '할인율']])}
+<h1 class="title">할인율 계산기</h1>
+${box('discount', grid(field('full', '정가', '원', '59,000').replace('data-k="full"', 'data-k="price"'), field('rate', '할인율', '%', '30'), field('more', '추가 할인', '%', '10')) + sets('할인율 예시', [10, 20, 30, 50, 70].map((p) => [`${p}%`, `rate=${p}`])), { price: 59000, rate: 30, more: 10 })}
+${section('두 번 할인하면 진짜 몇 %', '더하는 것보다 조금 적어요', table(['첫 할인', '추가 10%', '추가 20%', '추가 30%'], [10, 20, 30, 50, 70].map((a) => ({ cells: [`${a}%`].concat([10, 20, 30].map((b) => `${Math.round((1 - (1 - a / 100) * (1 - b / 100)) * 1000) / 10}%`)) }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['30%에 10%를 더하면 40% 아닌가요', '아닙니다. 추가 할인은 이미 깎은 값에서 다시 깎습니다. 10만원이면 7만원이 되고, 거기서 10%인 7천원을 빼 6만 3천원이에요. 진짜 할인율은 37%입니다.'],
+  ['할인율을 알고 싶어요', '(정가 − 파는 값) ÷ 정가 × 100입니다. 5만원짜리를 3만 5천원에 팔면 30% 할인이에요. <a href="/percent/">퍼센트 계산기</a>에서 두 값만 넣어도 나옵니다.'],
+  ['1+1은 몇 % 할인인가요', '두 개를 다 쓴다면 50% 할인과 같습니다. 2+1은 33.3%예요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/percent/', title: '퍼센트', sub: '몇 %인지, 얼마나 올랐는지' }, { href: '/installment/', title: '카드 할부', sub: '나눠 내면 수수료가 얼마' },
+  { href: '/time/', title: '시간으로 보는 물건', sub: '몇 시간 일해야 사나' }]))}` }));
+  }
+
+  { /* ---------- 연금저축·IRP ---------- */
+    const url = '/irp/', f = (g, s, i) => pensionSaving({ gross: g, save: s, irp: i }).total;
+    write(url, shell({ url, title: '연금저축·IRP 세액공제 계산기 — 900만원 넣으면 얼마 돌려받나', desc: `연봉과 넣은 돈만 넣으면 연말정산에서 줄어드는 세금이 나옵니다. 연금저축 600만원, IRP까지 900만원 한도와 15%·12% 공제율, 2027년 청년 우대까지.`, scripts, body: `
+${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '연금저축·IRP']])}
+<h1 class="title">연금저축·IRP 세액공제 계산기</h1>
+${box('irp', grid(field('pay', '연봉 (총급여)', '만원', '5,000'), field('save', '올해 연금저축', '만원', '600'), field('irp', '올해 IRP', '만원', '300')) + sets('예시', [['600 + 300', 'save=600;irp=300'], ['IRP만 900', 'save=0;irp=900'], ['연금저축 400', 'save=400;irp=0']]) + pick('young', '청년 우대', [['0', '해당 없음'], ['1', '2027년 청년 우대']]), { pay: 5000, save: 600, irp: 300, young: '0' })}
+${section('넣은 돈별로 돌려받는 돈', '지방소득세까지 · 원', table(['넣은 돈', '연봉 5,500만 이하', '5,500만 넘으면'], [[3e6, 0], [6e6, 0], [6e6, 3e6]].map(([s, i]) => ({ cells: [i ? '연금저축 600만 + IRP 300만' : `연금저축 ${manwon(s)}`, num(f(5e7, s, i)), num(f(8e7, s, i))] }))))}
+${section('이것만 기억하세요', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>12월 31일까지 넣은 돈만</b><p>마지막 날에는 은행·증권사 마감 시간이 이를 수 있으니 하루 이틀 먼저 넣으세요.</p></div></li><li><i aria-hidden="true">2</i><div><b>연금저축은 600만원까지</b><p>그보다 많이 채우려면 나머지는 IRP에 넣어야 합니다. IRP만으로 900만원을 채워도 돼요.</p></div></li><li><i aria-hidden="true">3</i><div><b>낼 세금이 있어야 돌려받아요</b><p>1년 동안 낼 세금이 공제액보다 적으면 그만큼만 돌려받습니다. <a href="/yearend/">연말정산 미리보기</a>에서 먼저 확인하세요.</p></div></li></ol>`)}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['중간에 깨면 어떻게 되나요', '세금을 돌려받은 돈과 불어난 돈에 기타소득세 15%(지방소득세까지 16.5%)를 냅니다. 오래 둘 수 있는 돈만 넣는 것이 좋아요.'],
+  ['2027년 청년 우대는 뭔가요', '연봉이 5,500만원을 넘어도 청년이 2027년 1월 1일부터 IRP에 넣는 돈은 12%가 아니라 15%를 공제합니다. 청년 나이는 시행령에서 정해요.'],
+  ['ISA에서 옮기면 더 되나요', '만기가 된 ISA를 연금계좌로 옮기면 옮긴 돈의 10%, 300만원까지 한도가 늘어납니다. 이 계산기에는 넣지 않았어요.'],
+  ['회사가 넣어 준 퇴직연금도 되나요', '아니요. 내가 따로 넣은 돈만 공제됩니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/yearend/', title: '연말정산 미리보기', sub: '카드·부양가족까지 함께' }, { href: '/wolse/', title: '월세 세액공제', sub: '월세를 낸다면' },
+  { href: '/pension/', title: '국민연금', sub: '나중에 얼마 받을까' }, { href: '/2027/tax/', title: '2027년 바뀌는 세금', sub: '내년부터 달라지는 것' }]))}
+<p class="note">근거: ${ext(TAX_LAW, '소득세법')} 제59조의3·제129조, ${ext('https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=6596&cntntsId=7875', '국세청 연금계좌 세액공제')}. 종합소득이 있으면 연봉 5,500만원 대신 종합소득금액 4,500만원으로 나눕니다.</p>` }));
+  }
+
+  { /* ---------- 조기재취업수당 ---------- */
+    const url = '/early-job/', d = dailyBenefit(3000000).daily;
+    write(url, shell({ url, title: '조기재취업수당 계산기 — 실업급여 남기고 취업하면 얼마 받나', desc: '실업급여를 받다가 일찍 취업하면 남은 실업급여의 절반을 한 번에 받습니다. 월급과 받은 날만 넣으면 금액이 나오고, 받을 수 있는 조건과 신청 때도 정리했습니다.', scripts, body: `
+${crumb([['/', '홈'], ['/unemployment/', '실업급여'], [null, '조기재취업수당']])}
+<h1 class="title">조기재취업수당 계산기</h1>
+${box('early', grid(field('pay', '그만두기 전 월급', '만원', '300'), field('used', '실업급여 받은 날', '일', '30')) + pick('years', '고용보험 든 기간', [['0', '1년 미만'], ['1', '1~3년'], ['3', '3~5년'], ['5', '5~10년'], ['10', '10년 이상']]).replace('class="on" aria-pressed="true">1년 미만', 'class="" aria-pressed="false">1년 미만').replace('class="" aria-pressed="false">1~3년', 'class="on" aria-pressed="true">1~3년') + pick('senior', '나이', [['0', '50세 미만'], ['1', '50세 이상·장애인']]), { pay: 300, used: 30, years: '1', senior: '0' })}
+${section('네 가지를 모두 채워야 해요', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>실업 신고하고 14일이 지난 뒤 취업</b><p>그 전에 취업하면 받지 못합니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>받을 날을 절반 이상 남기기</b><p>150일이면 75일 이상 남아 있어야 합니다. 취업한 날의 전날로 셉니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>12개월 이상 계속 일하기</b><p>가게를 열었다면 12개월 이상 이어 가야 합니다.</p></div></li><li><i aria-hidden="true">4</i><div><b>12개월이 지난 뒤 신청하기</b><p>고용센터에 청구서와 재직증명서, 임금명세서를 냅니다.</p></div></li></ol>`)}
+${ad()}
+${section('이럴 때는 못 받아요', null, `<div class="doc"><ul>
+<li>마지막에 다니던 회사나 그 회사를 넘겨받은 곳에 다시 들어갔을 때</li>
+<li>실업 신고 전에 이미 채용을 약속받았을 때</li>
+<li>새 직장에서 한 달 300만원 이상 받을 때</li>
+<li>공무원이 됐을 때(고용보험에 든 공무원은 빼고)</li>
+<li>최근 2년 안에 조기재취업수당을 받았을 때</li>
+<li>전문연구요원·산업기능요원·승선근무예비역으로 일할 때</li></ul></div>`)}
+${section('기간별로 견줘 보면', `월급 300만원, 하루 ${won(d)} · 50세 미만 · 30일 받고 취업`, table(['고용보험', '받을 날', '조기재취업수당'], [[0, '1년 미만'], [1, '1~3년'], [3, '3~5년'], [5, '5~10년'], [10, '10년 이상']].map(([y, t]) => { const n = benefitDays(y); return { cells: [t, `${n}일`, won(earlyJob({ daily: d, days: n, left: n - 30 }).amount)] }; })))}
+${section('자주 묻는 것', null, qa([
+  ['65세가 넘었는데요', '그만둘 때 65세 이상이고 그 전부터 고용보험에 들어 있었다면, 6개월 이상 일할 것으로 인정되면 바로 신청할 수 있습니다.'],
+  ['중간에 회사를 옮기면요', '하루도 비지 않고 이어졌는지에 따라 달라집니다. 옮기기 전에 고용센터(1350)에 물어보세요.'],
+  ['절반만 주면 손해 아닌가요', '취업하지 않고 끝까지 받으면 실업급여 전부를 받습니다. 일찍 취업하면 월급에 더해 남은 실업급여의 절반을 따로 받는 셈이에요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/unemployment/', title: '실업급여', sub: '하루 얼마, 며칠 받나' }, { href: '/retire/', title: '퇴직금', sub: '그만둘 때 받는 돈' },
+  { href: '/salary/', title: '연봉 실수령액', sub: '새 연봉으로 얼마 받나' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/고용보험법/제64조', '고용보험법 제64조')}, 시행령 제84~86조, 시행규칙 제108·109조(${ext('https://www.easylaw.go.kr/CSA/template/hwp/csm/722/3-1-1-12/parsed/content.view.html', '생활법령정보')}). ${YEAR}년에 그만둔 사람의 하루 상한·하한으로 계산했습니다.</p>` }));
+  }
+
+  { /* ---------- 통상임금 ---------- */
+    const url = '/ordinary-wage/', h = (m) => m / MONTH_HOURS;
+    write(url, shell({ url, title: '통상임금 계산기 — 통상시급, 해고예고수당, 연차수당까지', desc: '기본급과 매달 받는 수당, 상여금을 넣으면 한 시간·하루 통상임금이 나옵니다. 야근·휴일수당 1시간 금액과 30일 치 해고예고수당도 함께 보여 줍니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '통상임금']])}
+<h1 class="title">통상임금 계산기</h1>
+${box('ordinary', grid(field('pay', '한 달 기본급', '만원', '280'), field('fixed', '매달 받는 수당', '만원', '20'), field('bonus', '1년 상여금', '만원', '0')) + sets('기본급 예시', [250, 300, 350, 400].map((p) => [`${p}만`, `pay=${p}`])), { pay: 280, fixed: 20, bonus: 0 })}
+${section('넣을 것, 빼는 것', null, table(['넣어요', '빼요'], [
+  { cells: ['기본급', '야근·휴일수당'] }, { cells: ['직책·직무·자격수당', '실적에 따라 달라지는 성과급'] }, { cells: ['매달 똑같이 주는 식대', '쓴 만큼 돌려주는 돈'] }, { cells: ['때마다 정해진 상여금', '회사 이익에 따라 주는 돈'] }]))}
+${section('월급별 통상임금', '주 40시간 · 원', table(['한 달 통상임금', '한 시간', '하루', '해고예고수당'], [2200000, 2500000, 3000000, 3500000, 4000000, 5000000].map((m) => ({ cells: [manwon(m), num(Math.round(h(m))), num(Math.round(h(m) * 8)), num(Math.round(h(m) * 240))] }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['해고예고수당은 언제 받나요', '회사가 30일 전에 알리지 않고 해고하면 30일 치 통상임금을 줘야 합니다. 일한 지 3개월이 안 됐거나, 천재지변으로 문을 닫거나, 일부러 큰 손해를 끼친 경우는 빠집니다.'],
+  ['직원이 5명이 안 되는 곳도 되나요', '해고예고수당은 작은 가게도 줘야 합니다. 연장·야간·휴일수당을 더 주는 규정은 5명 이상인 곳에만 적용돼요.'],
+  ['다니는 사람만 주는 상여금도 넣나요', '2024년 12월 대법원 판결 뒤로는 「그날 다니는 사람에게만」이라는 조건이 붙어도 정해진 상여금이면 통상임금에 넣습니다.'],
+  ['왜 209시간으로 나누나요', '주 40시간에 주휴 8시간을 더해 한 달로 바꾼 시간입니다. 주 40시간보다 적게 일하면 그만큼 줄여야 해요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/overtime/', title: '야근·휴일수당', sub: '몇 시간 더 했다면' }, { href: '/leave/', title: '연차수당', sub: '못 쓴 연차를 돈으로' },
+  { href: '/retire/', title: '퇴직금', sub: '평균임금으로 계산' }, { href: '/unemployment/', title: '실업급여', sub: '해고됐다면' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/근로기준법/제26조', '근로기준법 제26조')}(해고의 예고), ${ext('https://www.law.go.kr/법령/근로기준법/제56조', '제56조')}(가산수당), ${ext('https://www.law.go.kr/법령/근로기준법시행령/제6조', '시행령 제6조')}(통상임금).</p>` }));
+  }
+
+  { /* ---------- 2027년 바뀌는 세금 ---------- */
+    const url = '/2027/tax/', J = 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=';
+    const L = (h, t, b) => `<h3>${t}</h3><p>${b}${h ? ` <a href="${h[0]}">${h[1]}</a>` : ''}</p>`;
+    write(url, shell({ url, title: '2027년 바뀌는 세금 — 프리랜서 2.2%, 월세 1,400만원, 근로장려금 360만원', desc: '2026년 12월 22일 공포된 세법에서 생활에 닿는 것만 골랐습니다. 프리랜서 원천징수, 월세 세액공제, 근로장려금, 부양가족 기준, 양도세, 종부세가 언제부터 얼마나 바뀌는지 한 표로 보세요.', body: `
+${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '바뀌는 세금']])}
+<h1 class="title">2027년 바뀌는 세금</h1>
+${table(['', '지금', '2027년부터'], [
+  ['<a href="/freelance/">프리랜서가 떼는 세금</a>', '3.3%', '<b>2.2%</b>'],
+  ['<a href="/wolse/">월세 세액공제 한도</a>', '1년 1,000만원', '<b>1,400만원</b>'],
+  ['<a href="/eitc/">근로장려금 최대 (맞벌이)</a>', '330만원', '<b>360만원</b>'],
+  ['부양가족 소득 기준', '100만원', '<b>300만원</b>'],
+  ['(월급만 받는 가족)', '총급여 500만원', '<b>750만원</b>'],
+  ['<a href="/irp/">청년 IRP 공제율</a>', '12%', '<b>15%</b>'],
+  ['<a href="/capgain/">10년 산 1주택 공제</a>', '250만원', '<b>2,500만원</b>'],
+  ['<a href="/jongbu/">종부세 공제 (사는 집)</a>', '12억원', '<b>14억원</b>'],
+  ['출산·입양 세액공제', '30만~70만원', '없어짐'],
+  ['대중교통 카드 공제율', '40%', '카드 종류대로 15~30%'],
+].map((c) => ({ cells: c })))}
+${section('올해 안에 하면 좋은 것', '12월 31일까지', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>혼인신고</b><p>결혼 세액공제(한 사람 50만원, 부부 100만원)는 2026년 12월 31일까지 신고한 부부가 마지막입니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>연금저축·IRP 채우기</b><p>올해 공제는 올해 넣은 돈만 됩니다. <a href="/irp/">얼마 돌려받는지 보기</a></p></div></li></ol>`)}
+${section('일하는 사람', null, `<div class="doc wk-qa">${[
+  L(['/freelance/', '내 금액으로 계산'], '프리랜서는 2.2%만 떼요', '2027년 1월 1일부터 받는 돈에 적용됩니다. 12월에 한 일도 1월에 받으면 2.2%예요. 보험 모집, 방문판매, 음료품 배달, 의료보건 용역은 3.3% 그대로입니다. 미리 떼는 돈이 줄 뿐, 5월에 내는 세금이 줄지는 않습니다.'),
+  L(['/wolse/', '월세 공제 계산'], '월세 공제가 커져요', '2027년에 내는 월세부터 1년 1,400만원까지 공제합니다. 청년은 연봉 8,000만원까지 17%를 공제받습니다(2029년까지).'),
+  L(['/eitc/', '근로장려금 계산'], '근로장려금이 넓어져요', '최대 금액이 혼자 180만원, 홑벌이 310만원, 맞벌이 360만원으로 오릅니다. 소득 기준도 2,600만원, 3,700만원, 5,200만원으로 넓어져요. 2027년에 번 돈부터라 5월 정기 신청으로는 2028년에 받습니다.'),
+  L(['/yearend/', '연말정산 미리보기'], '아르바이트하는 가족도 공제돼요', '1년 총급여 750만원 이하면 부양가족으로 넣을 수 있습니다. 이번 연말정산은 아직 500만원 기준이고, 2028년 초에 하는 연말정산부터 바뀝니다.'),
+].join('')}</div>`)}
+${ad()}
+${section('집이 있는 사람', null, `<div class="doc wk-qa">${[
+  L(['/capgain/', '양도세 계산'], '오래 산 집은 공제가 커져요', '10년 넘게 산 1세대 1주택을 30억원 이하에 팔면 기본공제가 2,500만원입니다. 양도차익 가운데 세금을 매기는 부분에서 빼 줍니다.'),
+  L(['/capgain/', '중과 넣어 계산'], '다주택 중과가 잠시 내려가요', '조정대상지역 2주택은 +20%p 대신 2027년 +5%p, 2028년 +10%p입니다. 3주택 이상은 +30%p 대신 +10%p, +15%p예요. 보유기간 같은 요건은 시행령에서 정합니다.'),
+  L(['/jongbu/', '올해 기준 종부세'], '종부세는 사는 집인지가 중요해져요', '살고 있는 1주택은 14억원, 살지 않으면 12억원을 빼 줍니다. 대신 공정시장가액비율이 60%에서 70% 이상으로 올라, 비싼 집은 세금이 늘 수 있습니다. 정확한 비율은 시행령에서 정해요.'),
+  L(null, '새로 받는 주택담보대출은 살아야 공제돼요', '2027년부터 받는 대출은 그 집에 실제로 살아야 이자를 소득공제합니다. 이미 받은 대출은 2029년까지 예전 기준을 따릅니다.'),
+].join('')}</div>`)}
+${section('아직 정해지지 않은 것', '2027년 1~2월 시행령에서 나옵니다', `<div class="doc"><ul><li>월세·IRP 우대를 받는 청년의 나이</li><li>중과를 덜 내는 다주택의 보유기간</li><li>종부세 공정시장가액비율</li></ul></div>`)}
+${section('함께 보기', null, list([
+  { href: '/2027/', title: '2027년 달라지는 돈', sub: '최저임금·4대보험·실수령액' }, { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '국민연금 10%' }]))}
+<p class="note">근거: 2026년 12월 22일 공포된 ${ext(J + '292829', '소득세법(제22151호)')}, ${ext(J + '292831', '조세특례제한법(제22152호)')}, ${ext(J + '292835', '종합부동산세법(제22153호)')}과 각 부칙. 2026년 12월 27일에 원문을 읽고 정리했습니다.</p>` }));
   }
 }

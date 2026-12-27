@@ -92,7 +92,7 @@ export function yearEnd(i) {
     const ins = Math.round(Math.min(i.insurance || 0, 1000000) * 0.12);
     const med = Math.round(Math.max(0, (i.medical || 0) - g * 0.03) * 0.15);
     const edu = Math.round((i.education || 0) * 0.15);
-    const rent = (i.renter && g <= 80000000) ? Math.round(Math.min(i.rent || 0, 10000000) * (g <= 55000000 ? 0.17 : 0.15)) : 0;
+    const rent = (i.renter && g <= 80000000) ? Math.round(Math.min(i.rent || 0, i.rentLimit || 10000000) * (i.rentRate || (g <= 55000000 ? 0.17 : 0.15))) : 0;
     const don = donationCredit(i.donation);
     const itemized = ins + med + edu + rent + don;
     const credits = earned + child + pa + (useStandard ? 130000 : itemized);

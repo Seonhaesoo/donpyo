@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -514,11 +514,11 @@ function monthlyFaq(gross, p) {
 }
 function netFaq(target, g1) {
   const g0 = grossForNet(target, { nontax: 0 });
-  const free = Math.ceil(target / 0.967 / 1000) * 1000;
+  const free = Math.ceil(target / 0.978 / 1000) * 1000;
   return [
     [`실수령 ${manwon(target)}이면 연봉 얼마인가요?`, `본인 1인·식대 비과세 20만원 기준으로 연봉 약 ${won(g1 * 12)}입니다. 세전 월급 ${won(g1)}에서 4대보험과 세금 ${won(g1 - target)}이 빠집니다.`],
     ['식대 비과세가 없는 회사라면요?', `비과세 식대가 없으면 세전 월급 ${won(g0)}, 연봉 ${won(g0 * 12)}이 필요해 ${won((g0 - g1) * 12)} 더 높아야 합니다.`],
-    [`프리랜서(3.3%)로 월 ${manwon(target)}을 받으려면요?`, `사업소득 3.3% 원천징수만 떼므로 계약금액이 월 ${won(free)}이면 됩니다. 다만 4대보험은 지역가입자로 따로 내고, 다음 해 5월 종합소득세 신고로 세금을 정산합니다. <a href="/freelance/">프리랜서 3.3% 계산</a>`],
+    [`프리랜서로 월 ${manwon(target)}을 받으려면요?`, `2027년부터는 사업소득 2.2%만 떼므로 계약금액이 월 ${won(free)}이면 됩니다(2026년에 받는 돈은 3.3%). 다만 4대보험은 지역가입자로 따로 내고, 다음 해 5월 종합소득세 신고로 세금을 정산합니다. <a href="/freelance/">프리랜서 3.3% 계산</a>`],
   ];
 }
 
@@ -920,7 +920,7 @@ ${crumb([['/', '홈'], [null, '알바 월급']])}
 <div class="quick-ex quick-add" id="hw-w" role="group" aria-label="시급 고르기">${[[R0.minWage, `${YEAR}년 최저`], NY_ON ? [RATES[NY].minWage, `${NY}년 최저`] : null, [12000, '12,000'], [15000, '15,000']].filter(Boolean).map(([w, t], i) => `<button type="button" data-w="${w}"${i ? '' : ' class="on"'} aria-pressed="${!i}">${t}</button>`).join('')}</div>
 <div class="ye-grid ye-grid2"><label class="ye-f"><span>하루 몇 시간</span><div class="ev-in"><input id="hw-day" type="text" inputmode="decimal" autocomplete="off" value="5"><i>시간</i></div></label>
 <label class="ye-f"><span>일주일에 며칠</span><select id="hw-days">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<option value="${d}"${d === 5 ? ' selected' : ''}>${d}일</option>`).join('')}</select></label></div>
-<div class="seg pr-seg" role="radiogroup" aria-label="무엇을 떼나요">${[['four', '4대보험'], ['free', '3.3%'], ['none', '안 떼요']].map(([k, t], i) => `<label><input type="radio" name="hw-cut" value="${k}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</div>
+<div class="seg pr-seg" role="radiogroup" aria-label="무엇을 떼나요">${[['four', '4대보험'], ['free', '3.3%'], ['free27', '2.2% (2027년)'], ['none', '안 떼요']].map(([k, t], i) => `<label><input type="radio" name="hw-cut" value="${k}"${i ? '' : ' checked'}><span>${t}</span></label>`).join('')}</div>
 <label class="hw-five"><input type="checkbox" id="hw-five"> 직원이 5명 이상인 곳이에요 <small>야간·연장수당</small></label>
 <label class="ye-f" id="hw-night-l" hidden><span>밤 10시~아침 6시에 하루 몇 시간</span><div class="ev-in"><input id="hw-night" type="text" inputmode="decimal" autocomplete="off" placeholder="없으면 비워 두기"><i>시간</i></div></label></form>
 ${(() => { const r = partTime({ wage: R0.minWage, day: 5, days: 5 }), n = netPay({ monthly: r.monthly }); return `<div class="hero" aria-live="polite"><div class="hero-label" id="hw-label">한 달에 손에 쥐는 돈</div><div class="hero-num"><span class="num" id="hw-result">${num(n.net)}</span><span class="unit" id="hw-unit">원</span></div><div class="hero-sub" id="hw-sub">월급 ${won(r.monthly)}에서 4대보험과 세금 ${won(n.deductions)}을 빼면</div></div>
@@ -966,7 +966,7 @@ function toolsPage() {
 <a href="/net/"><b>실수령으로 연봉 찾기</b><span>월 300만원 받으려면 연봉 <span class="num">${num(grossForNet(3000000, { nontax: NT }) * 12)}</span>원</span></a>
 <a href="/minimum-wage/"><b>${YEAR}년 최저임금</b><span>시급 ${num(R0.minWage)}원 → 월급 <span class="num">${num(R0.minWage * MONTH_HOURS)}</span>원</span></a>
 <a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR + 1}년 최저임금 확정</b><span>시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원 → 월급 <span class="num">${num(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}</span>원 · 실수령까지</span></a>
-<a href="/freelance/"><b>프리랜서 3.3%</b><span>300만원 → 실수령 <span class="num">${num(FR.withholding(3000000).net)}</span>원 · 기타소득 8.8%면 <span class="num">${num(FR.withholding(3000000, 'other').net)}</span>원</span></a>
+<a href="/freelance/"><b>프리랜서 3.3%</b><span>300만원 → 2027년 2.2% 떼면 <span class="num">${num(FR.withholding(3000000, 'business27').net)}</span>원 · 기타소득 8.8%면 <span class="num">${num(FR.withholding(3000000, 'other').net)}</span>원</span></a>
 <a href="/overtime/"><b>연장·야간·휴일수당</b><span>월급 350만 → 연장 1시간 <span class="num">${num(LB.overtime(3500000).ext)}</span>원</span></a>
 <a href="/leave/"><b>연차수당</b><span>월급 350만 → 하루 <span class="num">${num(LB.leaveDaily(3500000))}</span>원</span></a>
 <a href="/annual/"><b>연차휴가·연차수당</b><span>근속 5년 <span class="num">${AN.annualDays(5)}</span>일 · 월 통상임금 300만이면 하루 <span class="num">${num(AN.annualPay(3000000, 1).daily)}</span>원</span></a>
@@ -1026,6 +1026,11 @@ function toolsPage() {
   ex.set('/wage/', `시급 ${num(mw)}원 → 월급 <span class="num">${num(mw * MONTH_HOURS)}</span>원 · 월급·연봉을 시급으로도`);
   ex.set('/juhyu/', `하루 5시간·주 5일 → 한 주에 <span class="num">${num(HP.holiday)}</span>원`);
   ex.set('/insurance/', `월급 300만 → 나 <span class="num">${num(I.me)}</span>원, 회사 <span class="num">${num(I.company)}</span>원`);
+  ex.set('/averaging/', '5만원 100주 + 4만원 100주 → <span class="num">45,000</span>원');
+  ex.set('/discount/', '59,000원 30% + 10% → <span class="num">37,170</span>원');
+  ex.set('/irp/', '연봉 5,000만·900만 납입 → <span class="num">1,485,000</span>원');
+  ex.set('/early-job/', '실업급여를 절반 이상 남기고 취업하면 남은 돈의 절반');
+  ex.set('/ordinary-wage/', '월 300만 → 한 시간 <span class="num">14,354</span>원');
   ex.set('/compound/', `1,000만·5%·10년 → <span class="num">${num(CP.total)}</span>원`);
   ex.set('/couple/', '두 사람 연봉을 더하면 얼마까지 빌릴 수 있을까');
   ex.set('/yearend/result/', '원천징수영수증 숫자 두 개로 환급인지 아닌지');
@@ -1123,7 +1128,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>연차휴가·연차수당</h2>
 <p>근로기준법 제60조·제61조 기준입니다. 입사 1년 미만은 1개월 개근할 때마다 1일씩 최대 11일(제60조 제2항), 1년 이상 80% 출근하면 15일(제1항), 3년 이상 계속 근로하면 최초 1년을 넘는 계속근로 2년마다 1일을 더해 한도 25일(제4항)입니다. 곧 연차 = min(25, 15 + (근속연수 − 1) ÷ 2의 몫)이라 근속 3년 16일, 5년 17일, 7년 18일, 21년 이상 25일입니다. 부여 기준일은 법의 원칙인 <b>입사일 기준</b>과 관리 편의로 쓰는 <b>회계연도(1월 1일) 기준</b>을 함께 계산합니다. 회계연도 기준 첫해 비례연차는 15일 × (입사일부터 그해 12월 31일까지의 일수 ÷ 365)로 구하며, 소수점 처리(반올림·절상)는 법에 정한 것이 없어 회사 규정을 따르므로 소수 1자리로 보여 주고 절상한 값을 함께 적습니다. 연차수당 = 1일 통상임금 × 미사용 일수이고, 1일 통상임금 = 통상시급(월 통상임금 ÷ 209시간, 원 단위 반올림) × 8시간입니다. 월급 전부가 통상임금이라고 가정하므로 고정 상여·수당이 있으면 실제 통상임금이 더 큽니다. 연차 사용 촉진(제61조)의 절차를 회사가 모두 지켰으면 미사용 수당 지급 의무가 없고, 연차수당 청구권의 소멸시효는 3년(제49조)입니다. 출근율 80% 미만일 때의 비례 부여, 육아휴직·산재 기간의 출근 간주, 상시 5인 미만 사업장 적용 제외는 계산에 넣지 않았습니다.</p>
 <h2>프리랜서 3.3%·기타소득 8.8%</h2>
-<p>소득세법 제127조·제129조와 지방세법 제103조의13 기준입니다. 사업소득(인적용역) 원천징수는 소득세 3% + 지방소득세 0.3%(소득세의 10%) = 3.3%이고 실지급액은 계약금액 × 0.967, 세전 역산은 실수령 ÷ 0.967입니다. 기타소득(강연료·원고료·자문료 등 일시적인 용역)은 소득세법 시행령 제87조에 따라 필요경비 60%를 인정하므로 과세표준 = 총액 × 40%, 여기에 소득세 20% + 지방소득세 2%가 붙어 총액의 8.8%가 됩니다(역산은 ÷ 0.912). 건당 지급액 12만 5천원 이하(기타소득금액 5만원 이하)는 과세최저한이라 원천징수하지 않습니다(제84조). 각 세액은 10원 미만을 절사합니다. 사업소득이냐 기타소득이냐는 계속·반복성으로 가르며, 같은 일을 반복해 생계 수단으로 삼으면 사업소득, 일시적·우발적이면 기타소득입니다. 3.3%·8.8%는 미리 내는 세금이라 다음 해 5월 종합소득세 신고에서 수입 − 필요경비(업종별 단순경비율 또는 기준경비율, 아니면 실제 경비) − 공제로 다시 계산해 환급받거나 더 냅니다. 연 기타소득금액 300만원(총액 750만원) 이하는 분리과세를 고를 수 있습니다. 프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 따로 내며 그 금액은 위 실수령에 들어 있지 않습니다. 정산 예시는 필요경비율 60·70·80%, 기본공제 150만원, 표준세액공제 7만원만 반영한 값입니다.</p>
+<p>소득세법 제127조·제129조와 지방세법 제103조의13 기준입니다. 사업소득(인적용역) 원천징수는 2026년까지 지급분이 소득세 3% + 지방소득세 0.3%(소득세의 10%) = 3.3%, 2027년 1월 1일 지급분부터 소득세 2% + 지방소득세 0.2% = 2.2%입니다(법률 제22151호, 2026.12.22 공포). 의료보건 용역과 보험 모집·방문판매·음료품 배달은 2027년에도 3.3%입니다. 기타소득(강연료·원고료·자문료 등 일시적인 용역)은 소득세법 시행령 제87조에 따라 필요경비 60%를 인정하므로 과세표준 = 총액 × 40%, 여기에 소득세 20% + 지방소득세 2%가 붙어 총액의 8.8%가 됩니다(역산은 ÷ 0.912). 건당 지급액 12만 5천원 이하(기타소득금액 5만원 이하)는 과세최저한이라 원천징수하지 않습니다(제84조). 각 세액은 10원 미만을 절사합니다. 사업소득이냐 기타소득이냐는 계속·반복성으로 가르며, 같은 일을 반복해 생계 수단으로 삼으면 사업소득, 일시적·우발적이면 기타소득입니다. 3.3%·8.8%는 미리 내는 세금이라 다음 해 5월 종합소득세 신고에서 수입 − 필요경비(업종별 단순경비율 또는 기준경비율, 아니면 실제 경비) − 공제로 다시 계산해 환급받거나 더 냅니다. 연 기타소득금액 300만원(총액 750만원) 이하는 분리과세를 고를 수 있습니다. 프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 따로 내며 그 금액은 위 실수령에 들어 있지 않습니다. 정산 예시는 필요경비율 60·70·80%, 기본공제 150만원, 표준세액공제 7만원만 반영한 값입니다.</p>
 <h2>건강보험료 (직장가입자·지역가입자)</h2>
 <p>국민건강보험법 제69조~제73조·시행령과 노인장기요양보험법 제9조에 따릅니다. 요율과 상·하한, 부과점수 단가 모두 이 사이트의 연봉·월급 계산과 같은 <b>${YEAR}년 값</b>을 씁니다. 직장가입자 건강보험료 = 보수월액 × ${NH.HEALTH_PCT}이고 근로자와 사업주가 각 ${NH.HALF_PCT}씩 냅니다. 월 보험료 상한은 ${num(NH.PREMIUM_MAX)}원(근로자 몫 ${num(NH.PREMIUM_MAX / 2)}원, 보수월액으로 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)}), 하한은 ${num(NH.PREMIUM_MIN)}원입니다(시행령 제32조). 지역가입자는 2022년 9월 2단계 개편 이후 소득 정률제라 연소득 336만원 이하면 최저보험료 ${num(NH.LOCAL_MIN)}원(월 보험료 하한), 그보다 많으면 직장가입자와 같은 ${NH.HEALTH_PCT}를 적용해 월 보험료 = 연소득 × ${NH.HEALTH_PCT} ÷ 12로 계산합니다. 재산은 재산세 과세표준에서 기본공제 1억원을 뺀 금액을 재산등급표로 점수화하고 부과점수당 ${NH.POINT_VALUE}원(${YEAR}년)을 곱합니다. <b>공단의 재산등급표는 60등급이지만 이 사이트는 이를 0·22·60·100·150·200·250점의 6단계로 줄인 근사표를 씁니다.</b> 구간 경계에서 실제 보험료와 차이가 나므로 <a href="https://www.nhis.or.kr" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>이 정확합니다(고객센터 1577-1000). 자동차는 2024년 2월 부과분부터 제외됐습니다. 장기요양보험료는 직장·지역 모두 건강보험료 × ${NH.CARE_PCT}이고 각 보험료는 10원 미만을 절사합니다. 소득월액보험료(보수 외 소득 연 2,000만원 초과), 피부양자 자격 판정, 임의계속가입, 섬·벽지·농어촌 경감, 4월 보수 정산은 반영하지 않았습니다.</p>
 ${depMethod()}
@@ -1514,6 +1519,7 @@ function year2027Pages() {
   const s42a = netPay({ annual: 42000000, nontax: NT }), s42b = net2({ annual: 42000000, nontax: NT });
   const link2027 = (cur) => list([
     { href: '/2027/', title: '2027년 달라지는 돈', sub: '최저임금·4대보험·실수령액 한눈에' },
+    { href: '/2027/tax/', title: '2027년 바뀌는 세금', sub: '프리랜서 2.2% · 월세 · 근로장려금 · 양도세' },
     { href: '/2027/salary/', title: '2027년 연봉 실수령액표', sub: '2026년과 나란히' },
     { href: '/2027/monthly/', title: '2027년 월급 실수령액표', sub: '세전 월급별' },
     { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '국민연금 10% · 건강보험 동결' },
@@ -1539,6 +1545,7 @@ ${crumb([['/', '홈'], [null, '2027년 달라지는 돈']])}
 ${lead(`2027년 1월부터 최저임금이 시급 <b>${num(w2)}원</b>(월급 ${won(mw2)})으로 ${pct(w2 / R0.minWage - 1)} 오르고, 국민연금 보험료율은 연금개혁 일정대로 <b>10%</b>(근로자 ${pct(R2.pension, 2)})가 됩니다. 건강보험료율은 7.19%로 동결이지만 장기요양보험료율은 건강보험료의 ${pct(R0.care, 2)}에서 <b>${pct(R2.care, 2)}</b>로 오릅니다. 월급이 그대로면 실수령액은 이 두 가지 인상분만큼 줄어듭니다. 월급 300만원이면 한 달 ${won(p300a.net - p300.net)}이 덜 들어옵니다.`)}
 ${section('2026년 → 2027년', null, table(['항목', '2026년', '2027년', '차이·비고'], rows))}
 ${ad()}
+${section('세금도 바뀝니다', '12월 22일 공포', list([{ href: '/2027/tax/', title: '2027년 바뀌는 세금 모아 보기', sub: '프리랜서 3.3% → 2.2%, 월세 공제 1,400만원, 근로장려금 최대 360만원' }]))}
 ${section('무엇이 확정됐나', null, `<div class="doc">
 <p><b>최저임금 ${num(w2)}원</b>: 최저임금위원회가 2026년 7월 14일 사용자위원안으로 의결했습니다(2026년 ${num(R0.minWage)}원에서 ${num(w2 - R0.minWage)}원, ${pct(w2 / R0.minWage - 1)} 인상). 주 40시간 기준 월 환산액은 ${won(mw2)}, 업종 구분 없이 하나이며 2027년 1월 1일부터 12월 31일까지 적용됩니다. <a href="/minimum-wage/${Y2}/">2027년 최저임금 월급·주휴·실수령 →</a></p>
 <p><b>국민연금 10%</b>: 2025년 3월 개정된 국민연금법에 따라 보험료율이 2026년 9.5%에서 2027년 10%로 오릅니다(근로자 ${pct(R2.pension, 2)}, 회사 같은 비율). 2033년 13%까지 매년 0.5%p씩 오르는 일정의 두 번째 해입니다. <a href="/2027/rates/">2027년 4대보험 요율표 →</a></p>
@@ -1691,10 +1698,12 @@ ${guideLinks(['withholding-table', 'net-pay-steps', 'insurance-rates'])}
 /* ---------- 프리랜서 3.3% 원천징수 ---------- */
 const FREE = [50]; for (let m = 100; m <= 1000; m += 50) FREE.push(m);
 const freeUrl = (m) => `/freelance/${m}/`;
-const FREE_NOTE = `<p class="note">소득세법 제127조·제129조(원천징수세율), 시행령 제87조(기타소득 필요경비), 제84조(과세최저한)와 지방세법 제103조의13(특별징수)의 기준으로 계산했습니다. 사업소득 3.3%와 기타소득 8.8%는 미리 내는 세금이라 다음 해 5월 종합소득세 신고로 정산합니다. 정산 예시는 필요경비율을 가정하고 기본공제 150만원·표준세액공제 7만원만 반영한 값이라 실제와 다릅니다. 참고용이며 정확한 금액은 홈택스(hometax.go.kr)와 국세청 상담센터(126)에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
+const FREE_NOTE = `<p class="note">소득세법 제127조·제129조(원천징수세율), 시행령 제87조(기타소득 필요경비), 제84조(과세최저한)와 지방세법 제103조의13(특별징수)의 기준으로 계산했습니다. 2.2%는 2026년 12월 22일 공포된 <a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292829" target="_blank" rel="noopener">소득세법(법률 제22151호)</a> 제129조 제1항 제3호와 부칙 제16조에 따라 2027년 1월 1일 지급분부터 적용됩니다. 사업소득 원천징수와 기타소득 8.8%는 미리 내는 세금이라 다음 해 5월 종합소득세 신고로 정산합니다. 정산 예시는 필요경비율을 가정하고 기본공제 150만원·표준세액공제 7만원만 반영한 값이라 실제와 다릅니다. 참고용이며 정확한 금액은 홈택스(hometax.go.kr)와 국세청 상담센터(126)에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
 const FREE_TIPS = `<div class="doc">
-<p><b>3.3%는 세금을 다 낸 것이 아닙니다.</b> 사업소득 원천징수 3.3%(소득세 3% + 지방소득세 0.3%)는 국세청이 미리 걷어 두는 돈입니다. 다음 해 5월 종합소득세 신고에서 1년 수입 − 필요경비 − 각종 공제로 다시 계산해, 미리 낸 돈이 많으면 6~7월에 환급받고 적으면 더 냅니다. 수입이 적고 경비가 많은 해에는 대부분 돌려받습니다.</p>
-<p><b>사업소득이냐 기타소득이냐는 계속·반복성으로 가릅니다.</b> 같은 일을 계속·반복해서 하고 그 일이 생계 수단이면 사업소득(3.3%), 어쩌다 한 번 한 특강·기고·자문이면 기타소득(8.8%)입니다. 지급하는 쪽이 정해서 신고하지만 실제로 하는 일의 성격이 기준이며, 잘못 신고되면 5월 신고 때 바로잡을 수 있습니다.</p>
+<p><b>2027년 1월 1일부터 3.3%가 2.2%로 내려갑니다.</b> 소득세 원천징수율이 3%에서 2%로 바뀌고 지방소득세는 그 10%라 0.2%가 됩니다. 일한 날이 아니라 <b>돈을 받는 날</b>이 기준이라, 12월에 한 일도 1월에 받으면 2.2%를 뗍니다.</p>
+<p><b>3.3%가 그대로인 일도 있습니다.</b> 보험 모집, 방문판매, 음료품 배달과 의료보건 용역은 2027년에도 소득세 3%를 뗍니다.</p>
+<p><b>덜 뗀다고 세금이 줄지는 않습니다.</b> 원천징수는 국세청이 미리 걷어 두는 돈입니다. 다음 해 5월 종합소득세 신고에서 1년 수입 − 필요경비 − 각종 공제로 다시 계산해, 미리 낸 돈이 많으면 6~7월에 환급받고 적으면 더 냅니다. 2027년에 번 돈은 미리 뗀 세금이 적은 만큼 2028년 5월에 돌려받는 돈도 줄어듭니다.</p>
+<p><b>사업소득이냐 기타소득이냐는 계속·반복성으로 가릅니다.</b> 같은 일을 계속·반복해서 하고 그 일이 생계 수단이면 사업소득(2.2%, 2026년까지 3.3%), 어쩌다 한 번 한 특강·기고·자문이면 기타소득(8.8%)입니다. 지급하는 쪽이 정해서 신고하지만 실제로 하는 일의 성격이 기준이며, 잘못 신고되면 5월 신고 때 바로잡을 수 있습니다.</p>
 <p><b>기타소득은 필요경비 60%를 빼 줍니다.</b> 강연료·원고료 같은 인적용역 기타소득은 총액의 60%를 경비로 인정해 40%만 과세합니다. 여기에 소득세 20% + 지방소득세 2%가 붙어 총액의 8.8%가 됩니다. 겉보기 세율은 사업소득보다 높지만 실제 소득 대비로는 22%짜리 세금을 40%에만 매기는 구조입니다.</p>
 <p><b>건당 12만 5천원 이하 기타소득은 세금이 없습니다.</b> 기타소득금액(총액 × 40%)이 5만원 이하이면 과세최저한이라 원천징수하지 않습니다(소득세법 제84조). 총액으로는 125,000원까지입니다.</p>
 <p><b>연 기타소득금액 300만원 이하는 분리과세를 고를 수 있습니다.</b> 총액 750만원까지는 기타소득금액이 300만원 이하라 8.8%를 내고 끝낼지, 종합소득에 합산해 정산할지 고를 수 있습니다. 다른 소득이 적으면 합산 신고가 유리한 경우가 많습니다.</p>
@@ -1708,38 +1717,40 @@ const freeSettleRows = (annualGross, prepaid) => [0.6, 0.7, 0.8].map((e) => {
 
 function freelancePage(mm) {
   const gross = mm * 10000;
-  const b = FR.withholding(gross), o = FR.withholding(gross, 'other');
-  const y = FR.yearly(gross);
+  const b = FR.withholding(gross, 'business27'), b6 = FR.withholding(gross), o = FR.withholding(gross, 'other');
+  const y = FR.yearly(gross, 'business27');
   const url = freeUrl(mm);
   const emp = netPay({ monthly: gross, nontax: NT });
-  const title = `프리랜서 ${manwon(gross)} 3.3% 공제 — 실수령 ${won(b.net)} (소득세 ${num(b.tax)}·지방세 ${num(b.local)}원)`;
-  const desc = `프리랜서 사업소득 ${manwon(gross)}에서 3.3%(소득세 3% ${won(b.tax)} + 지방소득세 0.3% ${won(b.local)})를 떼면 실수령은 ${won(b.net)}입니다. 같은 금액이 기타소득(8.8%)이면 ${won(o.net)}이고, 매달 받을 때의 연 환산과 5월 종합소득세 정산 예시, 직장인 실수령 비교까지 정리했습니다.`;
+  const title = `프리랜서 ${manwon(gross)} 실수령 — 3.3% 떼면 ${won(b6.net)}, 2027년 2.2%면 ${won(b.net)}`;
+  const desc = `프리랜서 사업소득 ${manwon(gross)}은 2027년 1월 1일부터 2.2%(${won(b.total)})를 떼고 ${won(b.net)}을 받습니다. 2026년까지는 3.3%(${won(b6.total)})를 떼고 ${won(b6.net)}입니다. 같은 금액이 기타소득(8.8%)이면 ${won(o.net)}이고, 매달 받을 때의 연 환산과 5월 종합소득세 정산 예시, 직장인 실수령 비교까지 정리했습니다.`;
   const typeRows = [
-    { cls: 'on', cells: ['사업소득 (3.3%)', num(gross), '없음', num(b.tax), num(b.local), num(b.net)] },
+    { cls: 'on', cells: ['사업소득 · 2027년 (2.2%)', num(gross), '없음', num(b.tax), num(b.local), num(b.net)] },
+    { cells: ['사업소득 · 2026년 (3.3%)', num(gross), '없음', num(b6.tax), num(b6.local), num(b6.net)] },
     { cells: ['기타소득 (8.8%)', num(gross), num(o.expense), num(o.tax), num(o.local), num(o.net)] },
   ];
-  const backRows = ['business', 'other'].map((t) => {
+  const backRows = ['business27', 'business', 'other'].map((t) => {
     const g = FR.grossUp(gross, t);
-    return { cells: [t === 'business' ? '사업소득 3.3%' : '기타소득 8.8%', num(gross), num(g.gross), num(g.total)] };
+    return { cells: [t === 'business27' ? '사업소득 2.2% (2027년)' : t === 'business' ? '사업소득 3.3% (2026년)' : '기타소득 8.8%', num(gross), num(g.gross), num(g.total)] };
   });
   const body = `
 ${crumb([['/freelance/', '프리랜서 3.3%'], [null, manwon(gross)]])}
-<h1 class="title">프리랜서 ${manwon(gross)}, 3.3% 떼면</h1>
-<p class="meta">사업소득 원천징수 · 소득세 3% + 지방소득세 0.3% · 4대보험은 지역가입자로 따로</p>
-${lead(`${manwon(gross)}을 받기로 한 프리랜서는 3.3%인 ${won(b.total)}(소득세 ${won(b.tax)} + 지방소득세 ${won(b.local)})을 떼고 ${won(b.net)}을 받습니다. 매달 이 금액을 받으면 1년에 ${won(y.total)}을 미리 내는 셈이고, 5월 종합소득세 신고에서 필요경비율에 따라 일부를 돌려받거나 더 냅니다. 같은 돈이 ${o.exempt ? '기타소득이면 과세최저한(건당 12만 5천원 이하)이라 세금이 없고' : `기타소득(강연료·원고료)으로 신고되면 8.8%인 ${won(o.total)}을 떼어 ${won(o.net)}`}, 직장인이 세전 월급으로 받으면 4대보험까지 떼고 ${won(emp.net)}입니다.`)}
-${hero({ label: '실수령액 (사업소득 3.3%)', value: b.net, sub: `${won(gross)}에서 ${won(b.total)} 원천징수 · 매달이면 연 ${won(y.net)}`, bars: [b.net / gross], legendL: `실수령 ${pct(b.net / gross)}`, legendR: '원천징수 3.3%' })}
+<h1 class="title">프리랜서 ${manwon(gross)}, 3.3%·2.2% 떼면</h1>
+<p class="meta">2027년 1월 1일부터 받는 돈은 2.2% · 2026년에 받는 돈은 3.3% · 4대보험은 지역가입자로 따로</p>
+${lead(`${manwon(gross)}을 받기로 한 프리랜서는 2027년 1월 1일부터 2.2%인 ${won(b.total)}(소득세 ${won(b.tax)} + 지방소득세 ${won(b.local)})을 떼고 ${won(b.net)}을 받습니다. 2026년 12월 31일까지 받는 돈은 3.3%를 떼어 ${won(b6.net)}입니다. 매달 이 금액을 받으면 1년에 ${won(y.total)}을 미리 내는 셈이고, 5월 종합소득세 신고에서 필요경비율에 따라 일부를 돌려받거나 더 냅니다. 같은 돈이 ${o.exempt ? '기타소득이면 과세최저한(건당 12만 5천원 이하)이라 세금이 없고' : `기타소득(강연료·원고료)으로 신고되면 8.8%인 ${won(o.total)}을 떼어 ${won(o.net)}`}, 직장인이 세전 월급으로 받으면 4대보험까지 떼고 ${won(emp.net)}입니다.`)}
+${hero({ label: '실수령액 (2027년부터 · 2.2%)', value: b.net, sub: `${won(gross)}에서 ${won(b.total)} 원천징수 · 매달이면 연 ${won(y.net)}`, bars: [b.net / gross], legendL: `실수령 ${pct(b.net / gross)}`, legendR: '원천징수 2.2%' })}
+${tiles([{ label: '2026년에 받으면 (3.3%)', value: b6.net }, { label: '2027년에 받으면 (2.2%)', value: b.net }, { label: '더 받는 돈', value: b.net - b6.net }])}
 ${ledger('원천징수 내역', '원', [
-  { label: '소득세', note: '지급액의 3%', value: b.tax },
-  { label: '지방소득세', note: '소득세의 10% (지급액의 0.3%)', value: b.local },
+  { label: '소득세', note: '지급액의 2%', value: b.tax },
+  { label: '지방소득세', note: '소득세의 10% (지급액의 0.2%)', value: b.local },
 ], { label: '원천징수 합계', value: b.total })}
 ${tiles([{ label: '매달이면 연 수입', value: y.gross }, { label: '연 원천징수', value: y.total }, { label: '연 실수령', value: y.net }])}
 ${section('기타소득이면 얼마', '강연료·원고료·자문료처럼 일시적인 용역은 필요경비 60%를 인정해 40%에 22%(소득세 20% + 지방소득세 2%)를 매겨 지급액의 8.8%가 됩니다 · 원', table(['소득 구분', '지급액', '필요경비', '소득세', '지방소득세', '실수령'], typeRows))}
-${section('실수령을 맞추려면 세전 얼마', `${won(gross)}을 손에 쥐려면 계약금액을 얼마로 써야 하나 · 세전 = 실수령 ÷ 0.967 (기타소득은 ÷ 0.912) · 원`, table(['소득 구분', '받고 싶은 실수령', '필요한 세전 금액', '원천징수'], backRows))}
+${section('실수령을 맞추려면 세전 얼마', `${won(gross)}을 손에 쥐려면 계약금액을 얼마로 써야 하나 · 세전 = 실수령 ÷ 0.978 (3.3%는 ÷ 0.967, 기타소득은 ÷ 0.912) · 원`, table(['소득 구분', '받고 싶은 실수령', '필요한 세전 금액', '원천징수'], backRows))}
 ${ad()}
-${section('5월 종합소득세 정산 예시', '수입에서 필요경비를 뺀 소득으로 다시 계산해 미리 낸 3.3%와 정산합니다. 필요경비율은 업종별 단순경비율(국세청 고시)이나 실제 경비로 정하며, 여기서는 60·70·80%를 가정하고 본인 기본공제만 반영했습니다', table(['필요경비율', '과세표준', '결정세액(지방 포함)', '정산'], freeSettleRows(y.gross, y.total)))}
+${section('5월 종합소득세 정산 예시', '수입에서 필요경비를 뺀 소득으로 다시 계산해 미리 낸 2.2%와 정산합니다. 필요경비율은 업종별 단순경비율(국세청 고시)이나 실제 경비로 정하며, 여기서는 60·70·80%를 가정하고 본인 기본공제만 반영했습니다', table(['필요경비율', '과세표준', '결정세액(지방 포함)', '정산'], freeSettleRows(y.gross, y.total)))}
 <div class="callout"><b>4대보험은 따로</b>: 프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 직접 냅니다(소득·재산 기준). 위 실수령에는 이 비용이 빠져 있습니다. 얼마인지는 <a href="/nhis/">건강보험료 계산기</a>에서 연소득으로 계산해 보세요.</div>
-${section('같은 돈을 직장인이 받으면', `세전 월급 ${won(gross)} 근로자의 실수령(식대 20만원 포함 기준)`, tiles([{ label: '직장인 실수령', value: emp.net }, { label: '프리랜서 실수령', value: b.net }, { label: '차이', value: b.net - emp.net }]) + `<p class="sub" style="margin-top:8px;font-size:12.5px;color:var(--muted)">직장인은 4대보험(회사가 절반 부담)과 소득세를 떼고, 프리랜서는 3.3%만 떼지만 보험료를 스스로 내고 퇴직금·연차·실업급여가 없습니다.</p>`)}
-${section('금액이 바뀌면', '사업소득 3.3% 실수령', chips(neighbors(FREE, mm, 3).map((x) => ({ label: short(x * 10000), value: FR.withholding(x * 10000).net, href: freeUrl(x), on: x === mm }))))}
+${section('같은 돈을 직장인이 받으면', `세전 월급 ${won(gross)} 근로자의 실수령(식대 20만원 포함 기준)`, tiles([{ label: '직장인 실수령', value: emp.net }, { label: '프리랜서 실수령', value: b.net }, { label: '차이', value: b.net - emp.net }]) + `<p class="sub" style="margin-top:8px;font-size:12.5px;color:var(--muted)">직장인은 4대보험(회사가 절반 부담)과 소득세를 떼고, 프리랜서는 2.2%만 떼지만 보험료를 스스로 내고 퇴직금·연차·실업급여가 없습니다.</p>`)}
+${section('금액이 바뀌면', '사업소득 2.2% 실수령', chips(neighbors(FREE, mm, 3).map((x) => ({ label: short(x * 10000), value: FR.withholding(x * 10000, 'business27').net, href: freeUrl(x), on: x === mm }))))}
 ${section('알아두면 좋은 것', null, FREE_TIPS)}
 ${section('이어서 계산하기', null, list([
   { href: '/freelance/', title: '프리랜서 3.3% 계산기', sub: '사업소득·기타소득과 세전↔실수령 역산' },
@@ -1754,26 +1765,26 @@ ${FREE_NOTE}`;
 function freelanceIndex() {
   const url = '/freelance/';
   const rows = FREE.map((mm) => {
-    const g = mm * 10000, b = FR.withholding(g), o = FR.withholding(g, 'other');
-    return { cells: [`<a href="${freeUrl(mm)}">${manwon(g)}</a>`, num(b.total), num(b.net), num(o.total), num(o.net), num(b.total * 12)] };
+    const g = mm * 10000, a = FR.withholding(g), b = FR.withholding(g, 'business27'), o = FR.withholding(g, 'other');
+    return { cells: [`<a href="${freeUrl(mm)}">${manwon(g)}</a>`, num(a.net), num(b.net), num(b.total), num(o.net)] };
   });
-  const ex = FR.withholding(3000000);
+  const ex = FR.withholding(3000000), e7 = FR.withholding(3000000, 'business27');
   const compareRows = [
-    { cells: ['원천징수율', '3.3% (소득세 3% + 지방 0.3%)', '8.8% (필요경비 60% 인정 후 22%)'] },
+    { cells: ['원천징수율', '2027년 2.2% (소득세 2% + 지방 0.2%) · 2026년 3.3%', '8.8% (필요경비 60% 인정 후 22%)'] },
     { cells: ['어떤 일', FR.TYPES.business.who, FR.TYPES.other.who] },
     { cells: ['필요경비', '원천징수 단계에서는 인정 없음', '총액의 60%를 인정'] },
-    { cells: ['300만원 받으면', `${won(FR.withholding(3000000).net)} 실수령`, `${won(FR.withholding(3000000, 'other').net)} 실수령`] },
-    { cells: ['세금이 없는 구간', '없음 (금액과 무관하게 3.3%)', `건당 ${won(FR.OTHER_MIN)} 이하 (기타소득금액 5만원 이하)`] },
+    { cells: ['300만원 받으면', `${won(e7.net)} 실수령 (2026년 ${won(ex.net)})`, `${won(FR.withholding(3000000, 'other').net)} 실수령`] },
+    { cells: ['세금이 없는 구간', '없음 (금액과 무관하게 뗌)', `건당 ${won(FR.OTHER_MIN)} 이하 (기타소득금액 5만원 이하)`] },
     { cells: ['5월 신고', '종합소득에 합산해 정산', `연 기타소득금액 ${manwon(FR.OTHER_SEPARATE)} 이하면 분리과세 선택 가능`] },
   ];
   const body = `
 ${crumb([['/', '홈'], [null, '프리랜서 3.3%']])}
-<h1 class="title">프리랜서 3.3% 원천징수 계산기 — 실수령과 세전 역산</h1>
-<p class="meta">사업소득 3.3% · 기타소득 8.8% · 세전↔실수령 양방향 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
-${lead(`프리랜서가 받는 사업소득은 소득세 3%와 지방소득세 0.3%를 합한 3.3%를 떼고 지급합니다. 300만원이면 ${won(ex.total)}을 떼고 ${won(ex.net)}을 받습니다. 강연료·원고료처럼 일시적인 일은 기타소득이라 필요경비 60%를 인정한 뒤 22%를 매겨 총액의 8.8%를 뗍니다. 어느 쪽이든 미리 내는 세금이라 다음 해 5월 종합소득세 신고로 정산합니다. 금액을 넣으면 실수령을, 실수령을 넣으면 계약금액을 거꾸로 계산합니다.`)}
+<h1 class="title">프리랜서 3.3% 계산기 — 2027년부터 2.2%</h1>
+<p class="meta">2027년 1월 1일부터 받는 돈은 2.2% · 2026년까지 3.3% · 기타소득 8.8% · 넣은 값은 이 기기 밖으로 나가지 않습니다</p>
+${lead(`프리랜서가 받는 돈에서 미리 떼는 세금이 <b>2027년 1월 1일부터 3.3%에서 2.2%로</b> 내려갑니다. 300만원이면 지금은 ${won(ex.total)}을 떼고 ${won(ex.net)}을 받고, 2027년부터는 ${won(e7.total)}을 떼고 ${won(e7.net)}을 받습니다. 기준은 일한 날이 아니라 돈을 받는 날입니다. 강연료·원고료처럼 일시적인 일은 기타소득이라 필요경비 60%를 인정한 뒤 22%를 매겨 총액의 8.8%를 뗍니다. 어느 쪽이든 미리 내는 세금이라 다음 해 5월 종합소득세 신고로 정산합니다. 금액을 넣으면 실수령을, 실수령을 넣으면 계약금액을 거꾸로 계산합니다.`)}
 <form class="quick ye-form" id="fr-form">
 <div class="ye-grid">
-<label class="ye-f"><span>소득 구분</span><select id="fr-type"><option value="business" selected>사업소득 (원천징수 3.3%)</option><option value="other">기타소득 (원천징수 8.8%)</option></select></label>
+<label class="ye-f"><span>소득 구분</span><select id="fr-type"><option value="business27" selected>2027년부터 받는 돈 (2.2%)</option><option value="business">2026년까지 받는 돈 (3.3%)</option><option value="other">강연료·원고료 (기타소득 8.8%)</option></select></label>
 <label class="ye-f"><span>계산 방향</span><select id="fr-mode"><option value="gross" selected>세전 금액 → 실수령</option><option value="net">실수령 → 세전 금액</option></select></label>
 <label class="ye-f"><span id="fr-label">세전 금액 (만원)</span><input id="fr-amount" type="text" inputmode="numeric" value="300"></label>
 </div>
@@ -1783,11 +1794,12 @@ ${lead(`프리랜서가 받는 사업소득은 소득세 3%와 지방소득세 0
 <div id="fr-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="fr-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="fr-link" href="${freeUrl(300)}">300만원 표로 →</a></p>
-${section('사업소득과 기타소득', '계속·반복해서 하는 일이면 사업소득, 일시적·우발적인 일이면 기타소득입니다', table(['구분', '사업소득 (3.3%)', '기타소득 (8.8%)'], compareRows))}
+${section('사업소득과 기타소득', '계속·반복해서 하는 일이면 사업소득, 일시적·우발적인 일이면 기타소득입니다', table(['구분', '사업소득', '기타소득 (8.8%)'], compareRows))}
 ${ad()}
-${section('금액별 원천징수와 실수령', '원 · 금액을 누르면 정산 예시와 직장인 비교', table(['지급액', '3.3% 공제', '사업소득 실수령', '8.8% 공제', '기타소득 실수령', '매달이면 연 공제'], rows))}
-${section('세전 금액 역산', '손에 쥐고 싶은 금액에서 거꾸로 구한 계약금액 (세전 = 실수령 ÷ 0.967, 기타소득은 ÷ 0.912) · 원', table(['받고 싶은 실수령', '사업소득 세전', '기타소득 세전'], [100, 200, 300, 500, 1000].map((mm) => { const t = mm * 10000; return { cells: [manwon(t), num(FR.grossUp(t).gross), num(FR.grossUp(t, 'other').gross)] }; })))}
+${section('금액별 원천징수와 실수령', '원 · 금액을 누르면 정산 예시와 직장인 비교', table(['지급액', '3.3% 떼면', '2.2% 떼면', '2.2% 금액', '기타소득 8.8%'], rows))}
+${section('세전 금액 역산', '손에 쥐고 싶은 금액에서 거꾸로 구한 계약금액 (2.2%는 실수령 ÷ 0.978, 3.3%는 ÷ 0.967, 기타소득은 ÷ 0.912) · 원', table(['받고 싶은 실수령', '2.2% (2027년)', '3.3% (2026년)', '기타소득'], [100, 200, 300, 500, 1000].map((mm) => { const t = mm * 10000; return { cells: [manwon(t), num(FR.grossUp(t, 'business27').gross), num(FR.grossUp(t).gross), num(FR.grossUp(t, 'other').gross)] }; })))}
 ${section('자주 묻는 것', null, `<div class="doc">
+<p><b>12월에 일하고 1월에 받으면 몇 %를 떼나요?</b> 2.2%입니다. 새 세율은 2027년 1월 1일 이후 돈을 주는 경우부터 적용됩니다. 회사가 12월 31일에 보냈다면 3.3%가 맞습니다.</p>
 <p><b>3.3%를 떼고 받았는데 5월에 또 내나요?</b> 다시 내는 것이 아니라 정산합니다. 1년 수입에서 경비와 공제를 뺀 소득으로 계산한 세금이 미리 낸 3.3%보다 적으면 차액을 돌려받고, 많으면 그만큼만 더 냅니다. 수입이 연 2,000만원 안팎이고 경비율이 높으면 대부분 환급입니다.</p>
 <p><b>사업자등록을 해야 하나요?</b> 계속·반복적으로 용역을 제공하면 원칙적으로 사업자등록 대상입니다. 다만 3.3% 원천징수만 받는 인적용역 프리랜서는 등록 없이도 5월 종합소득세 신고로 정리할 수 있습니다. 등록하면 세금계산서를 발행하고 부가가치세 신고 의무가 생깁니다(인적용역은 면세인 경우가 많습니다).</p>
 <p><b>지급명세서는 어디서 보나요?</b> 홈택스 '지급명세서 등 제출내역'에서 나에게 지급된 사업소득·기타소득과 원천징수 세액을 확인할 수 있습니다. 5월 신고 때 자동으로 채워지지만 누락이 있으면 직접 더해야 합니다.</p>
@@ -1802,7 +1814,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/rates/', title: `${YEAR}년 4대보험 요율표`, sub: '직장가입자 요율' },
 ]))}
 ${FREE_NOTE}`;
-  write(url, shell({ url, title: '프리랜서 3.3% 계산기 — 사업소득·기타소득 원천징수와 실수령 역산', desc: '프리랜서 사업소득 3.3%(소득세 3% + 지방소득세 0.3%)와 기타소득 8.8%(필요경비 60% 인정 후 22%)를 떼면 실수령이 얼마인지, 원하는 실수령을 받으려면 계약금액을 얼마로 써야 하는지 계산합니다. 금액별 표와 5월 종합소득세 정산 예시, 직장인 실수령 비교.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/freelance.js'] }));
+  write(url, shell({ url, title: '프리랜서 3.3% 계산기 — 2027년부터 2.2%, 실수령과 계약금액', desc: '프리랜서 원천징수가 2027년 1월 1일 지급분부터 3.3%에서 2.2%로 내려갑니다. 3.3%·2.2%와 기타소득 8.8%를 떼면 실수령이 얼마인지, 원하는 실수령을 받으려면 계약금액을 얼마로 써야 하는지 계산합니다. 금액별 표와 5월 종합소득세 정산 예시, 직장인 실수령 비교.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/freelance.js'] }));
 }
 
 /* ---------- 연장·야간·휴일수당 ---------- */
@@ -2058,6 +2070,8 @@ const UPDATES = [
   { date: '2026-12-26', text: '생활에서 자주 쓰는 계산기 네 개를 더했습니다. <a href="/percent/">퍼센트</a>(증감률·할인·부가세), <a href="/pyeong/">평수</a>, <a href="/prepay-fee/">중도상환수수료</a>, <a href="/split/">더치페이</a>입니다.' },
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
+  { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
+  { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a> 계산기를 더했습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
   { date: '2026-11-28', text: '<a href="/yearend/result/">연말정산 결과 보는 법</a>을 더했습니다 — 2월에 받는 원천징수영수증의 결정세액·기납부세액을 넣으면 차감징수세액과 지방소득세까지 합친 환급·추가 납부액, 10만원 넘는 추가 납부의 분납(소득세법 제137조 제4항), 같은 총급여의 보통 결정세액과 비교를 보여 줍니다. 11월부터 3월까지 상단 메뉴에 연말정산을 두고, 연봉·월급 금액 페이지에서 <a href="/yearend/4000/">연봉별 연말정산</a> 페이지로 바로 이어지게 했습니다.' },
@@ -3611,14 +3625,14 @@ ${EL_NOTE}`;
 /* ---------- 근로장려금·자녀장려금 ---------- */
 const range = (a, b, step) => { const out = []; for (let v = a; v <= b; v += step) out.push(v); return out; };
 const EITC_TYPES = ['single', 'one', 'dual'];
-const EITC_WAGES = { single: range(500, 2100, 100), one: range(500, 3100, 100), dual: range(500, 4300, 100) };   /* 맞벌이는 2025년 귀속부터 4,400만원 미만 */
+const EITC_WAGES = { single: range(500, 2100, 100), one: range(500, 3100, 100), dual: range(500, 4300, 100) };
 const eitcUrl = (t, m) => m ? `/eitc/${t}/${m}/` : `/eitc/${t}/`;
 const EITC_NOTE = `<p class="note">조세특례제한법 제100조의2~제100조의13(${EI.EITC_ASOF} 기준)의 산식으로 계산한 예상액입니다. 실제 지급액은 국세청이 부부 합산 총소득, 가구원 재산(전년 6월 1일 기준), 사업소득의 업종별 조정률, 다른 거주자의 부양자녀 여부를 심사해 확정합니다. 참고용이며 홈택스 '장려금 미리보기'와 국세청 장려금 상담센터(1566-3636)에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
 const EITC_TIPS = `<div class="doc">
 <p><b>신청은 5월, 지급은 8월 말.</b> 정기 신청 기간은 5월 1일~31일이고 심사를 거쳐 8월 말에 신청할 때 적은 계좌로 들어옵니다. 기간을 놓치면 6월 1일~11월 30일에 기한 후 신청을 할 수 있지만 산정액의 5%가 깎이고 지급도 신청한 달부터 넉 달 안으로 늦어집니다.</p>
 <p><b>근로소득만 있으면 반기 신청도 됩니다.</b> 상반기 소득분은 9월 1~15일에 신청해 12월 말에 산정액의 35%를 먼저 받고, 하반기분은 다음 해 3월 1~15일에 신청해 6월 말에 나머지를 정산받습니다. 사업소득이나 종교인소득이 있으면 5월 정기 신청만 할 수 있습니다.</p>
 <p><b>신청 방법.</b> 국세청이 5월 초 안내문(모바일·우편)을 보내면 홈택스·손택스(앱)·ARS 1544-9944에서 개별인증번호로 1~2분 만에 끝납니다. 안내문이 없어도 요건이 되면 홈택스 '장려금 신청'에서 직접 신청할 수 있습니다. 심사 결과와 지급 예정액은 홈택스 '장려금 심사 진행 상황'에서 봅니다.</p>
-<p><b>'총급여액 등'은 근로소득 총급여 + 사업소득 수입금액 × 업종별 조정률 + 종교인소득입니다.</b> 회사 원천징수영수증의 총급여(비과세 제외)가 기준이고, 신청 자격을 볼 때는 여기에 이자·배당·연금·기타소득까지 더한 부부 합산 총소득이 단독 2,200만, 홑벌이 3,200만, 맞벌이 4,400만원 미만이어야 합니다(맞벌이는 2025년 귀속부터, 자녀장려금은 7,000만원 미만).</p>
+<p><b>'총급여액 등'은 근로소득 총급여 + 사업소득 수입금액 × 업종별 조정률 + 종교인소득입니다.</b> 회사 원천징수영수증의 총급여(비과세 제외)가 기준이고, 신청 자격을 볼 때는 여기에 이자·배당·연금·기타소득까지 더한 부부 합산 총소득이 단독 2,200만, 홑벌이 3,200만, 맞벌이 4,400만원 미만이어야 합니다(자녀장려금은 7,000만원 미만). 2027년에 번 돈부터는 2,600만·3,700만·5,200만원 미만으로 넓어집니다.</p>
 <p><b>재산은 부채를 빼지 않고 더합니다.</b> 전년 6월 1일 기준 가구원 전체의 주택·토지·건물(시가표준액), 승용차, 전세보증금, 예금·주식·보험 등을 더한 금액이 2.4억원 미만이어야 하고, 1.7억원 이상이면 절반만 받습니다. 대출이 있어도 빼 주지 않으니 전세보증금이 큰 가구는 재산 요건에 걸리기 쉽습니다.</p>
 <p><b>받지 못하는 경우.</b> 전년 12월 31일 기준 대한민국 국적이 아닌 사람(배우자나 부양자녀가 한국 국적이면 가능), 다른 거주자의 부양자녀인 사람, 변호사·의사·회계사 같은 전문직 사업자는 대상에서 빠집니다.</p>
 </div>`;
@@ -3632,7 +3646,7 @@ const eitcReqRows = (T) => [
   { cells: ['총급여액 등', `${manwon(T.limit)} 미만 (근로장려금) · 자녀장려금은 ${manwon(EI.CTC.limit)} 미만`] },
   { cells: ['총소득 기준금액', `부부 합산 ${manwon(T.limit)} 미만 (근로·사업·종교인·이자·배당·연금·기타소득 합계)`] },
   { cells: ['재산', `전년 6월 1일 기준 가구원 합계 ${manwon(EI.PROPERTY_LIMIT)} 미만 · ${manwon(EI.PROPERTY_HALF)} 이상이면 50% 감액`] },
-  { cells: ['부양자녀', '18세 미만(2025년 귀속은 2007년 1월 2일 이후 출생) · 연 소득 100만원 이하 · 자녀장려금은 1인당'] },
+  { cells: ['부양자녀', '18세 미만(2027년 신청은 2008년 1월 2일 이후 출생) · 연 소득 100만원 이하 · 자녀장려금은 1인당'] },
   { cells: ['신청', '5월 1~31일 정기 (홈택스·손택스·ARS 1544-9944) · 기한 후 6월 1일~11월 30일 (5% 감액)'] },
   { cells: ['지급', '8월 말 · 반기 신청은 12월 말(35%)과 6월 말(정산)'] },
 ];
@@ -3710,6 +3724,7 @@ ${crumb([['/', '홈'], [null, '근로장려금']])}
 ${lead(`근로장려금은 일은 하지만 소득이 적은 가구에 국세청이 해마다 한 번 현금으로 주는 돈입니다. 총급여액 등이 단독 가구 2,200만원, 홑벌이 3,200만원, 맞벌이 4,400만원 미만이고 가구원 재산이 2.4억원 미만이면 대상이며, 총급여 1,500만원 홑벌이 가구는 ${won(ex.work)}, 18세 미만 자녀가 1명 있으면 자녀장려금 ${won(ex.perChild)}을 더해 ${won(ex.total)}을 받습니다. 5월 1~31일에 홈택스·손택스로 신청하면 8월 말에 들어옵니다.`)}
 <form class="quick ye-form" id="ei-form">
 <div class="ye-grid">
+<label class="ye-f"><span>언제 번 돈인가요</span><select id="ei-year"><option value="2026" selected>2026년 (2027년 5월 신청)</option><option value="2027">2027년 (2028년 5월 신청)</option></select></label>
 <label class="ye-f"><span>가구 유형</span><select id="ei-type"><option value="single">단독 가구 (배우자·부양자녀·70세 이상 부모 없음)</option><option value="one" selected>홑벌이 가구 (배우자 총급여 300만 미만 또는 부양자녀·부모)</option><option value="dual">맞벌이 가구 (부부 모두 총급여 300만 이상)</option></select></label>
 ${inp('ei-wage', '총급여액 등 (연 · 만원)', 1500)}
 ${inp('ei-prop', '가구 재산 합계 (만원)', 10000)}
@@ -3721,11 +3736,12 @@ ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
 <div id="ei-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 연 1회</span></div><div id="ei-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="ei-link" href="${eitcUrl('one', 1500)}">총급여 1,500만원 홑벌이 표로 →</a></p>
+${section('2027년에 번 돈부터 더 받아요', '2028년 5월 신청분, 반기 신청은 2027년 9월부터 · 자녀장려금은 그대로', table(['가구 유형', '최대 금액', '소득 기준'], EITC_TYPES.map((t) => { const T = EI.TYPES[t], N = EI.typeAt(t, 2027); return { cells: [T.label, `${manwon(T.max)} → <b>${manwon(N.max)}</b>`, `${manwon(T.limit)} → <b>${manwon(N.limit)}</b> 미만`] }; })) + `<p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831" target="_blank" rel="noopener">조세특례제한법(법률 제22152호, 2026년 12월 22일 공포)</a> 제100조의3·제100조의5. 그전에 번 돈은 예전 기준으로 계산합니다(부칙 제61조).</p>`)}
 ${section('가구 유형별 산정 구간', `${EI.EITC_ASOF} · 총급여액 등 기준`, table(['가구 유형', '점증 (비례)', '최대 지급', '점감', '대상 아님'], EITC_TYPES.map((t) => { const T = EI.TYPES[t]; return { cells: [`<a href="${eitcUrl(t)}">${T.label}</a>`, `${manwon(T.phaseIn)} 미만`, `${manwon(T.phaseIn)}~${manwon(T.flatTo)} · <b>${manwon(T.max)}</b>`, `${manwon(T.flatTo)}~${manwon(T.limit)}`, `${manwon(T.limit)} 이상`] }; })))}
 ${ad()}
 ${section('총급여별 근로장려금', '원 · 재산 1.7억원 미만 · 금액을 누르면 계산 흐름과 자녀장려금 합계', table(['총급여액 등', '단독', '홑벌이', '맞벌이'], gridRows))}
 ${section('자녀장려금', '18세 미만 부양자녀 1명당 · 총급여 홑벌이 2,100만원·맞벌이 2,500만원 미만이면 100만원, 7,000만원까지 점감 (최소 50만원)', table(['총급여액 등', '홑벌이 1명', '맞벌이 1명', '홑벌이 2명', '맞벌이 2명'], ctcRows))}
-${section('신청·지급 일정', '2026년 (2025년 소득분)', table(['구분', '신청 기간', '지급', '비고'], [
+${section('신청·지급 일정', '2027년 (2026년에 번 돈)', table(['구분', '신청 기간', '지급', '비고'], [
   { cells: ['정기 신청', '5월 1일 ~ 5월 31일', '8월 말', '근로·사업·종교인소득 모두'] },
   { cells: ['기한 후 신청', '6월 1일 ~ 11월 30일', '신청 후 4개월 안', '산정액의 5% 감액'] },
   { cells: ['반기 신청 (상반기분)', '9월 1일 ~ 9월 15일', '12월 말', '근로소득만 · 산정액의 35%'] },
@@ -3741,7 +3757,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, EITC_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/monthly/', title: '월급 실수령액표', sub: '총급여로 한 달 실수령 보기' }, { href: '/yearend/', title: '연말정산 미리보기', sub: '환급 예상액' }, { href: '/baby-benefit/', title: '출산·양육 지원금', sub: '자녀가 있으면 함께 받는 것' }, { href: '/minimum-wage/', title: `${YEAR}년 최저임금`, sub: '최저임금 월급은 어느 구간인지' }]))}
 ${EITC_NOTE}`;
-  write(url, shell({ url, title: `근로장려금 계산기 — 단독·홑벌이·맞벌이 총급여별 예상액과 자녀장려금 (2026년 신청)`, desc: '가구 유형과 총급여액 등, 재산, 부양자녀 수를 넣으면 근로장려금과 자녀장려금 예상액을 계산합니다. 단독 최대 165만, 홑벌이 285만, 맞벌이 330만, 자녀 1명당 100만원. 2025년 귀속 산정 구간, 재산 감액, 5월 신청·8월 지급 일정과 반기 신청.', body, nav: 'salary', scripts: ['/js/engine.js', '/js/eitc.js'] }));
+  write(url, shell({ url, title: `근로장려금 계산기 — 단독·홑벌이·맞벌이 총급여별 예상액과 자녀장려금 (2027년 신청)`, desc: '가구 유형과 총급여액 등, 재산, 부양자녀 수를 넣으면 근로장려금과 자녀장려금 예상액을 계산합니다. 단독 최대 165만, 홑벌이 285만, 맞벌이 330만, 자녀 1명당 100만원. 2027년에 번 돈부터 최대 180만·310만·360만원으로 오르는 내용, 재산 감액, 5월 신청·8월 지급 일정과 반기 신청.', body, nav: 'salary', scripts: ['/js/engine.js', '/js/eitc.js'] }));
 }
 
 /* ---------- 국민연금 예상 수령액 ---------- */
@@ -3915,7 +3931,7 @@ function capIndex() {
   const body = `
 ${crumb([['/', '홈'], [null, '양도소득세']])}
 <h1 class="title">양도소득세 계산기 — 주택 양도가·취득가별 세금과 1세대 1주택 비과세</h1>
-<p class="meta">${CG.CAP_ASOF} 소득세법 · 12억 비과세 · 장기보유특별공제 · 단기세율 · 다주택 중과 옵션 · 지방소득세 포함 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
+<p class="meta">${CG.CAP_ASOF}에 파는 집 · 12억 비과세 · 장기보유특별공제 · 다주택 중과 · 지방소득세 포함 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
 ${lead(`양도소득세는 양도가액에서 취득가액과 필요경비를 빼 양도차익을 구하고, 여기서 장기보유특별공제와 기본공제 250만원을 뺀 과세표준에 6~45% 누진세율을 곱한 뒤 지방소득세 10%를 더한 금액입니다. 1세대 1주택을 2년 이상 보유(조정대상지역 취득분은 2년 거주)하고 12억원 이하에 팔면 전액 비과세이고, 12억원을 넘으면 초과 비율만큼만 과세합니다. 15억원에 판 9억원 집(보유·거주 5년)은 1주택이면 ${won(ex.one.total)}, 비과세 요건이 안 되면 ${won(ex.gen.total)}입니다. 보유 1년 미만은 70%, 2년 미만은 60% 단일세율입니다.`)}
 <form class="quick ye-form" id="cg-form">
 <div class="ye-grid">
@@ -3925,14 +3941,20 @@ ${inp('cg-exp', '필요경비 (만원)', 3000)}
 ${inp('cg-hold', '보유기간 (년)', 5)}
 ${inp('cg-live', '거주기간 (년)', 5)}
 <label class="ye-f"><span>주택 수</span><select id="cg-house"><option value="1">1세대 1주택</option><option value="2">2주택</option><option value="3">3주택 이상</option></select></label>
+<label class="ye-f"><span>언제 파나요</span><select id="cg-year"><option value="2026">2026년</option><option value="2027" selected>2027년</option></select></label>
 </div>
-<div class="ye-checks"><label><input type="checkbox" id="cg-adj"> 조정대상지역에서 취득 (비과세에 거주 2년 필요)</label><label><input type="checkbox" id="cg-sur"> 조정대상지역 다주택 중과 적용 (유예 ${CG.SURCHARGE_UNTIL} 종료)</label></div>
+<div class="ye-checks"><label><input type="checkbox" id="cg-adj"> 조정대상지역에서 취득 (비과세에 거주 2년 필요)</label><label><input type="checkbox" id="cg-sur"> 조정대상지역 다주택 중과 적용 (유예 ${CG.SURCHARGE_UNTIL} 종료)</label><label id="cg-relief-l" hidden><input type="checkbox" id="cg-relief"> 한시 완화 요건을 갖춘 집 (+5%p · +10%p)</label></div>
 </form>
 <div class="hero"><div class="hero-label">총 세액 (양도소득세 + 지방소득세)</div><div class="hero-num"><span class="num" id="cg-total">0</span><span class="unit">원</span></div><div class="hero-sub" id="cg-sub">계산 중</div></div>
 <div class="tiles"><div class="tile"><small>양도차익</small><span class="num" id="cg-gain">0</span></div><div class="tile"><small>양도소득세</small><span class="num" id="cg-tax">0</span></div><div class="tile"><small>지방소득세</small><span class="num" id="cg-local">0</span></div></div>
 <div id="cg-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원</span></div><div id="cg-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="cg-link" href="${capUrl(150000, 90000)}">양도가 15억 · 취득가 9억 표로 →</a></p>
+${section('2027년부터 바뀌는 것', '2026년 12월 22일 공포', `<div class="doc">
+<p><b>10년 넘게 산 1주택은 2,500만원을 빼 줍니다.</b> 2027년 1월 1일부터 파는 집이고 30억원 이하일 때입니다. 지금은 250만원입니다.</p>
+<p><b>다주택 중과가 잠시 줄어듭니다.</b> 조정대상지역 2주택은 +20%p 대신 2027년 +5%p, 2028년 +10%p, 3주택 이상은 +30%p 대신 +10%p, +15%p입니다. 보유기간 같은 요건은 시행령에서 정합니다.</p>
+<p><b>2028년부터는 오래 산 기간이 중요해집니다.</b> 장기보유특별공제가 거주기간 중심으로 바뀌고 공제액에 한도가 생깁니다(2028년 20억원, 2029년부터 10억원). 이 계산기는 2027년까지 파는 집에 맞습니다.</p>
+</div><p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292829" target="_blank" rel="noopener">소득세법(법률 제22151호)</a> 제95조·제103조·제104조와 부칙 제1조·제13조·제14조.</p>`)}
 ${section('세율', `${CG.CAP_ASOF} 소득세법 제104조 · 지방소득세 10% 별도`, table(['과세표준', '세율', '누진공제'], CG.BRACKETS.map(([lim, r, sub], i) => ({ cells: [i === 0 ? `${manwon(lim)} 이하` : lim === Infinity ? `${manwon(CG.BRACKETS[i - 1][0])} 초과` : `${manwon(CG.BRACKETS[i - 1][0])} 초과 ${manwon(lim)} 이하`, pct(r, 0), sub ? num(sub) : '—'] })).concat([{ cells: ['보유 1년 미만 (주택·입주권·분양권)', '70%', '단일세율'] }, { cells: ['보유 1년 이상 2년 미만', '60%', '단일세율'] }, { cells: ['조정대상지역 2주택 · 3주택 이상', '기본세율 + 20%p · + 30%p', `유예 ${CG.SURCHARGE_UNTIL} 종료`] }])))}
 ${section('장기보유특별공제율', '소득세법 제95조 · 보유 3년 이상부터', table(['보유기간', '일반 (표1)', '1세대 1주택 보유분 (표2)', '1세대 1주택 거주분 (표2)'], [3, 4, 5, 6, 7, 8, 9, 10, 15].map((y) => ({ cells: [y === 15 ? '15년 이상' : y === 10 ? '10년 이상' : `${y}년`, pct(CG.longTermRate(y, 0, 1).rate, 0), pct(CG.longTermRate(y, 0, 2).hold, 0), pct(CG.longTermRate(y, y, 2).live, 0)] }))))}
 <p class="sub" style="margin-top:8px">표2는 양도가액 12억원 초과 1세대 1주택에 거주 2년 이상일 때 적용하며 보유분과 거주분을 더해 최대 80%입니다. 중과 대상 다주택은 공제가 없습니다.</p>

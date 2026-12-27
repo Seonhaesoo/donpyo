@@ -5,6 +5,7 @@ import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY } f
 import { netPay, grossForNet } from './tax.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
+import { dailyBenefit, benefitDays } from './unemploy.mjs';
 
 const W = (n) => num(Math.round(n)) + '원';
 const ASK = { ask: '숫자를 넣으면 바로 나와요' };
@@ -45,7 +46,63 @@ export function compound({ base = 0, add = 0, rate, years, tax = false }) {
 /* 두 배가 되는 데 걸리는 햇수 */
 export const doubleYears = (rate) => Math.log(2) / (12 * Math.log(1 + rate / 1200));
 
+/* 물타기 — 산 값과 수량을 더해 평균. target 이면 그 평균까지 더 사야 하는 수량 */
+export function averaging({ price, qty, price2, qty2 }) {
+  const cost = price * qty + price2 * qty2, n = qty + qty2, avg = n ? cost / n : 0;
+  return { cost, n, avg, down: price ? avg / price - 1 : 0, now: price2 * n - cost, rateNow: cost ? price2 * n / cost - 1 : 0, rise: price2 ? avg / price2 - 1 : 0 };
+}
+export const sharesFor = ({ price, qty, price2, target }) => ((target - price2) * (target - price) < 0 ? Math.ceil(qty * (price - target) / (target - price2) - 1e-9) : 0);
+/* 연금계좌 세액공제 — 소득세법 제59조의3: 연금저축 600만 · 퇴직연금 합쳐 900만, 총급여 5,500만 이하 15% 그 밖 12%, 2027년에 넣는 돈부터 청년(시행령)의 퇴직연금분은 15% */
+export const PENSION_SAVE_MAX = 6000000, PENSION_ALL_MAX = 9000000;
+export function pensionSaving({ gross, save, irp, young = false }) {
+  const a = Math.min(save, PENSION_SAVE_MAX), b = Math.min(irp, PENSION_ALL_MAX - a), low = gross <= 55000000;
+  const rate = low ? 0.15 : 0.12, rateIrp = low || young ? 0.15 : 0.12, tax = Math.round(a * rate + b * rateIrp);
+  return { a, b, rate, rateIrp, tax, local: Math.floor(tax / 10), total: tax + Math.floor(tax / 10), room: PENSION_ALL_MAX - a - b };
+}
+/* 조기재취업수당 — 고용보험법 제64조: 소정급여일수 절반 이상 남기고 재취업, 구직급여일액 × 남은 일수 ÷ 2 */
+export const earlyJob = ({ daily, days, left }) => ({ ok: left * 2 >= days, amount: Math.floor(daily * left / 2) });
+
 export function workView(kind, v) {
+  if (kind === 'averaging') {
+    if (!(v.price > 0) || !(v.qty > 0) || !(v.price2 > 0) || !(v.qty2 >= 0)) return ASK;
+    const r = averaging(v), P = (x) => num(x < 1000 ? Math.round(x * 100) / 100 : Math.round(x)), S = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + (Math.abs(x) * 100).toFixed(1) + '%';
+    const steps = [0.5, 1, 2, 3, 5].map((m) => { const q = v.qty >= 2 ? Math.round(v.qty * m) : Math.round(v.qty * m * 1e6) / 1e6, x = averaging({ ...v, qty2: q }); return [`${num(q)}주`, manwon(Math.round(q * v.price2)), P(x.avg), S(x.rise)]; });
+    return { label: '새 평균 단가', value: P(r.avg), unit: '원', sub: v.qty2 ? `처음 ${P(v.price)}원에서 ${S(r.down)}` : '더 사는 수량을 넣어 보세요',
+      tiles: [['모두 산 돈', W(r.cost)], ['모두 가진 수량', num(r.n) + '주'], ['지금 손익', (r.now < 0 ? '−' : '') + W(Math.abs(r.now))], ['본전까지 올라야 하는 폭', r.rise > 0 ? S(r.rise) : '이미 본전 위']],
+      head: ['더 사면', '드는 돈', '평균 단가', '본전까지'], rows: steps };
+  }
+  if (kind === 'discount') {
+    if (!(v.price > 0) || v.rate == null) return ASK;
+    if (v.rate < 0 || v.rate > 100 || (v.more || 0) < 0 || (v.more || 0) > 100) return { ask: '할인율은 0~100% 사이로 넣어 주세요' };
+    const one = v.price * (1 - v.rate / 100), more = v.more || 0, two = one * (1 - more / 100), off = v.price - two, all = off / v.price * 100;
+    return { label: more ? `${v.rate}% 할인에 ${more}% 더 할인하면` : `${v.rate}% 할인하면`, value: num(Math.round(two)), unit: '원', sub: `${W(off)} 싸게 사요`,
+      tiles: more ? [['첫 할인 뒤', W(one)], ['두 번 합친 할인율', `${Math.round(all * 10) / 10}%`]] : [], head: ['할인율', '내는 돈', '싸게 사는 돈'], rows: [10, 20, 30, 40, 50, 60, 70, 80].map((p) => [`${p}%`, W(v.price * (1 - p / 100)), W(v.price * p / 100)]) };
+  }
+  if (kind === 'irp') {
+    if (!(v.pay > 0) || !((v.save || 0) + (v.irp || 0) > 0)) return ASK;
+    if (v.pay > 1e6) return { ask: '연봉을 만원 단위로 넣어 주세요 (5,000만원이면 5,000)' };
+    const o = { gross: v.pay * 10000, save: (v.save || 0) * 10000, irp: (v.irp || 0) * 10000, young: v.young === '1' }, r = pensionSaving(o), over = o.save + o.irp - r.a - r.b;
+    return { label: '연말정산에서 줄어드는 세금', value: num(r.total), unit: '원', sub: `공제율 ${r.rate === r.rateIrp ? pc(r.rate) : `연금저축 ${pc(r.rate)}, IRP ${pc(r.rateIrp)}`}에 지방소득세 10%까지`,
+      tiles: [['공제되는 연금저축', manwon(r.a) || '0원'], ['공제되는 IRP', manwon(r.b) || '0원'], r.room ? ['더 채울 수 있는 돈', manwon(r.room)] : ['한도', '900만원 다 채움'], over ? ['공제 안 되는 돈', manwon(over)] : ['넣은 돈의', `${(r.total / (o.save + o.irp) * 100).toFixed(1)}%`]],
+      head: ['넣은 돈', '연금저축만', 'IRP 합치면'], rows: [3000000, 4000000, 6000000, 9000000].map((x) => [manwon(x), W(pensionSaving({ ...o, save: x, irp: 0 }).total), W(pensionSaving({ ...o, save: 0, irp: x }).total)]) };
+  }
+  if (kind === 'early') {
+    if (!(v.pay > 0) || !(v.used >= 0)) return ASK;
+    if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
+    const d = dailyBenefit(v.pay * 10000).daily, days = benefitDays(+v.years, v.senior === '1'), left = Math.max(0, days - v.used), r = earlyJob({ daily: d, days, left });
+    const base = [['하루 실업급여', W(d)], ['받을 수 있는 날', `${days}일`], ['남은 날', `${left}일`]];
+    if (!r.ok) return { label: '조기재취업수당', value: '0', unit: '원', sub: `절반인 ${Math.ceil(days / 2)}일 이상 남기고 취업해야 받아요`, tiles: base, head: [], rows: [] };
+    return { label: '다시 취업해서 12개월을 채우면', value: num(r.amount), unit: '원', sub: `하루 ${W(d)} × 남은 ${left}일의 절반`, tiles: [...base, ['그동안 받은 실업급여', W(d * Math.min(v.used, days))]],
+      head: ['받은 날', '남은 날', '조기재취업수당'], rows: [14, 30, 45, 60, 75, 90, 105, 120, 135].filter((u) => (days - u) * 2 >= days).map((u) => [`${u}일`, `${days - u}일`, W(earlyJob({ daily: d, days, left: days - u }).amount)]) };
+  }
+  if (kind === 'ordinary') {
+    if (!(v.pay > 0)) return ASK;
+    if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
+    const m = (v.pay + (v.fixed || 0) + (v.bonus || 0) / 12) * 10000, h = m / MONTH_HOURS, day = h * 8;
+    return { label: '한 시간 통상임금', value: num(Math.round(h)), unit: '원', sub: `한 달 통상임금 ${W(m)} ÷ 209시간`,
+      tiles: [['하루 통상임금 (8시간)', W(day)], ['연차수당 하루', W(day)], ['해고예고수당 (30일)', W(day * 30)], ['한 달 통상임금', W(m)]],
+      head: ['1시간 더 일하면', '배율', '받는 돈'], rows: [['연장근로', 1.5], ['밤 10시~아침 6시 연장', 2], ['휴일 8시간까지', 1.5], ['휴일 8시간 넘게', 2]].map(([t, x]) => [t, `${x}배`, W(h * x)]) };
+  }
   if (kind === 'insurance') {
     if (!(v.pay > 0)) return ASK;
     if (v.pay > 1e6) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };

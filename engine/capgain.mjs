@@ -8,7 +8,14 @@
  * 기본 계산은 중과가 없는 경우(조정대상지역 밖 주택 등, 표1 공제 적용), 옵션(multi = 2 | 3)일 때 조정대상지역 중과.
  * 미반영: 취득가액 환산·감정, 상속·증여 취득분, 비거주자, 분양권·입주권, 일시적 2주택 특례, 거주 2년 이상 3년 미만 8% 공제, 장기임대 특례. */
 
-export const CAP_ASOF = '2025년';
+/* 2027년부터 바뀌는 것 — 법률 제22151호(2026.12.22 공포)
+ *  · 제103조제1항 단서: 1세대 1주택, 보유 중 거주 10년 이상, 양도가액 30억 이하 → 기본공제 2,500만원(2027.1.1 양도분부터)
+ *  · 제104조제8항: 보유기간 등 대통령령 요건을 갖춘 조정대상지역 다주택은 2027년 양도 +5%p(3주택 이상 +10%p), 2028년 +10%p(+15%p). 부칙 제14조로 2026.5.10~12.31 양도분도 2027년 이후 신고하면 +5%p·+10%p
+ *  · 장기보유특별공제 → 장기거주 소득공제는 2028.1.1 양도분부터(제95조, 부칙 제1조제1호) — 여기서는 계산하지 않는다 */
+export const CAP_ASOF = '2026~2027년';
+export const BASIC_LONG_LIVE = 25000000;
+export const LONG_LIVE_PRICE = 3000000000;
+export const SURCHARGE_RELIEF = { 2: 0.05, 3: 0.1 };
 export const EXEMPT_PRICE = 1200000000;      /* 1세대 1주택 비과세 상한 (양도가액) */
 export const BASIC_DEDUCTION = 2500000;      /* 양도소득 기본공제 (연 1회) */
 export const SURCHARGE_UNTIL = '2026년 5월 9일';   /* 중과 유예가 끝난 날 — 문구는 "유예 종료"로 쓴다 */
@@ -55,9 +62,10 @@ export function capitalGains(i = {}) {
   const lt = longTermRate(hold, live, table);
   const ltd = Math.round(taxableGain * lt.rate);
   const income = taxableGain - ltd;                                   /* 양도소득금액 */
-  const basic = Math.min(income, BASIC_DEDUCTION);
+  const longLive = (i.year || 2026) === 2027 && oneHouse && !multi && live >= 10 && sale <= LONG_LIVE_PRICE;
+  const basic = Math.min(income, longLive ? BASIC_LONG_LIVE : BASIC_DEDUCTION);
   const base = Math.max(0, income - basic);                           /* 과세표준 */
-  const surcharge = multi ? SURCHARGE[multi] : 0;
+  const surcharge = multi ? (i.relief ? SURCHARGE_RELIEF : SURCHARGE)[multi] : 0;
   const short = SHORT_RATES.find(([y]) => hold < y);
   let tax, rate, sub = 0, kind;
   const b = bracketOf(base);
@@ -73,7 +81,7 @@ export function capitalGains(i = {}) {
     sale, cost, expense, holdYears: hold, liveYears: live, oneHouse, adjusted, multi,
     gain, exempt, fullyExempt, exemptGain: gain - taxableGain, taxableGain,
     ltTable: lt.table, ltHold: lt.hold, ltLive: lt.live, ltRate: lt.rate, ltd,
-    income, basic, base, kind, rate, surcharge, sub, tax, local, total: tax + local,
+    income, basic, longLive, relief: !!(multi && i.relief), base, kind, rate, surcharge, sub, tax, local, total: tax + local,
     effective: gain ? (tax + local) / gain : 0,
   };
 }

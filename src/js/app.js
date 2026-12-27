@@ -173,11 +173,11 @@
       var cp = nearest(G.carP || [first], man(first)), cn = nearest(G.carN || [60], months || (years ? years * 12 : 60));
       return { href: '/car-loan/' + cp + '/' + cn + '/', label: '차값 ' + fmtMan(cp) + '원 · ' + cn + '개월 할부' };
     }
-    if (/프리|3\.3|8\.8|사업소득|기타소득|원천징수/.test(t)) {
+    if (/프리|3\.3|2\.2%|8\.8|사업소득|기타소득|원천징수/.test(t)) {
       var frOther = /기타소득|8\.8|강연|원고|자문/.test(t);
       if (bigFirst == null) return { href: '/freelance/' + (frOther ? '?t=other' : ''), label: frOther ? '기타소득 8.8% 계산기' : '프리랜서 3.3% 계산기' };
       var fm = nearest(G.free || [bigFirst], bigFirst);
-      return { href: '/freelance/' + fm + '/', label: fmtMan(fm) + '원 ' + (frOther ? '기타소득 8.8%' : '프리랜서 3.3%') + ' 실수령' };
+      return { href: '/freelance/' + fm + '/', label: fmtMan(fm) + '원 ' + (frOther ? '기타소득 8.8%' : '프리랜서 3.3%·2.2%') + ' 실수령' };
     }
     if (/연차|근속/.test(t)) {
       var ay = pick(t, /(\d+)\s*년/);

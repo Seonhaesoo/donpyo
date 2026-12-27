@@ -109,7 +109,7 @@ ${section('이어서 계산하기', null, list([
 
   /* ---------- 월세 세액공제 ---------- */
   {
-    const url = '/wolse/', MOD = '2026-11-28';
+    const url = '/wolse/', MOD = '2026-12-27';
     const SAL = [2800, 3500, 4000, 4500, 5000, 6000, 7000, 8000];
     const cell = (a, r) => { const x = WS.wolseCredit({ annual: a * 10000, rent: r }); return x.eligible ? num(x.save) : '대상 아님'; };
     const rows = SAL.map((a) => ({ cells: [`${num(a)}만`, cell(a, 500000), cell(a, 700000), cell(a, 900000)] }));
@@ -126,13 +126,15 @@ ${inp('ws-annual', '연봉 (세전 · 만원)', '4,500')}
 ${inp('ws-rent', '월세 (한 달 · 만원)', '60')}
 ${inp('ws-months', '올해 낸 달 수', '12')}
 ${inp('ws-dep', '부양가족 수 (본인 포함)', '1')}
+<label class="ye-f"><span>언제 낸 월세</span><select id="ws-year"><option value="2026" selected>2026년 (이번 연말정산)</option><option value="2027">2027년 (다음 연말정산)</option></select></label>
 </div>
-<div class="ye-checks"><label><input type="checkbox" id="ws-ok" checked> 무주택 세대주(또는 요건을 갖춘 세대원·배우자)이고, 계약서 주소로 전입신고를 했다</label></div>
+<div class="ye-checks"><label><input type="checkbox" id="ws-ok" checked> 무주택 세대주(또는 요건을 갖춘 세대원·배우자)이고, 계약서 주소로 전입신고를 했다</label><label id="ws-youth-l" hidden><input type="checkbox" id="ws-youth"> 청년이에요 (나이 기준은 시행령에서 정함)</label></div>
 <p class="sub" style="margin-top:4px">식대 비과세 월 20만원, 카드를 연봉의 40% 쓴 것으로 보고 결정세액을 어림합니다. 정확한 금액은 연말정산 미리보기의 내 숫자로 보세요.</p>
 </form>
 <div class="hero"><div class="hero-label" id="ws-label">실제로 줄어드는 세금 (지방소득세 포함)</div><div class="hero-num"><span class="num" id="ws-result">0</span><span class="unit">원</span></div><div class="hero-sub" id="ws-sub">계산 중</div></div>
 <div id="ws-tips"></div>
 ${section('연봉·월세별로 줄어드는 세금', '원 · 1년 12개월 · 본인 1인 · 카드 연봉의 40% · 지방소득세 포함 · 결정세액과 표준세액공제를 반영한 실제 차이', table(['연봉', '월세 50만', '월세 70만', '월세 90만'], rows) + '<p class="sub">연봉이 낮을수록 낼 세금 자체가 적어 공제를 다 받지 못합니다. 월세 90만원은 1년 1,080만원이라 1,000만원까지만 셉니다.</p>')}
+${section('2027년에 내는 월세부터', '2026년 12월 22일 공포 · 2028년 초 연말정산에서 받음', table(['', '2026년에 낸 월세', '2027년에 낸 월세'], [{ cells: ['1년 한도', '1,000만원', '<b>1,400만원</b>'] }, { cells: ['공제율', '17% · 총급여 5,500만원 넘으면 15%', '같음 · <b>청년은 8,000만원까지 17%</b>'] }]) + `<p class="note">${ext('https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831', '조세특례제한법(법률 제22152호)')} 제95조의2와 부칙 제55조. 청년 우대는 2029년까지이고 나이는 시행령에서 정합니다.</p>`)}
 ${section('받을 수 있는 사람', '조세특례제한법 제95조의2', `<div class="doc">
 <p><b>① 무주택 세대주</b>: 12월 31일 기준으로 세대원 모두 집이 없어야 합니다. 세대주가 주택 관련 공제를 받지 않았다면 요건을 갖춘 세대원도 받을 수 있고, 2026년 지급분부터는 다른 시·군·구에 따로 사는 배우자도 요건을 갖추면 공제받습니다(부부 합쳐 1,000만원 한도).</p>
 <p><b>② 소득</b>: 총급여 8,000만원 이하(종합소득이 있으면 종합소득금액 7,000만원 이하).</p>
@@ -151,7 +153,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/yearend/result/', title: '연말정산 결과 보는 법', sub: '2월 원천징수영수증 읽기' },
 ]))}
 <p class="note">${ext('https://www.law.go.kr/법령/조세특례제한법', '조세특례제한법')} 제95조의2(월세액에 대한 세액공제)와 이 사이트의 연말정산 계산(근로소득공제·기본공제·보험료 특별소득공제·카드 공제·근로소득세액공제·표준세액공제)으로 어림한 값입니다. 다른 세액공제(자녀·연금계좌·의료비 등)가 많으면 결정세액이 줄어 월세 공제를 다 받지 못할 수 있습니다. <a href="/method/">계산 기준 보기</a></p>`;
-    const title = '월세 세액공제 계산기 — 연봉·월세별 실제 환급액, 17%·15%·1,000만원 한도 (2026년 귀속)';
+    const title = '월세 세액공제 계산기 — 연봉·월세별 실제 환급액, 2027년 한도 1,400만원';
     const desc = `월세 세액공제를 바로 계산합니다. 총급여 5,500만원 이하 17%, 8,000만원 이하 15%, 연 1,000만원 한도에 내 결정세액과 표준세액공제까지 반영한 실제로 줄어드는 세금. 연봉 4,500만원·월세 60만원이면 ${won(e45.save)}. 받을 수 있는 사람과 신청법.`;
     write(url, shell({ url, modified: MOD, title, desc, body, nav: 'yearend', scripts: ['/js/engine.js', '/js/wolse.js'] }));
   }

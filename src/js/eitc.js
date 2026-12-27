@@ -13,9 +13,9 @@
   if (q.get('w')) $('ei-wage').value = q.get('w');
 
   function calc() {
-    var type = $('ei-type').value, wageMan = val('ei-wage'), wage = wageMan * 10000, prop = val('ei-prop') * 10000, kids = val('ei-kids');
-    var T = D.TYPES[type];
-    var r = D.eitc({ type: type, wage: wage, property: prop, children: kids });
+    var type = $('ei-type').value, year = +$('ei-year').value, wageMan = val('ei-wage'), wage = wageMan * 10000, prop = val('ei-prop') * 10000, kids = val('ei-kids');
+    var T = D.eitcTypeAt(type, year);
+    var r = D.eitc({ year: year, type: type, wage: wage, property: prop, children: kids });
     $('ei-total').textContent = num(r.total);
     $('ei-sub').textContent = T.label + ' · 총급여액 등 ' + manwon(wage) + ' · ' + (r.factor === 0 ? '재산 2.4억원 이상이라 지급 제외' : r.factor === 0.5 ? '재산 1.7억원 이상이라 50% 감액' : phaseLabel(r.phase) + ' 구간') + ' · 연 1회';
     $('ei-work').textContent = num(r.work);
@@ -37,6 +37,8 @@
     }
     $('ei-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>합계</span><span class="num">' + num(r.total) + '</span></div>';
     var tips = [];
+    if (year < 2027) { var nx = D.eitc({ year: 2027, type: type, wage: wage, property: prop, children: kids }).total; if (nx > r.total) tips.push('2027년에도 똑같이 벌면 2028년에는 <b>' + won(nx) + '</b>으로 ' + won(nx - r.total) + ' 더 받습니다.'); }
+    else tips.push('2027년에 번 돈은 2028년 5월에 신청합니다. 근로소득만 있으면 2027년 9월 반기 신청부터 이 금액으로 계산합니다.');
     if (type === 'single' && kids > 0) tips.push('단독 가구는 부양자녀가 없는 가구입니다. 18세 미만 자녀가 있으면 홑벌이(배우자 총급여 300만원 미만)나 맞벌이 가구를 골라야 자녀장려금이 계산됩니다.');
     if (r.phase === 'over') tips.push('총급여액 등이 ' + manwon(T.limit) + ' 이상이라 근로장려금 대상이 아닙니다.' + (type !== 'single' ? ' 자녀장려금은 총급여 7,000만원 미만까지 부양자녀 1명당 최소 50만원을 받습니다.' : ''));
     if (r.factor === 0) tips.push('가구원 재산 합계가 2.4억원 이상이면 근로장려금과 자녀장려금 모두 받지 못합니다. 전세보증금·자동차·예금도 재산에 들어가고 대출은 빼지 않습니다.');
@@ -45,7 +47,7 @@
     if (r.phase === 'flat') tips.push('최대 지급 구간입니다. 총급여 ' + manwon(T.flatTo) + '을 넘으면 줄기 시작해 ' + manwon(T.limit) + '에서 0이 됩니다.');
     $('ei-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
     var link = $('ei-link');
-    if (r.phase === 'over' || !wageMan) { link.hidden = true; }
+    if (r.phase === 'over' || !wageMan || year > 2026) { link.hidden = true; }
     else { var nw = Math.max(500, Math.min(MAX[type], Math.round(wageMan / 100) * 100)); link.hidden = false; link.href = '/eitc/' + type + '/' + nw + '/'; link.textContent = '총급여 ' + manwon(nw * 10000) + ' ' + SHORT[type] + ' 표로 →'; }
   }
   Array.prototype.forEach.call(document.querySelectorAll('#ei-form input, #ei-form select'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });

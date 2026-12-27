@@ -442,6 +442,24 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(AN.toDate('2025-13-01') === null && AN.toDate('2025-02-30') === null && AN.toDate('') === null, '잘못된 날짜는 null');
 }
 
+/* 2026-12-27 세법 개정(2026.12.22 공포)과 새 계산기 */
+{
+  const E = await import('../engine/eitc.mjs'), WL = await import('../engine/wolse.mjs'), C = await import('../engine/capgain.mjs'), W = await import('../engine/work.mjs');
+  const f7 = FR.withholding(3000000, 'business27');
+  ok(f7.tax === 60000 && f7.local === 6000 && f7.net === 2934000 && FR.withholding(FR.grossUp(3000000, 'business27').gross, 'business27').net === 3000000, '2027년 프리랜서 2.2%');
+  ok(E.workCredit(2000000, 'single', 2027).raw === 900000 && E.workCredit(9000000, 'single', 2027).raw === 1800000 && E.workCredit(17500000, 'single', 2027).raw === 900000 && E.workCredit(26000000, 'single', 2027).raw === 0, '2027년 근로장려금 단독 180만·2,600만');
+  ok(E.workCredit(14000000, 'one', 2027).raw === 3100000 && E.workCredit(25500000, 'one', 2027).raw === 1550000 && E.workCredit(18000000, 'dual', 2027).raw === 3600000 && E.workCredit(35000000, 'dual', 2027).raw === 1800000, '2027년 홑벌이 310만·맞벌이 360만');
+  ok(E.eitc({ type: 'dual', wage: 17000000 }).work === 3300000, '2026년에 번 돈은 예전 기준');
+  const wl = (o) => WL.wolseCredit({ annual: 70000000, rent: 1300000, ...o });
+  ok(wl({}).max === 1500000 && wl({ year: 2027 }).max === 2100000 && wl({ year: 2027, youth: true }).max === 2380000 && wl({ year: 2026, youth: true }).max === 1500000, '월세 한도 1,400만 · 청년 17%');
+  const cg = (o) => C.capitalGains({ sale: 2e9, cost: 1e9, holdYears: 12, liveYears: 12, oneHouse: true, ...o });
+  ok(cg({ year: 2027 }).basic === 25000000 && cg({ year: 2026 }).basic === 2500000 && cg({ year: 2027, liveYears: 9 }).basic === 2500000 && cg({ year: 2027, sale: 3.1e9 }).basic === 2500000, '10년 거주 30억 이하 기본공제 2,500만');
+  ok(C.capitalGains({ sale: 1e9, cost: 5e8, holdYears: 5, multi: 2, relief: true }).surcharge === 0.05 && C.capitalGains({ sale: 1e9, cost: 5e8, holdYears: 5, multi: 3, relief: true }).surcharge === 0.1, '다주택 한시 완화 +5%p·+10%p');
+  ok(W.averaging({ price: 50000, qty: 100, price2: 40000, qty2: 100 }).avg === 45000 && W.sharesFor({ price: 50000, qty: 100, price2: 40000, target: 45000 }) === 100 && W.sharesFor({ price: 50000, qty: 100, price2: 40000, target: 40000 }) === 0, '물타기');
+  ok(W.pensionSaving({ gross: 5e7, save: 6e6, irp: 3e6 }).total === 1485000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6 }).total === 1188000 && W.pensionSaving({ gross: 8e7, save: 9e6, irp: 0 }).a === 6000000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6, young: true }).tax === 1170000, '연금저축·IRP');
+  ok(W.earlyJob({ daily: 66048, days: 150, left: 75 }).ok && !W.earlyJob({ daily: 66048, days: 150, left: 74 }).ok && W.earlyJob({ daily: 60000, days: 150, left: 100 }).amount === 3000000, '조기재취업수당');
+  ok(W.workView('discount', { price: 100000, rate: 30, more: 10 }).value === '63,000' && W.workView('ordinary', { pay: 209, fixed: 0, bonus: 0 }).value === '10,000', '할인율·통상임금');
+}
 /* 프리랜서 원천징수 — 소득세법 §127·§129·§84 */
 {
   const b = FR.withholding(3000000);
@@ -571,7 +589,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(B.eitc({ type: 'one', wage: 15000000, children: 1 }).total === 3691660 && B.pension({ avgIncome: 3000000, years: 20 }).monthly === 665800 && B.eitc({ type: 'dual', wage: 20000000 }).work === EI.eitc({ type: 'dual', wage: 20000000 }).work && B.nhisEmployee(200000000).health === 9183480, '번들 eitc · pension · nhis 상한');
   ok(B.capitalGains({ sale: 1500000000, cost: 900000000, expense: 30000000, holdYears: 5, liveYears: 5, oneHouse: true }).total === 11061600 && B.carCost({ price: 30000000 }).monthly === 873520 && B.carTax(1598).total === 290836, '번들 capitalGains · carCost · carTax');
   ok(B.annualDays(5) === 17 && B.annualPay(3000000, 10).total === AN.annualPay(3000000, 10).total && B.prorated('2025-07-01').days1 === 7.6 && B.annualByFiscal('2024-07-01', 2028).days === 16, '번들 annualDays · annualPay · prorated');
-  ok(B.withholding(3000000).net === FR.withholding(3000000).net && B.withholding(3000000, 'other').net === 2736000 && B.grossUp(2901000).gross === 3000000 && Object.keys(B.FREE_TYPES).join() === 'business,other' && Object.keys(B.TYPES).join() === 'single,one,dual', '번들 withholding · grossUp — 기타소득 TYPES 가 근로장려금 TYPES 를 덮지 않음');
+  ok(B.withholding(3000000).net === FR.withholding(3000000).net && B.withholding(3000000, 'other').net === 2736000 && B.grossUp(2901000).gross === 3000000 && Object.keys(B.FREE_TYPES).join() === 'business,business27,other' && B.withholding(3000000, 'business27').net === 2934000 && Object.keys(B.TYPES).join() === 'single,one,dual', '번들 withholding · grossUp — 기타소득 TYPES 가 근로장려금 TYPES 를 덮지 않음');
   ok(B.nhisEmployee(3000000).employee === NH.employee(3000000).employee && B.nhisLocal({ income: 30000000 }).total === 203360 && B.propertyPoints(300000000) === 100 && B.POINT_VALUE === 211.5, '번들 nhisEmployee · nhisLocal · propertyPoints');
   ok(B.jongbu(2000000000).total === 2275200 && B.jongbu(3000000000, { age: 70, years: 10 }).total === JB.jongbu(3000000000, { age: 70, years: 10 }).total && B.propertyTax(1500000000).total === 3429000, '번들 jongbu · propertyTax');
   ok(B.bonusWithholding({ monthly: 3500000, nontax: 200000, bonus: 3500000, months: 12 }).tax === 410760 && B.bonusWithholding({ monthly: 3500000, nontax: 200000, bonus: 3500000, months: 12 }).net === 2874320 && B.BONUS_LAW === '소득세법 시행령 제146조', '번들 bonusWithholding');

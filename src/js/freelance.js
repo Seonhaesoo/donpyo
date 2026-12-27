@@ -11,6 +11,8 @@
   var AMOUNTS = G.free || (function () { var o = [50]; for (var i = 100; i <= 1000; i += 50) o.push(i); return o; })();
   var nearest = function (arr, v) { if (!arr || !arr.length) return v; return arr.reduce(function (a, b) { return Math.abs(b - v) < Math.abs(a - v) ? b : a; }); };
   var q = new URL(location.href).searchParams;
+  /* 2026년 안에는 3.3%, 2027년부터 2.2%가 처음 값 */
+  if (new Date().getFullYear() < 2027) $('fr-type').value = 'business';
   if (q.get('t') && D.FREE_TYPES[q.get('t')]) $('fr-type').value = q.get('t');
   if (q.get('m') === 'net') $('fr-mode').value = 'net';
   if (q.get('a')) $('fr-amount').value = q.get('a');
@@ -27,7 +29,7 @@
     $('fr-tax').textContent = num(r.tax);
     $('fr-local').textContent = num(r.local);
     $('fr-total').textContent = num(r.total);
-    $('fr-sub').textContent = T.short + ' · 원천징수 ' + (other ? '8.8%' : '3.3%') + ' · ' + (mode === 'net' ? '실수령 ' + won(net) + '을 받으려면 계약금액 ' + won(gross) : won(gross) + '에서 ' + won(r.total) + ' 공제') + (r.exempt ? ' · 과세최저한이라 원천징수 없음' : '');
+    $('fr-sub').textContent = T.short + ' · 원천징수 ' + pct(T.total, 1) + ' · ' + (mode === 'net' ? '실수령 ' + won(net) + '을 받으려면 계약금액 ' + won(gross) : won(gross) + '에서 ' + won(r.total) + ' 공제') + (r.exempt ? ' · 과세최저한이라 원천징수 없음' : '');
 
     var rows = [row(mode === 'net' ? '필요한 계약금액 (세전)' : '계약금액 (세전)', num(gross), T.label)];
     if (other) {
@@ -39,8 +41,8 @@
         rows.push(row('지방소득세 (소득세의 10%)', num(r.local), '총액의 0.8%'));
       }
     } else {
-      rows.push(row('소득세 (지급액의 3%)', num(r.tax), ''));
-      rows.push(row('지방소득세 (소득세의 10%)', num(r.local), '지급액의 0.3%'));
+      rows.push(row('소득세 (지급액의 ' + pct(T.taxRate, 0) + ')', num(r.tax), ''));
+      rows.push(row('지방소득세 (소득세의 10%)', num(r.local), '지급액의 ' + pct(T.localRate, 1)));
     }
     rows.push(row('원천징수 합계', num(r.total), r.rate ? pct(r.rate, 1) : '0%'));
     var y = D.freelanceYearly(gross, type);
@@ -49,8 +51,8 @@
 
     var tips = [];
     if (r.exempt) tips.push('기타소득은 건당 지급액이 ' + won(D.OTHER_MIN) + ' 이하이면 기타소득금액이 5만원 이하라 과세최저한(소득세법 제84조)에 걸려 세금을 떼지 않습니다.');
-    if (other && !r.exempt) tips.push('기타소득은 필요경비 60%를 인정해 40%에만 22%(소득세 20% + 지방소득세 2%)를 매기므로 총액의 8.8%입니다. 같은 금액이 사업소득이면 3.3%인 ' + won(D.withholding(gross).total) + '만 뗍니다.');
-    if (!other) tips.push('사업소득 3.3%는 미리 내는 세금입니다. 다음 해 5월 종합소득세 신고에서 1년 수입에서 필요경비와 공제를 뺀 소득으로 다시 계산해 환급받거나 더 냅니다.');
+    if (other && !r.exempt) tips.push('기타소득은 필요경비 60%를 인정해 40%에만 22%(소득세 20% + 지방소득세 2%)를 매기므로 총액의 8.8%입니다. 같은 금액이 사업소득이면 2027년부터 2.2%인 ' + won(D.withholding(gross, 'business27').total) + '만 뗍니다.');
+    if (!other) tips.push((type === 'business' ? '2027년 1월 1일부터 받으면 2.2%만 떼어 ' + won(D.withholding(gross, 'business27').net) + '을 받습니다. ' : '보험 모집·방문판매·음료품 배달·의료보건 용역은 2027년에도 3.3%를 뗍니다. ') + '원천징수는 미리 내는 세금입니다. 다음 해 5월 종합소득세 신고에서 1년 수입에서 필요경비와 공제를 뺀 소득으로 다시 계산해 환급받거나 더 냅니다.');
     if (other && y.net > 7500000) tips.push('연 기타소득 총액이 750만원(기타소득금액 300만원)을 넘으면 분리과세를 고를 수 없고 종합소득에 합산해 신고해야 합니다.');
     tips.push('프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 따로 냅니다. 위 실수령에는 그 비용이 빠져 있으니 <a href="/nhis/">건강보험료 계산기</a>에서 연소득으로 확인해 보세요.');
     $('fr-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');

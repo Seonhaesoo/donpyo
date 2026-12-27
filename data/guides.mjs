@@ -55,14 +55,14 @@ export const GUIDES = [
     body: (c) => `
 <p>4대보험은 국민연금, 건강보험(장기요양보험 포함), 고용보험, 산재보험입니다. 근로자 명세서에는 네 항목이 찍히지만 산재보험은 사업주가 전액 내므로 실제로 월급에서 빠지는 것은 세 보험 네 항목입니다. ${c.YEAR}년 기준 요율은 다음과 같습니다.</p>
 ${c.table(['보험', '근로자', '사업주', '기준·비고'], [
-  ['국민연금', c.pct(c.R0.pension, 2), c.pct(c.R0.pension, 2), `기준소득월액 ${c.num(c.R0.pensionMin)}~${c.num(c.R0.pensionMax)}원 (${c.R0.pensionLimitPeriod} 적용 · 1~6월은 ${c.num(c.R0.pensionMinH1)}~${c.num(c.R0.pensionMaxH1)}원)`],
+  ['국민연금', c.pct(c.R0.pension, 2), c.pct(c.R0.pension, 2), `기준소득월액 ${c.num(c.R0.pensionMin)}~${c.num(c.R0.pensionMax)}원 (${c.R0.pensionLimitPeriod} 적용${c.R0.pensionMinH1 ? ` · 1~6월은 ${c.num(c.R0.pensionMinH1)}~${c.num(c.R0.pensionMaxH1)}원` : ''})`],
   ['건강보험', c.pct(c.R0.health, 3), c.pct(c.R0.health, 3), `보험료율 ${c.pct(c.R0.health * 2, 2)}를 절반씩`],
   ['장기요양보험', `건강보험료의 ${c.pct(c.R0.care, 2)}`, '같은 비율', '건강보험료에 곱함'],
   ['고용보험', c.pct(c.R0.employment, 1), '0.9% + 0.25~0.85%', '사업주는 고용안정·직업능력개발 요율 추가'],
   ['산재보험', '없음', '업종별 0.6~18.5%', '전액 사업주 부담'],
 ])}
 <h2>국민연금 — 상한이 있고 매년 오른다</h2>
-<p>국민연금 보험료는 기준소득월액에 요율을 곱합니다. 기준소득월액은 월 소득에서 천원 미만을 자른 값인데 하한 ${c.num(c.R0.pensionMin)}원, 상한 ${c.num(c.R0.pensionMax)}원이 있어 월급이 상한을 넘으면 보험료가 더 늘지 않습니다. 상한과 하한은 매년 7월에 조정되며, 이 값은 ${c.R0.pensionLimitPeriod}에 적용되는 것입니다(${c.YEAR}년 1~6월 급여는 하한 ${c.num(c.R0.pensionMinH1)}원·상한 ${c.num(c.R0.pensionMaxH1)}원이라 상한을 넘는 월급은 상반기 보험료가 조금 적습니다). 2025년 3월 국민연금법 개정으로 총 보험료율이 9%에서 13%까지 매년 0.5%포인트씩 오르기 때문에 근로자 부담은 ${c.PREV}년 ${c.pct(c.R1.pension, 2)}에서 ${c.YEAR}년 ${c.pct(c.R0.pension, 2)}가 됐고 2033년 6.5%에 이릅니다. 월급 300만원이면 매년 7,500원씩(회사 부담까지 합치면 1만 5천원) 실수령이 줄어드는 셈입니다.</p>
+<p>국민연금 보험료는 기준소득월액에 요율을 곱합니다. 기준소득월액은 월 소득에서 천원 미만을 자른 값인데 하한 ${c.num(c.R0.pensionMin)}원, 상한 ${c.num(c.R0.pensionMax)}원이 있어 월급이 상한을 넘으면 보험료가 더 늘지 않습니다. 상한과 하한은 매년 7월에 조정되며, 이 값은 ${c.R0.pensionLimitPeriod}에 적용되는 것입니다${c.R0.pensionMinH1 ? `(${c.YEAR}년 1~6월 급여는 하한 ${c.num(c.R0.pensionMinH1)}원·상한 ${c.num(c.R0.pensionMaxH1)}원이라 상한을 넘는 월급은 상반기 보험료가 조금 적습니다)` : ''}. 2025년 3월 국민연금법 개정으로 총 보험료율이 9%에서 13%까지 매년 0.5%포인트씩 오르기 때문에 근로자 부담은 ${c.PREV}년 ${c.pct(c.R1.pension, 2)}에서 ${c.YEAR}년 ${c.pct(c.R0.pension, 2)}가 됐고 2033년 6.5%에 이릅니다. 월급 300만원이면 매년 7,500원씩(회사 부담까지 합치면 1만 5천원) 실수령이 줄어드는 셈입니다.</p>
 <h2>건강보험과 장기요양보험</h2>
 <p>건강보험은 보수월액에 보험료율 ${c.pct(c.R0.health * 2, 2)}를 곱해 근로자와 사업주가 절반씩 냅니다. 장기요양보험은 따로 계산하지 않고 건강보험료에 ${c.pct(c.R0.care, 2)}를 곱합니다. 명세서에서 장기요양보험료가 건강보험료의 8분의 1쯤인 이유입니다. 두 요율은 매년 연말에 다음 해 값이 정해지며 ${c.YEAR}년 건강보험료율은 ${c.PREV}년 ${c.pct(c.R1.health * 2, 2)}에서 소폭 올랐습니다.</p>
 <h2>고용보험</h2>

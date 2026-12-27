@@ -633,7 +633,7 @@ function salaryIndex() {
   const a42 = netPay({ annual: 42000000, nontax: NT }), b42 = NY_ON ? netNY({ annual: 42000000, nontax: NT }) : null;
   const body = `
 ${crumb([['/', '홈'], [null, '연봉 실수령액']])}
-<h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액 계산기` : `${YEAR}년 연봉 실수령액표`}</h1>
+<h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액 계산기` : `${YEAR}년 연봉 실수령액 계산기`}</h1>
 ${payCalc({ kind: 'salary', pages: SALARIES, y1: YEAR, y2: NY, man: 4200, now: a42, next: b42, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면 월 실수령액이 조금 줄어듭니다. 연봉 4,200만원이면 ${YEAR}년 월 ${won(a42.net)}에서 ${NY}년 월 <b>${won(b42.net)}</b>으로 ${won(a42.net - b42.net)} 적어집니다. 연봉을 누르면 부양가족·비과세별 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
 <p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
@@ -645,7 +645,7 @@ ${NY_ON
 ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/salary/', title: `${NY}년 연봉 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 세전 월급·월 공제·실수령` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}`;
   write('/salary/', shell({ url: '/salary/',
-    title: NY_ON ? `연봉 실수령액 계산기 ${NY} — 세후 월급과 연봉별 실수령액표, ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표 — 2,000만원부터 3억원까지`,
+    title: NY_ON ? `연봉 실수령액 계산기 ${NY} — 세후 월급과 연봉별 실수령액표, ${YEAR}년과 비교` : `연봉 실수령액 계산기 ${YEAR} — 세후 월급과 연봉별 실수령액표`,
     desc: NY_ON ? `${NY}년 연봉별 월 실수령액을 ${YEAR}년과 한 표에 정리했습니다. ${nyShort()} 반영 — 연봉 4,200만원은 ${YEAR}년 월 ${won(a42.net)}, ${NY}년 월 ${won(b42.net)}. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.` : `${YEAR}년 연봉별 월 실수령액을 한 표로 정리했습니다. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.`,
     body, nav: 'salary', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
@@ -698,7 +698,7 @@ function monthlyIndex() {
   const a300 = netPay({ monthly: 3000000, nontax: NT }), b300 = NY_ON ? netNY({ monthly: 3000000, nontax: NT }) : null;
   const body = `
 ${crumb([['/', '홈'], [null, '월급 실수령액']])}
-<h1 class="title">${NY_ON ? `${NY}년 월급 실수령액 계산기` : `${YEAR}년 월급 실수령액표`}</h1>
+<h1 class="title">${NY_ON ? `${NY}년 월급 실수령액 계산기` : `${YEAR}년 월급 실수령액 계산기`}</h1>
 ${payCalc({ kind: 'monthly', pages: MONTHLIES, y1: YEAR, y2: NY, man: 300, now: a300, next: b300, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 월급이 그대로면 실수령액이 조금 줄어듭니다. 세전 월급 300만원이면 ${YEAR}년 ${won(a300.net)}에서 ${NY}년 <b>${won(b300.net)}</b>으로 ${won(a300.net - b300.net)} 적어집니다. 월급을 누르면 4대보험·소득세 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
 <p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
@@ -710,7 +710,7 @@ ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/monthly/', title: `${NY}년 월급 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 월 공제·실수령·연봉 환산` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}
 ${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '중도 입사·퇴사 월급', sub: '달 중간에 들어가거나 나올 때' }, { href: '/overtime/', title: '연장·야간·휴일수당', sub: '더 일한 시간은 얼마' }, { href: '/bonus/', title: '성과급 실수령', sub: '세금 떼면 얼마 남나' }]))}`;
   write('/monthly/', shell({ url: '/monthly/',
-    title: NY_ON ? `월급 실수령액 계산기 ${NY} — 월급별 실수령액표, 4대보험·소득세` : `${YEAR}년 월급 실수령액표 — 150만원부터 1,000만원까지`,
+    title: NY_ON ? `월급 실수령액 계산기 ${NY} — 월급별 실수령액표, 4대보험·소득세` : `월급 실수령액 계산기 ${YEAR} — 세금 떼고 얼마, 월급별 실수령액표`,
     desc: NY_ON ? `${NY}년 세전 월급별 실수령액을 ${YEAR}년과 나란히, 150만원부터 1,000만원까지 10만원 단위로 정리했습니다. ${nyShort()} 반영 — 월급 300만원은 ${YEAR}년 ${won(a300.net)}, ${NY}년 ${won(b300.net)}. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.` : `${YEAR}년 세전 월급별 실수령액을 10만원 단위로 정리했습니다. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.`,
     body, nav: 'monthly', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
@@ -1130,7 +1130,7 @@ ${crumb([['/', '홈'], [null, '계산 기준']])}
 <h2>실수령액</h2>
 <p>실수령액 = 세전 월급 − (국민연금 + 건강보험 + 장기요양보험 + 고용보험 + 소득세 + 지방소득세). 보험료와 세금은 세전 월급에서 비과세(식대 등)를 뺀 과세 급여를 기준으로 계산합니다. 연봉 페이지는 연봉 ÷ 12를 세전 월급으로 봅니다.</p>
 ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
-  { cells: ['국민연금 (근로자)', pct(R1.pension, 2), pct(R0.pension, 2), `기준소득월액 ${num(R0.pensionMin)}~${num(R0.pensionMax)}원 (${R0.pensionLimitPeriod} 적용 · ${YEAR}년 1~6월은 ${num(R0.pensionMinH1)}~${num(R0.pensionMaxH1)}원) · <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 안내</a>`] },
+  { cells: ['국민연금 (근로자)', pct(R1.pension, 2), pct(R0.pension, 2), `기준소득월액 ${num(R0.pensionMin)}~${num(R0.pensionMax)}원 (${R0.pensionLimitPeriod} 적용${R0.pensionMinH1 ? ` · ${YEAR}년 1~6월은 ${num(R0.pensionMinH1)}~${num(R0.pensionMaxH1)}원` : ''}) · <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 안내</a>`] },
   { cells: ['건강보험 (근로자)', pct(R1.health, 3), pct(R0.health, 3), `보험료율 ${pct(R0.health * 2, 2)}의 절반 · <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 결정</a>`] },
   { cells: ['장기요양', pct(R1.care, 2), pct(R0.care, 2), `건강보험료에 곱함 (소득 대비 0.9448% ÷ 7.19%) · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">건보공단 안내</a>`] },
   { cells: ['고용보험 (근로자)', pct(R1.employment, 1), pct(R0.employment, 1), `<a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a>`] },
@@ -1219,10 +1219,10 @@ ${vatProMethod()}
 <h3>실수령액 (소득세·4대보험·최저임금)</h3>
 <ul>
 <li>근로소득 간이세액표 — <a href="${SOURCES.ganyiPdf}" target="_blank" rel="noopener">법제처 소득세법 시행령 별표 2 PDF (2026.2.27 개정, 대통령령 제36129호)</a> · <a href="${SOURCES.lawIncomeDecree}" target="_blank" rel="noopener">소득세법 시행령 현행 조문</a>(제146조 상여등에 대한 징수세액 — 성과급·상여금 계산기) · <a href="${SOURCES.ntsWithholding}" target="_blank" rel="noopener">국세청 근로소득 원천징수 방법(간이세액표·80/100/120%)</a></li>
-<li>국민연금 — <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 ${YEAR}년도 기준소득월액 상·하한액 조정 안내 (${R0.pensionLimitPeriod} 하한 ${num(R0.pensionMin)}원·상한 ${num(R0.pensionMax)}원)</a> · <a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 (보험료율 9.5%, 2033년 13%까지 인상 일정)</a> · <a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a></li>
-<li>건강보험·장기요양 — <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 ${YEAR}년 건강보험료율 7.19%로 결정 (2025.8.28 건정심)</a> · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">국민건강보험공단 ${YEAR}년도 보험료율 기준 안내 (장기요양 0.9448%, 부과점수당 ${NH.POINT_VALUE}원)</a> · <a href="${SOURCES.lawHealth}" target="_blank" rel="noopener">국민건강보험법</a> 제69조~제73조·<a href="${SOURCES.lawHealthDecree}" target="_blank" rel="noopener">시행령</a>(월 보험료 하한 ${num(NH.PREMIUM_MIN)}원·상한 ${num(NH.PREMIUM_MAX)}원) · <a href="${SOURCES.lawCare}" target="_blank" rel="noopener">노인장기요양보험법</a> 제9조</li>
+<li>국민연금 — <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 2026년도 기준소득월액 상·하한액 조정 안내 (${R0.pensionLimitPeriod} 하한 ${num(R0.pensionMin)}원·상한 ${num(R0.pensionMax)}원)</a> · <a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 (보험료율 9.5%, 2033년 13%까지 인상 일정)</a> · <a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a></li>
+<li>건강보험·장기요양 — <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 2026년 건강보험료율 7.19%로 결정 (2025.8.28 건정심)</a> · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">국민건강보험공단 2026년도 보험료율 기준 안내 (장기요양 0.9448%, 부과점수당 ${NH.POINT_VALUE}원)</a> · <a href="${SOURCES.lawHealth}" target="_blank" rel="noopener">국민건강보험법</a> 제69조~제73조·<a href="${SOURCES.lawHealthDecree}" target="_blank" rel="noopener">시행령</a>(월 보험료 하한 ${num(NH.PREMIUM_MIN)}원·상한 ${num(NH.PREMIUM_MAX)}원) · <a href="${SOURCES.lawCare}" target="_blank" rel="noopener">노인장기요양보험법</a> 제9조</li>
 <li>고용보험·구직급여 — <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조(임금일액 상한 11만 3,500원 → 구직급여 상한 ${num(U.upperOf(YEAR))}원, 대통령령 제35934호 2026.1.1 시행)·육아휴직 급여(2025.1.1 시행) · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료 2025.12.16</a> · <a href="${SOURCES.lawEi}" target="_blank" rel="noopener">고용보험법</a> 제45·46·50조</li>
-<li>최저임금 — <a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 최저임금 결정현황 (${YEAR}년 ${num(R0.minWage)}원${MIN_WAGE_HISTORY[YEAR + 1] ? ` · ${YEAR + 1}년 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원` : ''})</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 ${YEAR}년 적용 최저임금 고시 보도자료 (2025.8.5)</a> · <a href="${SOURCES.lawMinWageNotice}" target="_blank" rel="noopener">${YEAR}년 적용 최저임금 고시(법제처 행정규칙)</a> · <a href="${SOURCES.lawMinWage}" target="_blank" rel="noopener">최저임금법</a></li>
+<li>최저임금 — <a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 최저임금 결정현황 (${YEAR}년 ${num(R0.minWage)}원${MIN_WAGE_HISTORY[YEAR + 1] ? ` · ${YEAR + 1}년 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원` : ''})</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 2026년 적용 최저임금 고시 보도자료 (2025.8.5)</a> · <a href="${SOURCES.lawMinWageNotice}" target="_blank" rel="noopener">2026년 적용 최저임금 고시(법제처 행정규칙)</a> · <a href="${SOURCES.lawMinWage}" target="_blank" rel="noopener">최저임금법</a></li>
 <li>주휴수당·퇴직금·연차·연장수당 — <a href="${SOURCES.lawLabor}" target="_blank" rel="noopener">근로기준법</a> 제49조·제55조·제56조·제60조·제61조 · <a href="${SOURCES.lawLaborDecree}" target="_blank" rel="noopener">근로기준법 시행령</a></li>
 </ul>
 <h3>통계</h3>
@@ -1687,7 +1687,7 @@ ${guideLinks(['insurance-rates', 'health-insurance-guide', 'pension-guide'])}
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '연봉 실수령액표']])}
 <h1 class="title">2027년 연봉 실수령액표</h1>
 <p class="meta">연봉 2,000만원부터 3억원까지 · 2027년 요율(국민연금 10%·건보 동결·장기요양 ${pct(R2.care, 2)}) · 부양가족 본인 1인 · 식대 비과세 20만원 포함 · 마지막 열은 2026년과 차이</p>
-${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결, 장기요양보험료는 조금 오릅니다. 연봉을 누르면 부양가족·비과세별 상세(2026년 기준)와 인상 시 변화를 볼 수 있습니다.`)}
+${lead(`2027년에는 국민연금 보험료율이 10%로 올라 같은 연봉의 월 실수령액이 2026년보다 조금 줄어듭니다. 연봉 4,200만원이면 월 ${won(s42b.net)}로 ${won(s42a.net - s42b.net)} 적어지고, 건강보험료율은 동결, 장기요양보험료는 조금 오릅니다. 연봉을 누르면 부양가족·비과세별 상세와 인상 시 변화를 볼 수 있습니다.`)}
 ${section('연봉별 월 실수령액 (2027년)', '원 · 마지막 열은 2026년 대비 월 변화', table(['연봉', '세전 월급', '월 공제', '월 실수령', '2026년 대비'], rows, { cls: 'hide2' }))}
 <p class="note">1억원 초과는 1,000만원, 2억원 초과는 5,000만원 단위로 실었습니다. ${ASSUME}</p>
 ${section('이어서 계산하기', null, link2027('/2027/salary/'))}
@@ -1769,7 +1769,7 @@ ${section('이어서 계산하기', null, list([
   { href: monthlyUrl(350), title: '월급 350만원 실수령액', sub: `매달 ${won(exBase.net)} · 공제 내역` },
   { href: '/yearend/', title: '연말정산 미리보기', sub: '상여 때 많이 뗀 세금을 돌려받는지' },
   { href: '/salary/', title: '연봉 실수령액표', sub: '성과급을 뺀 기본 연봉 기준' },
-  { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '내년 성과급에는 국민연금 10%' },
+  { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '2027년 성과급에는 국민연금 10%' },
 ]))}
 ${guideLinks(['withholding-table', 'net-pay-steps', 'insurance-rates'])}
 <p class="note"><a href="${SOURCES.lawIncomeDecree}" target="_blank" rel="noopener">소득세법 시행령</a> 제146조(상여등에 대한 징수세액)와 국세청 근로소득 간이세액표(2026년 2월 개정, 100% 기준), ${YEAR}년 4대보험 요율로 계산했습니다. 가정: 지급대상기간 동안 월급이 같았고 회사가 간이세액의 100%를 뗐으며, 건강·장기요양·고용보험은 지급 달에 떼는 것으로 보았습니다. 잉여금 처분에 따른 상여(기본세율 적용), 퇴직 뒤 받는 상여, 매달 나눠 과세하는 방식은 다루지 않습니다. 참고용이며 실제 금액은 급여명세서와 회사 급여 담당자, 국세청 상담센터(126)에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
@@ -2081,7 +2081,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/minimum-wage/', title: `${YEAR}년 최저임금`, sub: `시급 ${num(R0.minWage)}원 · 월급 ${num(R0.minWage * MONTH_HOURS)}원` },
   { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '국민연금 10% · 건강보험 7.19% 동결' },
 ]))}
-<p class="note">출처(원문 대조 ${SOURCE_CHECKED}): <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 ${YEAR}년도 기준소득월액 상·하한액 조정 안내</a> · <a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료(보험료율 인상 일정)</a> · <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 ${YEAR}년 건강보험료율 7.19% 결정</a> · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">국민건강보험공단 ${YEAR}년도 보험료율 기준 안내</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 ${YEAR}년 최저임금 고시</a> · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 구직급여 상한액 개정(2025.12.16)</a>. 건강보험 보수월액 상한, 국민연금 기준소득월액 상하한은 매년 바뀝니다. <a href="/method/">계산 기준 보기</a></p>`;
+<p class="note">출처(원문 대조 ${SOURCE_CHECKED}): <a href="${SOURCES.npsLimits}" target="_blank" rel="noopener">국민연금공단 2026년도 기준소득월액 상·하한액 조정 안내</a> · <a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료(보험료율 인상 일정)</a> · <a href="${SOURCES.mohwHealth}" target="_blank" rel="noopener">보건복지부 2026년 건강보험료율 7.19% 결정</a> · <a href="${SOURCES.nhisRates}" target="_blank" rel="noopener">국민건강보험공단 2026년도 보험료율 기준 안내</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">고용노동부 2026년 최저임금 고시</a> · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 구직급여 상한액 개정(2025.12.16)</a>. 건강보험 보수월액 상한, 국민연금 기준소득월액 상하한은 매년 바뀝니다. <a href="/method/">계산 기준 보기</a></p>`;
   write('/rates/', shell({ url: '/rates/', title: `${YEAR}년 4대보험 요율표 — 국민연금·건강보험·고용보험 근로자 부담과 인상 일정`, desc: `${YEAR}년 국민연금 ${pct(R0.pension, 2)}(근로자), 건강보험 ${pct(R0.health * 2, 2)}(총 보험료율, 근로자는 절반), 장기요양 ${pct(R0.care, 2)}, 고용보험 ${pct(R0.employment, 1)}. ${PREV}년과 비교하고 2033년까지 국민연금 인상 일정을 정리했습니다.`, body, nav: 'salary' }));
 }
 
@@ -3846,7 +3846,7 @@ ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
 <div id="ei-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 연 1회</span></div><div id="ei-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="ei-link" href="${eitcUrl('one', 1500)}">총급여 1,500만원 홑벌이 표로 →</a></p>
-${section('올해 상반기분은 12월 17일에 나왔어요', '9월에 반기 신청한 분 · 110만 가구, 평균 49만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>홈택스에서 「심사진행상황」 보기</b><p>장려금·연말정산·전자기부금 → 근로장려금 반기 신청 → 심사진행상황 조회. 전화는 1544-9944입니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>아직 심사 중이면 12월 30일까지</b><p>법에서 정한 지급 기한이 12월 30일입니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>안 들어왔다면 미뤄졌을 수 있어요</b><p>상반기분이 15만원보다 적거나 나중에 돌려줘야 할 것 같으면 2027년 6월에 한꺼번에 정산합니다. 떨어진 것은 아니에요.</p></div></li></ol><p class="note">1년 치 예상 금액의 35%만 먼저 준 것이고, 나머지는 2027년 6월에 정산합니다. <a href="https://www.intn.co.kr/news/articleView.html?idxno=3001054" target="_blank" rel="noopener">국세신문 보도</a></p>`)}
+${section('2026년 상반기분은 12월 17일에 나왔어요', '9월에 반기 신청한 분 · 110만 가구, 평균 49만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>홈택스에서 「심사진행상황」 보기</b><p>장려금·연말정산·전자기부금 → 근로장려금 반기 신청 → 심사진행상황 조회. 전화는 1544-9944입니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>아직 심사 중이면 12월 30일까지</b><p>법에서 정한 지급 기한이 12월 30일입니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>안 들어왔다면 미뤄졌을 수 있어요</b><p>상반기분이 15만원보다 적거나 나중에 돌려줘야 할 것 같으면 2027년 6월에 한꺼번에 정산합니다. 떨어진 것은 아니에요.</p></div></li></ol><p class="note">1년 치 예상 금액의 35%만 먼저 준 것이고, 나머지는 2027년 6월에 정산합니다. <a href="https://www.intn.co.kr/news/articleView.html?idxno=3001054" target="_blank" rel="noopener">국세신문 보도</a></p>`)}
 ${section('2027년에 번 돈부터 더 받아요', '2028년 5월 신청분, 반기 신청은 2027년 9월부터 · 자녀장려금은 그대로', table(['가구 유형', '최대 금액', '소득 기준'], EITC_TYPES.map((t) => { const T = EI.TYPES[t], N = EI.typeAt(t, 2027); return { cells: [T.label, `${manwon(T.max)} → <b>${manwon(N.max)}</b>`, `${manwon(T.limit)} → <b>${manwon(N.limit)}</b> 미만`] }; })) + `<p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831" target="_blank" rel="noopener">조세특례제한법(법률 제22152호, 2026년 12월 22일 공포)</a> 제100조의3·제100조의5. 그전에 번 돈은 예전 기준으로 계산합니다(부칙 제61조).</p>`)}
 ${section('가구 유형별 산정 구간', `${EI.EITC_ASOF} · 총급여액 등 기준`, table(['가구 유형', '점증 (비례)', '최대 지급', '점감', '대상 아님'], EITC_TYPES.map((t) => { const T = EI.TYPES[t]; return { cells: [`<a href="${eitcUrl(t)}">${T.label}</a>`, `${manwon(T.phaseIn)} 미만`, `${manwon(T.phaseIn)}~${manwon(T.flatTo)} · <b>${manwon(T.max)}</b>`, `${manwon(T.flatTo)}~${manwon(T.limit)}`, `${manwon(T.limit)} 이상`] }; })))}
 ${ad()}

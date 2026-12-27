@@ -36,7 +36,7 @@ ${seg('hb-stress', Object.entries(STRESS_KINDS).map(([k, t]) => [k, t[0]]), 'non
   `${hero(v.label, v.text, '', v.sub)}
 <div id="hb-more"><div class="ledger jan-kr"><div class="lg-head"><h2>연봉의 40%까지</h2><span>원</span></div><div id="hb-rows">${v.rows}</div></div>
 <div class="ledger jan-kr"><div class="lg-head"><h2>지역에 따라 한도가 달라요</h2></div><div id="hb-ways">${v.ways}</div></div></div>`) + `
-<p class="note">스트레스 금리는 주택담보대출 변동금리 기준으로 수도권·규제지역 3.0%p, 지방 0.75%p예요(<a href="${STRESS.url}" target="_blank" rel="noopener">금융위원회 ${STRESS.checked} 발표</a>). 지방은 2027년 6월까지 그대로이고, 수도권·규제지역의 내년 상반기 금리는 12월 말 은행연합회가 고시해요. 금리가 오래 고정될수록 덜 얹고, 실제로 내는 이자는 그대로입니다. 은행은 40%, 2금융권은 50%까지 보고, <a href="/ltv/">집값으로 정하는 한도(LTV)</a>가 더 작으면 그만큼만 나와요.</p>`;
+<p class="note">스트레스 금리는 주택담보대출 변동금리 기준으로 수도권·규제지역 3.0%p, 지방 0.75%p예요(<a href="${STRESS.url}" target="_blank" rel="noopener">금융위원회 ${STRESS.checked} 발표</a>). 지방은 2027년 6월까지 그대로이고, 수도권·규제지역의 2027년 상반기 금리는 12월 말 은행연합회가 고시해요. 금리가 오래 고정될수록 덜 얹고, 실제로 내는 이자는 그대로입니다. 은행은 40%, 2금융권은 50%까지 보고, <a href="/ltv/">집값으로 정하는 한도(LTV)</a>가 더 작으면 그만큼만 나와요.</p>`;
 }
 
 const two = (v, t1, t2) => `${hero(v.label, num(v.value), '원', v.sub)}

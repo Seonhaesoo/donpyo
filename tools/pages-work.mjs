@@ -30,7 +30,7 @@ export const netBox = () => box('net', grid(field('want', '한 달에 받고 싶
   + '\n<p class="note">부양가족에는 나도 들어갑니다. 2명이면 나와 한 사람이에요.</p>';
 
 /* /2027/ 첫 칸 — 내 월급이 내년에 얼마나 달라지나 */
-export const nextBox = () => box('nextyear', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('pay', '지금 세전 월급', '만원', '300'), field('up', '내년에 오르는 비율', '%', '0')) + sets('인상률 예시', [['그대로', 'up=0'], ['3%', 'up=3'], ['5%', 'up=5']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 포함'], ['0', '식대 없음']]), { pay: 300, up: 0, year: String(NY), nontax: '200000' });
+export const nextBox = () => box('nextyear', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('pay', '지금 세전 월급', '만원', '300'), field('up', '월급이 오르는 비율', '%', '0')) + sets('인상률 예시', [['그대로', 'up=0'], ['3%', 'up=3'], ['5%', 'up=5']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 포함'], ['0', '식대 없음']]), { pay: 300, up: 0, year: String(NY), nontax: '200000' });
 
 export function buildWork({ write, shell, crumb, section, table, list, ad }) {
   const scripts = ['/js/engine-w.js', '/js/work.js'];
@@ -52,7 +52,7 @@ ${section('자주 묻는 것', null, qa([
   ['월급날 뗀 돈과 조금 달라요', '국민연금과 건강보험은 회사가 신고한 보수로 매깁니다. 월급이 바뀐 달에는 다를 수 있고, 건강보험은 이듬해 4월에 정산합니다.'],
 ]))}
 ${section('이어서 계산하기', null, list([
-  { href: '/rates/', title: '4대보험 요율표', sub: '올해와 내년 요율 나란히' }, { href: '/monthly/', title: '월급 실수령액', sub: '부양가족까지 넣어 보기' },
+  { href: '/rates/', title: '4대보험 요율표', sub: '2026년과 2027년 요율 나란히' }, { href: '/monthly/', title: '월급 실수령액', sub: '부양가족까지 넣어 보기' },
   { href: '/nhis/', title: '건강보험료', sub: '지역가입자라면' }, { href: '/pension/', title: '국민연금 예상 수령액', sub: '내는 만큼 얼마 받을까' }]))}
 <p class="note">${NY}년 고용보험료율은 지금 시행 중인 0.9%로 계산했습니다. 바뀌면 고칩니다. 근거는 <a href="/method/">계산 기준</a>에 있습니다.</p>` }));
   }
@@ -175,7 +175,7 @@ ${section('자주 묻는 것', null, qa([
 ]))}
 ${section('이어서 계산하기', null, list([
   { href: '/yearend/', title: '연말정산 미리보기', sub: '카드·부양가족까지 함께' }, { href: '/wolse/', title: '월세 세액공제', sub: '월세를 낸다면' },
-  { href: '/pension/', title: '국민연금', sub: '나중에 얼마 받을까' }, { href: '/2027/tax/', title: '2027년 바뀌는 세금', sub: '내년부터 달라지는 것' }]))}
+  { href: '/pension/', title: '국민연금', sub: '나중에 얼마 받을까' }, { href: '/2027/tax/', title: '2027년 바뀌는 세금', sub: '2027년부터 달라지는 것' }]))}
 <p class="note">근거: ${ext(TAX_LAW, '소득세법')} 제59조의3·제129조, ${ext('https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=6596&cntntsId=7875', '국세청 연금계좌 세액공제')}. 종합소득이 있으면 연봉 5,500만원 대신 종합소득금액 4,500만원으로 나눕니다.</p>` }));
   }
 

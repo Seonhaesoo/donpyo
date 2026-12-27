@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { BUY, RENT, BUY_YEARS, govBuy, govRent, GOV_ASOF } from '../engine/govloan.mjs';
 import { partTime } from '../engine/hourly.mjs';
@@ -524,5 +524,30 @@ ${section('이어서 계산하기', null, list([
   { href: '/pension/', title: '국민연금 예상 수령액', sub: '얼마씩 받게 될까' }, { href: '/nhis/dependent/', title: '피부양자 자격', sub: '자녀 건강보험에 올릴 수 있나' },
   { href: '/nhis/', title: '건강보험료', sub: '집과 연금으로 얼마' }, { href: '/median-income/', title: '기준 중위소득', sub: '다른 지원도 되는지' }]))}
 <p class="note">근거: 보건복지부 기초연금 ${ext('https://basicpension.mohw.go.kr/menu.es?mid=a10102020000', '소득인정액 산정방식')}·${ext('https://basicpension.mohw.go.kr/menu.es?mid=a10103010000', '기초연금액 산정')}. 어림값이에요. 국민연금 가입 이력에 따라 더 받을 수도 있습니다.</p>` }));
+  }
+
+  { /* ---------- 자동차 취득세 ---------- */
+    const url = '/car-acquisition/', t = (m, type, used) => num(carBuyTax({ price: m * 1e4, type, used }).pay);
+    write(url, shell({ url, title: '자동차 취득세 계산기 — 새 차·중고차 취등록세, 경차·전기차·다자녀 감면', desc: '찻값을 넣으면 취득세(취등록세)가 나옵니다. 새 차는 부가세를 뺀 값의 7%, 경차 4%. 경차 75만원, 전기차 140만원, 자녀 둘·셋 감면을 뺀 금액과 2027년에 바뀌는 내용까지.', scripts, body: `
+${crumb([['/', '홈'], ['/car-tax/', '자동차세'], [null, '취득세']])}
+<h1 class="title">자동차 취득세 계산기</h1>
+<p class="meta">차를 살 때 한 번 내는 세금. 취등록세라고도 해요</p>
+${box('carbuy', pick('used', '새 차인지', [['new', '새 차'], ['used', '중고차']]) + grid(field('full', '찻값', '만원', '3,000')) + pick('kind', '차 종류', [['car', '승용차', ' data-unit=""'], ['light', '경차', ' data-unit=""'], ['ev', '전기차', ' data-unit=""'], ['h2', '수소차', ' data-unit=""'], ['truck', '화물·승합', ' data-unit=""']]) + pick('kids', '18세 미만 자녀', [['0', '자녀 0~1명'], ['2', '둘'], ['3', '셋부터'], ['7', '셋·7인승']]), { price: 3000, kind: 'car' }).replace('data-k="full"', 'data-k="price"')}
+${section('찻값별 취득세', '감면을 뺀 금액 · 원', table(['찻값', '새 승용차', '중고 승용차', '새 전기차'], [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000].map((m) => ({ cells: [manwon(m * 1e4), t(m, 'car'), t(m, 'car', true), t(m, 'ev')] }))))}
+${ad()}
+${section('세율', null, table(['차', '세율', '감면'], [['승용차', '7%', '–'], ['경차', '4%', '75만원까지'], ['전기차', '7%', '140만원까지 (2026년)'], ['수소차', '7%', '140만원까지'], ['화물차·승합차', '5%', '–'], ['오토바이', '2%', '–']].map((c) => ({ cells: c }))))}
+${section('자녀가 둘 이상이면', '18세 미만 · 한 집에 한 대 · 2027년 12월 31일까지', table(['', '보통 승용차', '7~10인승 · 1톤 화물'], [['셋부터', '140만원까지', '모두 면제'], ['둘', '절반 (70만원까지)', '절반']].map((c) => ({ cells: c }))))}
+${section('2027년 전기차', '12월 27일 확인', `<div class="callout">지금의 140만원 감면은 2026년 12월 31일에 끝납니다. 2027년에는 90만원으로 줄여 이어 가는 개정안이 12월 21일 국회 행정안전위원회를 지났고, <b>본회의가 남아 있습니다.</b> 정해지면 고치겠습니다.</div>`)}
+${section('자주 묻는 것', null, qa([
+  ['새 차 값에 7%를 곱하면 되나요', '부가세를 뺀 값에 곱합니다. 계약서에 3,000만원이면 1.1로 나눈 2,727만원이 기준이에요. 위 계산기는 알아서 뺍니다.'],
+  ['중고차는 산 값으로 내나요', '산 값과 정부가 정한 시가표준액 가운데 높은 쪽으로 냅니다. 싸게 샀다면 위택스에서 시가표준액을 확인해 보세요.'],
+  ['언제까지 내나요', '차를 받은 날부터 60일 안이지만, 등록할 때 함께 내는 것이 보통입니다.'],
+  ['전기차이고 자녀도 셋이면 둘 다 빼 주나요', '하나만 됩니다. 많이 깎이는 쪽으로 받으세요.'],
+  ['다른 비용도 있나요', '지역에 따라 공채를 사야 하고 번호판값과 인지대가 듭니다. 공채는 지역과 차 크기마다 달라 넣지 않았습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/car-loan/', title: '자동차 할부', sub: '한 달에 얼마씩' }, { href: '/car-tax/', title: '자동차세', sub: '해마다 내는 세금' },
+  { href: '/carcost/', title: '자동차 유지비', sub: '기름값·보험료까지' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/지방세법/제12조', '지방세법 제12조')}, ${ext('https://www.law.go.kr/법령/지방세특례제한법/제22조의2', '지방세특례제한법 제22조의2')}·제66조·제67조. 영업용이 아닌 차 기준입니다.</p>` }));
   }
 }

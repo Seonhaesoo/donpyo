@@ -102,6 +102,15 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 자동차 취득세 — 지방세법 제12조①2, 지방세특례제한법 제22조의2(다자녀)·제66조(전기 ~2026, 수소 ~2027)·제67조(경차 ~2027). 겹치면 큰 것 하나(제180조).
+   전기차 2027년 90만원 안은 2026.12.21 행안위 의결, 본회의 전 */
+export const CARBUY = { rate: { car: 0.07, light: 0.04, ev: 0.07, h2: 0.07, truck: 0.05, bike: 0.02 }, cut: { light: 750000, ev: 1400000, h2: 1400000 }, ev27: 900000 };
+export function carBuyTax({ price, used = false, type = 'car', kids = '0', evCut = CARBUY.cut.ev }) {
+  const base = Math.floor(used ? price : price / 1.1), tax = Math.floor(base * CARBUY.rate[type] / 10) * 10, passenger = !['truck', 'bike'].includes(type);
+  const own = Math.min(tax, type === 'ev' ? evCut : CARBUY.cut[type] || 0);
+  const fam = kids === '3' ? (passenger ? Math.min(tax, 1400000) : tax) : kids === '7' ? tax : kids === '2' ? (passenger ? Math.min(tax / 2, 700000) : tax / 2) : 0;
+  const cut = Math.max(own, fam); return { base, tax, cut, by: !cut ? '' : fam > own ? 'kids' : type, pay: Math.floor((tax - cut) / 10) * 10 };
+}
 /* 기초연금 — basicpension.mohw.go.kr 2026년 기준(2026-12-27 확인). 해마다 1월에 선정기준액·기준연금액·근로소득 공제를 고친다 */
 export const SENIOR = { year: 2026, limit: { one: 2470000, two: 3952000 }, full: 349700, workCut: 1160000, base: { big: 135000000, mid: 85000000, small: 72500000 }, cashCut: 20000000, rate: 0.04 };
 export function seniorIncome({ two = false, region = 'big', work = 0, work2 = 0, pension = 0, etc = 0, house = 0, cash = 0, debt = 0 }) {
@@ -125,6 +134,14 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'carbuy') {
+    if (!(v.price > 0)) return ASK;
+    if (v.price > 1e6) return { ask: '찻값을 만원 단위로 넣어 주세요 (3천만원이면 3,000)' };
+    const o = { price: v.price * 10000, used: v.used === 'used', type: v.kind, kids: v.kids || '0' }, r = carBuyTax(o), n = carBuyTax({ ...o, evCut: CARBUY.ev27 });
+    return { label: '낼 취득세', value: num(r.pay), unit: '원', sub: r.cut ? `${{ light: '경차', ev: '전기차', h2: '수소차', kids: '다자녀' }[r.by]} 감면 ${W(r.cut)}을 뺐어요` : `세율 ${CARBUY.rate[o.type] * 100 | 0}%`,
+      tiles: [['세금을 매기는 찻값', W(r.base)], ['감면 전', W(r.tax)]].concat(o.type === 'ev' && n.pay !== r.pay ? [['2027년에 등록하면 (확정 전)', W(n.pay)]] : []),
+      head: ['찻값', '감면 전', '낼 세금'], rows: [1500, 2000, 3000, 4000, 5000, 6000].map((m) => { const x = carBuyTax({ ...o, price: m * 10000 }); return [M(m), W(x.tax), W(x.pay)]; }) };
+  }
   if (kind === 'senior') {
     const w = (k) => (v[k] || 0) * 10000, two = v.kind === 'two', o = { two, region: v.region || 'big', work: w('work'), work2: w('work2'), pension: w('pension'), etc: w('etc'), house: w('house'), cash: w('cash'), debt: w('debt') };
     const r = seniorPay(o), gap = Math.abs(r.limit - r.total);

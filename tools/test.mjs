@@ -470,6 +470,8 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const sn = W.seniorIncome({ work: 2000000, pension: 300000 }), s3 = W.seniorIncome({ two: true, work: 2000000, pension: 300000, work2: 1500000 });
   ok(Math.round(sn.total) === 888000 && Math.round(s3.total) === 1126000, '기초연금 소득평가액 — 복지부 예시 두 개');
   ok(W.seniorPay({}).pay === 349700 && Math.round(W.seniorPay({ two: true }).pay) === 559520 && !W.seniorPay({ work: 4700000 }).ok && W.seniorPay({ work: 4680000 }).ok && Math.round(W.seniorPay({ pension: 700000 }).pay) === 174250 && Math.round(W.seniorPay({ etc: 2300000 }).pay) === 170000, '기초연금 금액 — 부부 감액·국민연금 연계·역전방지');
+  const cb = (o) => W.carBuyTax({ price: 30000000, ...o });
+  ok(cb({}).pay === 1909090 && cb({ used: true }).pay === 2100000 && cb({ type: 'ev' }).pay === 509090 && cb({ type: 'ev', kids: '3' }).cut === 1400000 && cb({ kids: '2' }).cut === 700000 && cb({ kids: '7' }).pay === 0 && W.carBuyTax({ price: 15000000, type: 'light' }).pay === 0 && cb({ type: 'truck' }).pay === 1363630, '자동차 취득세');
   const GL = await import('../engine/govloan.mjs');
   ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
   const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });

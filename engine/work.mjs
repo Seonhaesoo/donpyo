@@ -6,6 +6,7 @@ import { netPay, grossForNet } from './tax.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
 import { dailyBenefit, benefitDays } from './unemploy.mjs';
+import { govBuy, govRent } from './govloan.mjs';
 
 const W = (n) => num(Math.round(n)) + '원';
 const ASK = { ask: '숫자를 넣으면 바로 나와요' };
@@ -83,7 +84,28 @@ export function lottoTax(win, cost = 1000) {
 /* 날수로 세는 이자 */
 export const dayInterest = (p, rate, days) => p * rate / 100 * days / 365;
 
+const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'didimdol' || kind === 'newborn') {
+    if (!(v.inc > 0) || !(v.price > 0)) return ASK;
+    if (v.inc > 1e5) return { ask: '한 해 버는 돈을 만원 단위로 넣어 주세요 (5,000만원이면 5,000)' };
+    const o = { kind: kind === 'newborn' ? 'baby' : v.kind, income: v.inc, price: v.price, want: v.want || 0, years: +v.years, first: v.first === '1' || v.kind === 'couple', kids: KIDS(v), local: v.area === 'local', dual: v.dual === '1' }, r = govBuy(o);
+    if (!r.ok) return { ask: r.why.join(', ') + '. 이 대출은 받을 수 없어요' };
+    const by = { cap: '대출 한도', ltv: `집값의 ${Math.round(r.ltv * 100)}%`, dti: '버는 돈의 60%(DTI)' }[r.by];
+    return { label: `매달 갚는 돈 · 연 ${r.rate}%`, value: num(Math.round(r.monthly)), unit: '원', sub: `${M(r.amount)}을 ${o.years}년 동안` + (r.short ? ` · 넣은 금액이 한도를 넘어 줄였어요` : ''),
+      tiles: [['금리', `연 ${r.rate}%`], ['빌릴 수 있는 돈', M(r.limit)], ['한도를 정한 것', by], ['이자 모두', W(r.interest)]],
+      head: ['기간', '금리', '매달', '이자 모두'], rows: [10, 15, 20, 30].map((y) => { const x = govBuy({ ...o, want: r.amount, years: y }); return x.short ? [`${y}년`, `${x.rate}%`, '한도 넘음', '–'] : [`${y}년`, `${x.rate}%`, num(Math.round(x.monthly)), M(x.interest / 10000)]; }) };
+  }
+  if (kind === 'beotimmok') {
+    if (!(v.inc > 0) || !(v.price > 0)) return ASK;
+    if (v.inc > 1e5) return { ask: '한 해 버는 돈을 만원 단위로 넣어 주세요 (4,000만원이면 4,000)' };
+    const o = { kind: v.kind, income: v.inc, deposit: v.price, want: v.want || 0, kids: KIDS(v), local: v.area === 'local' }, r = govRent(o);
+    if (!r.ok) return { ask: r.why.join(', ') + '. 이 대출은 받을 수 없어요' };
+    const names = { basic: '일반', young: '청년', couple: '신혼부부', baby: '신생아 특례' };
+    return { label: `한 달 이자 · 연 ${r.rate}%`, value: num(Math.round(r.monthly)), unit: '원', sub: `${M(r.amount)}을 빌리면` + (r.short ? ' · 넣은 금액이 한도를 넘어 줄였어요' : ''),
+      tiles: [['금리', `연 ${r.rate}%`], ['빌릴 수 있는 돈', M(r.limit)], ['내가 낼 보증금', M(v.price - r.amount)], ['1년 이자', W(r.monthly * 12)]],
+      head: ['종류', '금리', '한도', '한 달 이자'], rows: Object.keys(names).map((k) => { const x = govRent({ ...o, kind: k, want: 0 }); return x.ok ? [names[k], `${x.rate}%`, M(x.limit), W(x.monthly)] : [names[k], '–', '조건 안 맞음', '–']; }) };
+  }
   if (kind === 'maternity') {
     if (!(v.pay > 0)) return ASK;
     if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };

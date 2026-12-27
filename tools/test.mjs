@@ -461,6 +461,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const m9 = W.maternity({ wage: 3000000 }), mB = W.maternity({ wage: 3000000, big: true }), mT = W.maternity({ wage: 3000000, days: 120, big: true });
   ok(m9.gov === 6600000 && m9.firm === 1600000 && mB.gov === 2200000 && mB.firm === 6000000 && Math.round(mT.gov) === 3300000 && Math.round(mT.firm) === 7500000 && Math.round(W.maternity({ wage: 1e7, days: 100 }).gov) === 7333333, '출산휴가급여');
   ok(W.lottoTax(2000000).total === 0 && W.lottoTax(3e8 + 1000).total === 66000000 && W.lottoTax(2e9).tax === 569999700 && Math.round(W.dayInterest(1e7, 5, 30)) === 41096, '로또 세금·이자');
+  const GL = await import('../engine/govloan.mjs');
+  ok([GL.BUY, GL.RENT].every((T) => Object.values(T).every((t) => t.inc.length === t.rate.length && t.rate.every((r, i) => r.length === 4 && r.every((x, j) => (!j || x >= r[j - 1]) && (!i || x >= t.rate[i - 1][j]))))) && GL.BUY.basic.rate[3][3] === 4.15 && GL.BUY.couple.rate[3][3] === 3.85 && GL.BUY.baby.rate[8][3] === 4.5 && GL.RENT.baby.rate[8][3] === 4.3 && GL.RENT.basic.rate[3][3] === 3.5, '정부 대출 금리표 — 안내된 최저·최고와 같음');
+  const gb = GL.govBuy({ income: 5000, price: 40000, want: 20000 });
+  ok(gb.rate === 3.8 && gb.limit === 20000 && Math.round(gb.monthly / 1000) === 932 && GL.govBuy({ income: 7000, price: 40000, first: true, local: true }).rate === 3.4 && GL.govBuy({ income: 6500, price: 40000 }).ok === false && GL.govBuy({ kind: 'baby', income: 19000, price: 80000, dual: true }).limit === 40000 && GL.govBuy({ kind: 'baby', income: 19000, price: 80000 }).ok === false && GL.govBuy({ income: 1500, price: 20000 }).by === 'ltv', '디딤돌·신생아 특례');
+  ok(GL.govRent({ kind: 'young', income: 3500, deposit: 20000, want: 10000 }).monthly === 10000 * 10000 * 2.5 / 1200 && GL.govRent({ income: 3500, deposit: 20000 }).limit === 12000 && GL.govRent({ income: 3500, deposit: 20000, local: true }).limit === 8000 && GL.govRent({ kind: 'couple', income: 7000, deposit: 40000 }).limit === 25000 && GL.govRent({ kind: 'baby', income: 1500, deposit: 4000, local: true }).rate === 1.1, '버팀목');
   ok(W.workView('discount', { price: 100000, rate: 30, more: 10 }).value === '63,000' && W.workView('ordinary', { pay: 209, fixed: 0, bonus: 0 }).value === '10,000', '할인율·통상임금');
 }
 /* 프리랜서 원천징수 — 소득세법 §127·§129·§84 */

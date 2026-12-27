@@ -28,7 +28,7 @@
     var b = e.target.closest('.seg[data-k] button, [data-set]'); if (!b) return;
     if (b.hasAttribute('data-set')) { b.getAttribute('data-set').split(';').forEach(function (p) { var kv = p.split('='), i = $('input[data-k="' + kv[0] + '"]'); if (i) i.value = Number(kv[1]).toLocaleString('ko-KR'); }); calc(); return; }
     Array.prototype.forEach.call(b.parentNode.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-    if (b.parentNode.getAttribute('data-k') === 'kind') { var a = $('input[data-k="amount"]'); $('#wk-amount-u').textContent = b.getAttribute('data-unit'); $('#wk-amount-l').textContent = b.textContent; a.value = b.getAttribute('data-ex'); }
+    if (b.parentNode.getAttribute('data-k') === 'kind' && $('#wk-amount-u')) { var a = $('input[data-k="amount"]'); $('#wk-amount-u').textContent = b.getAttribute('data-unit'); $('#wk-amount-l').textContent = b.textContent; a.value = b.getAttribute('data-ex'); }
     calc();
   });
   calc();

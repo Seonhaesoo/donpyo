@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1029,6 +1029,9 @@ function toolsPage() {
   ex.set('/maternity/', '월급 300만·중소기업 90일 → 정부가 <span class="num">660</span>만원');
   ex.set('/lotto-tax/', '20억 당첨 → 손에 쥐는 돈 <span class="num">13.7</span>억');
   ex.set('/interest/', '1,000만원 연 5% 한 달 → <span class="num">41,096</span>원');
+  ex.set('/didimdol/', '연 5,000만·2억 30년 → 매달 <span class="num">93</span>만원쯤');
+  ex.set('/newborn-loan/', '2년 안에 아기를 낳았다면 연 <span class="num">1.8~4.5</span>%');
+  ex.set('/beotimmok/', '청년 1억 → 한 달 이자 <span class="num">208,333</span>원부터');
   ex.set('/averaging/', '5만원 100주 + 4만원 100주 → <span class="num">45,000</span>원');
   ex.set('/discount/', '59,000원 30% + 10% → <span class="num">37,170</span>원');
   ex.set('/irp/', '연봉 5,000만·900만 납입 → <span class="num">1,485,000</span>원');
@@ -2076,6 +2079,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
+  { date: '2026-12-27', text: '<a href="/didimdol/">디딤돌대출</a>, <a href="/newborn-loan/">신생아 특례대출</a>, <a href="/beotimmok/">버팀목 전세대출</a> 계산기를 만들었습니다. 금리와 조건은 주택도시기금 안내를 옮겼습니다.' },
   { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a>, <a href="/maternity/">출산휴가급여</a>, <a href="/lotto-tax/">로또 세금</a>, <a href="/interest/">이자</a> 계산기를 더했습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
@@ -2118,6 +2122,15 @@ ${UPDATES.map((x) => `<li><b>${x.date}</b> ${x.text}</li>`).join('\n')}
   write('/updates/', shell({ url: '/updates/', title: '업데이트 기록 — 돈표가 고친 숫자와 새 글', desc: '돈표의 요율 갱신, 새 계산기와 서재 글, 바로잡은 오류를 날짜순으로 정리한 기록입니다.', body }));
 }
 
+/* 2026.12.22 공포 세법으로 달라지는 안내 글 — 글 앞에 한 줄 */
+const GUIDE_2027 = {
+  'capgain-one-home': '10년 넘게 산 집을 30억원 이하에 팔면 기본공제가 250만원에서 2,500만원으로 늘어납니다. 다주택 중과도 2028년까지 잠시 낮아져요.',
+  dependents: '가족의 소득 기준이 100만원에서 300만원으로, 월급만 받는 가족은 총급여 500만원에서 750만원으로 넓어집니다. 2028년 초 연말정산부터예요.',
+  'eitc-guide': '2027년에 번 돈부터 최대 금액이 단독 180만원, 홑벌이 310만원, 맞벌이 360만원으로 오릅니다.',
+  'holding-tax': '종부세는 살고 있는 1주택이면 14억원까지 빼 줍니다. 대신 공정시장가액비율이 60%에서 70% 이상으로 오릅니다.',
+  'jeonse-conversion': '월세 세액공제 한도가 1년 1,000만원에서 1,400만원으로 늘어납니다.',
+  'yearend-refund': '2027년에 내는 월세는 1년 1,400만원까지 공제합니다. 이번 연말정산은 아직 1,000만원이에요.',
+};
 function guidePages() {
   const c = guideContext();
   GUIDES.forEach((g, i) => {
@@ -2130,6 +2143,7 @@ function guidePages() {
 ${crumb([['/guide/', '서재'], [null, title]])}
 <h1 class="title">${title}</h1>
 <p class="meta">${YEAR}년 요율 기준 · 예시 숫자는 계산기와 같은 엔진으로 계산 · 갱신 ${guideModified(g)}</p>
+${GUIDE_2027[g.slug] ? `<div class="callout"><b>2027년부터 바뀌어요</b>: ${GUIDE_2027[g.slug]} <a href="/2027/tax/">바뀌는 세금 모두 보기</a></div>` : ''}
 <div class="doc">${g.body(c)}</div>
 ${ad()}
 ${section('계산해 보기', null, list((g.links || KIND_LINKS[g.kind] || []).map((k) => ({ href: k.href, title: k.title }))))}

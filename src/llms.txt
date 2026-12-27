@@ -11,6 +11,12 @@
 ## 자주 찾는 페이지
 - 2027년 달라지는 돈(최저임금 10,700원·국민연금 10%·건보 동결): https://donpyo.com/2027/
 - 2027년 바뀌는 세금(프리랜서 2.2%·월세 공제·근로장려금·양도세·종부세): https://donpyo.com/2027/tax/
+- 디딤돌대출 계산기(금리·한도·월 상환액): https://donpyo.com/didimdol/
+- 신생아 특례대출 계산기: https://donpyo.com/newborn-loan/
+- 버팀목 전세대출 계산기(일반·청년·신혼): https://donpyo.com/beotimmok/
+- 출산휴가급여 계산기: https://donpyo.com/maternity/
+- 로또 세금 계산기: https://donpyo.com/lotto-tax/
+- 이자 계산기: https://donpyo.com/interest/
 - 물타기 계산기: https://donpyo.com/averaging/
 - 할인율 계산기: https://donpyo.com/discount/
 - 연금저축·IRP 세액공제 계산기: https://donpyo.com/irp/

@@ -3,6 +3,7 @@
  * 값이 모자라면 { ask }, 되면 { label, value, unit, sub, tiles: [[이름, 값]], head: [], rows: [[]] } */
 import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay, grossForNet } from './tax.mjs';
+import { yearEnd } from './yearend.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
 import { dailyBenefit, benefitDays } from './unemploy.mjs';
@@ -143,6 +144,22 @@ export function financeTax({ gain, salary = 0, year }) {
   const base = (salary ? salary - fiDed(salary) - netPay({ annual: salary, nontax: 0, year }).insurance * 12 : 0) - 15e5, over = Math.max(0, gain - 2e7), was = fiTax(base) + gain * .14, now = over ? Math.max(fiTax(base + over) + 28e5, was) : was;
   const R = RATES[year], h = salary && over ? Math.floor(over / 12 * R.health * 2 / 10) * 10 : 0, care = Math.floor(h * R.care / 10) * 10;
   return { over, held: gain * .154, tax: (now - was) * 1.1, health: (h + care) * 12, net: gain * .846 - (now - was) * 1.1 - (h + care) * 12 };
+}
+/* 연말정산 어림 — 월급과 4대보험만으로 결정세액(지방세 포함)을 낸다 */
+const yeTax = (g, o, year) => { if (!(g > 0)) return { determined: 0, total: 0 }; const p = netPay({ annual: g, nontax: 0, year }); return yearEnd({ gross: g, pension: p.pension * 12, health: (p.health + p.care) * 12, employment: p.employment * 12, ...o }); };
+/* 맞벌이 몰아주기 — 가족(자녀·부모)을 누구에게 올릴지 모든 나누기를 셈해 둘의 세금 합이 가장 적은 것을 고른다. 가족 의료비는 올린 사람 쪽(나누면 둘 가운데 나은 쪽) */
+export function coupleTax({ me, you, fam, kids, med = 0, year }) {
+  const k = Math.min(kids, fam), rest = fam - k, all = [];
+  for (let a = 0; a <= k; a++) for (let b = 0; b <= rest; b++) { const n = a + b, who = n === fam ? [1] : n === 0 ? [0] : [1, 0];
+    for (const m of who) { const x = yeTax(me, { dependents: 1 + n, children: a, medical: m ? med : 0 }, year), y = yeTax(you, { dependents: 1 + fam - n, children: k - a, medical: m ? 0 : med }, year); all.push({ n, a, m, me: x.total, you: y.total, sum: x.total + y.total }); } }
+  const pick = (f) => all.filter(f).sort((p, q) => p.sum - q.sum)[0];
+  return { mine: pick((r) => r.n === fam), yours: pick((r) => r.n === 0), split: fam > 1 ? pick((r) => r.n > 0 && r.n < fam) : null, best: pick(() => true) };
+}
+/* 의료비 세액공제 — 소득세법 제59조의4②: 총급여 3% 문턱은 일반 → 한도 없는 사람 → 난임 차례로 뺀다. 일반 가족은 700만원까지, 15%(난임 30%) */
+export function medicalCredit({ salary, own = 0, family = 0, ivf = 0, back = 0, year }) {
+  const th = salary * 0.03; let o = own, f = family, i = ivf, b = back; const cut = (x) => { const d = Math.min(x, b); b -= d; return x - d; }; f = cut(f); o = cut(o); i = cut(i);
+  let left = th; const over = (x) => { const d = Math.min(x, left); left -= d; return x - d; }; const F = Math.min(over(f), 7e6), O = over(o), I = over(i), credit = (F + O) * 0.15 + I * 0.3, tax = yeTax(salary, {}, year).determined;
+  return { th, spent: f + o + i, base: F + O + I, credit, short: Math.max(0, th - f - o - i), refund: Math.min(credit, tax) * 1.1, capped: credit > tax };
 }
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
@@ -292,6 +309,22 @@ export function workView(kind, v) {
     return { label: '5월에 더 낼 세금', value: num(Math.round(r.tax)), unit: '원', sub: r.over ? `2,000만원을 ${manwon(r.over)} 넘었어요` : '2,000만원까지는 떼는 세금으로 끝나요',
       tiles: [['이미 뗀 세금 15.4%', W(r.held)], ['건강보험료 (한 달)', o.salary ? W(r.health / 12) : '따로 계산'], ['건강보험료 (1년)', o.salary ? W(r.health) : '따로 계산'], ['손에 남는 돈', W(r.net)]],
       head: ['이자·배당', '더 낼 세금', '건강보험 1년'], rows: [2000, 2500, 3000, 5000, 10000].map((g) => { const q = financeTax({ ...o, gain: g * 10000 }); return [manwon(g * 10000), W(q.tax), o.salary ? W(q.health) : '–']; }) };
+  }
+  if (kind === 'both') {
+    if (!(v.me > 0) || !(v.you > 0)) return { ask: '두 사람 연봉을 넣어 주세요' };
+    const fam = Math.min(8, Math.round(v.fam || 0)); if (!fam) return { ask: '올릴 가족이 몇 명인지 넣어 주세요' };
+    const r = coupleTax({ me: v.me * 10000, you: v.you * 10000, fam, kids: Math.round(v.kids || 0), med: (v.med || 0) * 10000, year: v.year }), b = r.best, L = [r.mine, r.yours, r.split].filter(Boolean), worst = Math.max(...L.map((x) => x.sum));
+    const nm = (x) => (x === r.mine ? '모두 나에게' : x === r.yours ? '모두 배우자에게' : `나 ${x.n}명, 배우자 ${fam - x.n}명`), hit = L.find((x) => x.sum === b.sum);
+    return { label: worst === b.sum ? '누구에게 올려도 같아요' : `${nm(hit)} 올리면`, value: num(Math.round(worst - b.sum)), unit: '원', sub: worst === b.sum ? '둘의 세금 합이 같습니다' : '가장 나쁘게 나눴을 때보다 덜 내는 세금',
+      tiles: [['내 세금', W(hit.me)], ['배우자 세금', W(hit.you)], ['둘이 합쳐', W(hit.sum)], ['가족 의료비는', !(v.med > 0) ? '없음' : hit.m ? '내가 공제' : '배우자가 공제']],
+      head: ['가족을', '둘이 내는 세금', '차이'], rows: L.map((x) => [nm(x), W(x.sum), x.sum === b.sum ? '가장 적어요' : '+' + W(x.sum - b.sum)]) };
+  }
+  if (kind === 'medical') {
+    if (!(v.salary > 0)) return { ask: '연봉을 넣어 주세요' };
+    const o = { salary: v.salary * 10000, year: v.year }, k = (x) => (x || 0) * 10000, r = medicalCredit({ ...o, own: k(v.own), family: k(v.family), ivf: k(v.ivf), back: k(v.back) });
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.short > 0 ? `${W(r.short)}을 더 써야 공제가 시작돼요` : r.capped ? '낼 세금만큼만 돌려받아요' : `${W(r.base)}이 공제 대상이에요`,
+      tiles: [['공제가 시작되는 돈', W(r.th)], ['셈에 넣은 의료비', W(r.spent)], ['공제 대상', W(r.base)], ['세액공제', W(r.credit)]],
+      head: ['연봉', '공제가 시작되는 돈', '300만원 쓰면'], rows: [3000, 4000, 5000, 7000, 10000].map((s) => { const q = medicalCredit({ salary: s * 10000, own: 3e6, year: v.year }); return [manwon(s * 10000), W(q.th), W(q.refund)]; }) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

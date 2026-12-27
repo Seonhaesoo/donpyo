@@ -22,7 +22,7 @@ export const numinJs = () => `window.donpyoNum = (() => {\n${strip(read('numin.m
 /* 한 줄을 통째로 차지하는 주석은 보내지 않는다(2026-12-27, 압축해서 111KB → 104KB, 작은 묶음은 38KB) */
 const slim = (s) => s.replace(/^[ \t]*\/\*(?:(?!\*\/)[\s\S])*\*\/[ \t]*\n/gm, '');
 /* /js/work.js 를 쓰는 쪽은 여기 적힌 것만 싣는다. work.mjs 가 다른 엔진을 쓰게 되면 더한다(빠지면 시험이 멈춘다) */
-export const WORK_PARTS = ['YEAR', 'NI', 'F', 'T', 'HW', 'UI', 'MD', 'WK'];
+export const WORK_PARTS = ['YEAR', 'NI', 'F', 'T', 'Y', 'HW', 'UI', 'MD', 'WK'];
 export function makeBundle(NT = 200000, only) {
   const rates = { ...RATES };
   for (const [y, r] of Object.entries(PENSION_SCHEDULE)) if (!rates[y]) rates[y] = { ...RATES[YEAR], pension: r };
@@ -70,7 +70,7 @@ export function makeBundle(NT = 200000, only) {
     wrap('IC', strip(read('retire.mjs')) + '\n' + strip(read('income.mjs')), ['incSettle: settle']),
     wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
     wrap('HV', 'const { ltvLimit } = LV, { rank: rankOf, incomeAt, STAT } = K, { ageRank, medianOf: ageMedian } = A, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'rankView', 'ageView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
-    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, CONVERSION_CAP = ${CONVERSION_CAP}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
+    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, CONVERSION_CAP = ${CONVERSION_CAP}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { yearEnd } = Y, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
     `window.Donpyo = Object.assign({ YEAR, YE_YEAR: ${YE_YEAR}, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
   ];
   if (only) {

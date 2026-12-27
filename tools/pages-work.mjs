@@ -1,6 +1,6 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
-import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS, CONVERSION_CAP } from '../data/rates.mjs';
+import { RATES, YEAR, YE_YEAR as YE, MIN_WAGE_HISTORY, MONTH_HOURS, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay } from '../engine/tax.mjs';
 import { hometown, HOME_AREA, shift, hm, lateInterest, LATE_RATES, rentRaise, loanSwitch, marginOf, priceFor, rentYield, dayJob, heirShare, LIVING_RENT, livingAid, carBuyTax, SENIOR, baby27, shorterHours, parking, maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
@@ -1004,5 +1004,44 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/isa/', title: 'ISA', sub: '세금 얼마 아끼나' }, { href: '/nhis/', title: '건강보험료', sub: '지역가입자가 되면' }, { href: '/nhis/dependent/', title: '피부양자 자격', sub: '빠지는지 확인' }]))}
 <p class="note">근거: ${ext(J, '소득세법(법률 제22151호)')} 제14조·제62조·제129조, 국민건강보험법 제71조·제76조, 조세특례제한법 제104조의27. 12월 27일에 원문을 읽었습니다. 국내 주식 배당에 더하는 금액(배당가산)과 그 공제는 넣지 않았습니다.</p>` }));
+  }
+
+  { /* ---------- 맞벌이 몰아주기 ---------- */
+    const url = '/yearend/couple/', J = 'https://www.law.go.kr/법령/소득세법';
+    write(url, shell({ url, title: '맞벌이 연말정산 계산기 — 자녀·부모님 누구에게 올려야 유리한가', desc: '맞벌이 부부가 자녀와 부모님, 의료비를 누구에게 올려야 세금이 가장 적은지 바로 비교합니다. 두 사람 연봉과 가족 수만 넣으면 모두 셈해서 제일 나은 것을 알려 드려요.', scripts, body: `
+${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '맞벌이']])}
+<h1 class="title">맞벌이 몰아주기 계산기</h1>
+${box('both', `<input type="hidden" data-k="year" value="${YE}">` + grid(field('me', '내 연봉', '만원', '6,500'), field('you', '배우자 연봉', '만원', '3,500'), field('fam', '올릴 가족', '명', '3'), field('kids', `그중 ${YE - 20}~${YE - 10}년생 자녀`, '명', '2'), field('med', '가족 의료비', '만원', '200')), { me: 6500, you: 3500, fam: 3, kids: 2, med: 200, year: YE })}
+<p class="note">가족은 자녀와 부모님을 합친 수입니다. 배우자는 빼세요. 카드·보험·월세는 넣지 않은 어림값이에요.</p>
+${section('무엇을 누구에게', null, table(['항목', '누구에게'], [['자녀·부모님', '보통 연봉 높은 쪽'], ['가족 의료비', '연봉 낮은 쪽도 비교'], ['자녀 교육비·보험료', '자녀를 올린 쪽'], ['자녀 카드값', '자녀를 올린 쪽'], ['내 카드값', '옮길 수 없음'], ['연금저축·IRP', '옮길 수 없음'], ['월세·청약', '세대주·계약한 쪽']].map((c) => ({ cells: c }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['왜 연봉이 낮은 쪽이 의료비를 공제받나요', '의료비는 연봉의 3%를 넘게 쓴 돈부터 공제합니다. 연봉이 낮으면 3%도 작아서 공제가 빨리 시작돼요. 다만 낼 세금이 적으면 돌려받을 것도 적습니다.'],
+  ['자녀 한 명을 둘 다 올리면요', '안 됩니다. 한 사람은 한 쪽에만 올릴 수 있어요. 겹치면 나중에 덜 낸 세금과 가산세를 냅니다.'],
+  ['자녀 둘을 나눠 올려도 되나요', '됩니다. 다만 자녀 세액공제는 한 사람에게 모을 때 둘째부터 금액이 커집니다.'],
+  ['배우자를 올릴 수 있나요', '배우자 총급여가 500만원을 넘으면 안 됩니다. 맞벌이는 대부분 각자 본인만 올려요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/yearend/', title: '연말정산', sub: '카드·보험·월세까지 넣기' }, { href: '/yearend/medical/', title: '의료비 공제', sub: '얼마 써야 돌려받나' }, { href: '/guide/dependents/', title: '부양가족 조건', sub: '부모님·형제 올릴 수 있나' }]))}
+<p class="note">근거: ${ext(J, '소득세법')} 제50조·제59조의2·제59조의4. ${YE}년에 번 돈 기준입니다. 국세청 홈택스의 「맞벌이 근로자 절세 안내」는 간소화 자료로 더 정확하게 비교해 줍니다.</p>` }));
+  }
+  { /* ---------- 의료비 세액공제 ---------- */
+    const url = '/yearend/medical/', J = 'https://www.law.go.kr/법령/소득세법';
+    write(url, shell({ url, title: '의료비 세액공제 계산기 — 얼마부터, 얼마 돌려받나 (연말정산)', desc: '연봉과 의료비를 넣으면 연말정산에서 돌려받는 세금이 나옵니다. 연봉 4,000만원이면 120만원을 넘게 쓴 돈부터 공제돼요. 안경·산후조리원·실손보험금은 어떻게 하는지도 정리했습니다.', scripts, body: `
+${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '의료비']])}
+<h1 class="title">의료비 공제 계산기</h1>
+${box('medical', `<input type="hidden" data-k="year" value="${YE}">` + grid(field('salary', '연봉', '만원', '4,000'), field('own', '한도 없는 의료비', '만원', '200'), field('family', '다른 가족 의료비', '만원', '100'), field('ivf', '난임 시술비', '만원', '0'), field('back', '받은 실손보험금', '만원', '0')), { salary: 4000, own: 200, family: 100, ivf: 0, back: 0, year: YE })}
+<p class="note">「한도 없는 의료비」는 본인, 6세 이하, 65세 이상, 장애인, 중증 환자에게 쓴 돈입니다. 그 밖의 가족은 1년에 700만원까지 공제돼요.</p>
+${section('되는 것과 안 되는 것', null, table(['돼요', '안 돼요'], [['병원 진료·치과·한의원', '미용·성형 수술'], ['약국 약값', '영양제·건강식품'], ['안경·렌즈 (1명 50만원)', '선글라스'], ['산후조리원 (한 번 200만원)', '간병비'], ['보청기·휠체어', '실손보험으로 받은 돈'], ['건강검진', '해외 병원비']].map((c) => ({ cells: c }))))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['부모님이 따로 사셔도 되나요', '생활비를 드리며 모시고 있다면 됩니다. 의료비는 부모님 나이와 소득을 따지지 않아요. 다만 다른 형제가 부모님을 올렸으면 안 됩니다.'],
+  ['실손보험금은 꼭 빼야 하나요', '네. 보험으로 돌려받은 돈은 내가 쓴 돈이 아니어서 뺍니다. 국세청이 보험사 자료를 받으니 빠뜨리면 나중에 더 낼 수 있어요.'],
+  ['카드로 내면 두 번 공제되나요', '네. 의료비를 카드로 내면 의료비 공제와 카드 공제를 함께 받습니다.'],
+  ['간소화에 안 나온 병원비는요', '1월 15일에 열리고 며칠 뒤 자료가 더해집니다. 그래도 없으면 병원에서 영수증을 받아 내세요. 안경은 안경점에서 받습니다.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/yearend/', title: '연말정산', sub: '다른 공제까지 함께' }, { href: '/yearend/couple/', title: '맞벌이 몰아주기', sub: '의료비를 누구에게' }, { href: '/hometown/', title: '고향사랑기부', sub: '10만원은 그대로 돌려받기' }]))}
+<p class="note">근거: ${ext(J, '소득세법')} 제59조의4 제2항, 같은 법 시행령 제118조의5. 돌려받는 돈에는 지방소득세 10%를 더했습니다. 미숙아·선천성이상아 의료비(20%)는 넣지 않았어요.</p>` }));
   }
 }

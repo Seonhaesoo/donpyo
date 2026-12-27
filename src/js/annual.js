@@ -50,11 +50,11 @@
     $('an-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>연차수당</span><span class="num">' + num(pay.total) + '</span></div>';
 
     var tips = [];
-    if (ok && h.under) tips.push('입사 1년 미만이라 한 달을 개근할 때마다 1일씩, 최대 11일이 생깁니다. 1년을 채우고 하루를 더 근무하면 15일이 따로 생겨 2년 차까지 최대 26일을 쓸 수 있습니다.');
-    if (ok && !h.under && h.days < D.ANNUAL_MAX) tips.push('근속 ' + h.years + '년이라 연차가 ' + h.days + '일입니다. 3년째부터 2년마다 1일씩 늘어 한도 25일에서 멈춥니다.');
-    if (ok && h.days === D.ANNUAL_MAX) tips.push('가산 한도인 25일에 닿았습니다. 근속이 더 길어져도 연차는 25일로 같습니다.');
-    if (ok && f.kind === 'prorated') tips.push('회계연도(1월 1일) 기준을 쓰는 회사라면 ' + f.year + '년 1월 1일에 ' + f.days.toFixed(1) + '일의 비례연차를 받습니다. 소수점은 법에 정한 것이 없어 회사 규정에 따라 반올림하거나 절상(' + f.ceil + '일)합니다. 퇴직할 때 입사일 기준보다 적으면 차액을 채워 줘야 합니다.');
-    if (unused > 0) tips.push('연차수당은 연차가 소멸한 다음 달 임금 지급일에 받는 것이 보통이고 근로소득이라 세금을 뗍니다. 회사가 근로기준법 제61조의 사용 촉진 절차(서면 통보 → 사용 시기 지정 → 재통보)를 모두 지켰다면 수당을 주지 않아도 됩니다. 청구권 소멸시효는 3년입니다.');
+    if (ok && h.under) tips.push('첫해에는 한 달을 빠짐없이 다닐 때마다 하루씩, 11일까지 생겨요. 1년을 넘기면 15일이 따로 생깁니다.');
+    if (ok && !h.under && h.days < D.ANNUAL_MAX) tips.push(h.years + '년을 채워 ' + h.days + '일이에요. 3년째부터 2년마다 하루씩 늘어 25일까지 갑니다.');
+    if (ok && h.days === D.ANNUAL_MAX) tips.push('가장 많은 25일이에요. 더 오래 다녀도 늘지 않습니다.');
+    if (ok && f.kind === 'prorated') tips.push('1월 1일에 맞춰 연차를 주는 회사라면 ' + f.year + '년 1월 1일에 ' + f.days.toFixed(1) + '일이 생겨요. 그만둘 때 입사일로 센 것보다 적으면 모자란 만큼 돈으로 받습니다.');
+    if (unused > 0) tips.push('회사가 정해진 절차대로 연차를 쓰라고 두 번 알렸다면 수당을 안 줄 수 있어요. 못 받은 수당은 3년 안에 청구하면 됩니다.');
     if (!ok) tips.push('입사일을 넣으면 오늘 기준 근속연수로 올해 연차 일수를 계산합니다.');
     $('an-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
 

@@ -848,3 +848,6 @@ html.fopen { overflow: hidden; }
 .more > summary::-webkit-details-marker { display: none; }
 .more > summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); margin-top: -4px; }
 .more[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+/* 결과 밑 안내가 여러 개면 한 장으로 붙인다 (2026-12-27) */
+[id$="-tips"] > .callout + .callout { margin-top: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; padding-top: 2px; }
+[id$="-tips"] > .callout:has(+ .callout) { margin-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; padding-bottom: 8px; }

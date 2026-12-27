@@ -23,7 +23,7 @@
     $('cc-rows').innerHTML = c.items.map(function (r) { return row(r.label, num(r.annual), r.note + ' · 월 ' + won(r.monthly) + ' · ' + pct0(r.share)); }).join('') + '<div class="lg-total"><span>연 합계</span><span class="num">' + num(c.annual) + '</span></div>';
     var tips = [];
     var dep = c.items.filter(function (r) { return r.key === 'depreciation'; })[0];
-    if (dep && dep.share >= 0.4) tips.push('감가상각이 전체의 ' + pct0(dep.share) + '입니다. 매달 통장에서 나가지는 않지만 팔 때 확정되는 비용이라, 3년쯤 된 중고차를 사면 이 부분이 절반 이하로 줄어듭니다. 감가를 뺀 현금 지출은 월 ' + won(c.cashMonthly) + '입니다.');
+    if (dep && dep.share >= 0.4) tips.push('차값이 떨어지는 몫이 ' + pct0(dep.share) + '예요. 이것을 빼면 실제로 나가는 돈은 한 달에 ' + won(c.cashMonthly) + '입니다. 3년쯤 된 중고차는 값이 덜 떨어져요.');
     if (fuel === 'ev') tips.push('전기차는 배기량이 없어 자동차세가 정액 13만원(교육세 포함)이고 엔진오일 같은 소모품이 적습니다. 집 완속 충전(kWh당 150~250원)이 가능하면 연료 단가를 낮춰 보세요.');
     if (c.km >= 25000) tips.push('연 ' + num(c.km) + 'km는 평균(15,000km 안팎)보다 훨씬 많습니다. 연비가 좋은 하이브리드·전기차나 경유차가 유리하고 타이어·소모품 비용도 늘어납니다.');
     if (c.age >= 3 && c.fuel !== 'ev') tips.push(c.age + '년차라 자동차세가 ' + pct0(D.carTax(c.cc, { age: c.age, year: D.YEAR }).discount) + ' 경감됐습니다. 12년차부터는 절반입니다.');

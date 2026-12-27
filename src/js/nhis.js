@@ -39,10 +39,10 @@
       rows.push(row('장기요양보험료 (× ' + pct(D.CARE_RATE, 2) + ')', num(r.care), ''));
       $('nh-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>월 합계</span><span class="num">' + num(r.total) + '</span></div>';
       if (r.minimum) tips.push('연소득이 ' + manwon(D.LOCAL_MIN_INCOME) + ' 이하라 최저보험료 ' + won(D.LOCAL_MIN) + '이 적용됐습니다. 소득이 없어도 지역가입자는 이 금액을 냅니다.');
-      if (r.points > 0) tips.push('재산 점수 ' + r.points + '점은 국민건강보험공단의 60등급표를 6단계로 줄인 <b>근사치</b>입니다. 구간 경계에서 실제와 차이가 나니 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>이 정확합니다(고객센터 1577-1000).');
-      else tips.push('재산과세표준이 기본공제 ' + manwon(D.PROPERTY_DEDUCTION) + ' 이하라 재산 보험료가 0원입니다. 재산 점수는 공단 60등급표를 6단계로 줄인 근사치라 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>이 정확합니다.');
+      if (r.points > 0) tips.push('재산 보험료는 어림값이에요. 정확한 값은 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 볼 수 있습니다.');
+      else tips.push('재산이 ' + manwon(D.PROPERTY_DEDUCTION) + '을 넘지 않아 재산 보험료는 없어요.');
       var emp = D.nhisEmployee(Math.round(income / 12));
-      tips.push('같은 소득을 직장가입자로 받으면 회사가 절반을 내 근로자 몫은 월 ' + won(emp.employee) + '입니다. 퇴직 전 1년 이상 직장가입자였다면 퇴직 후 두 달 안에 임의계속가입을 신청해 36개월까지 그 수준으로 낼 수 있습니다.');
+      tips.push('직장에 다니면 회사가 절반을 내서 한 달에 ' + won(emp.employee) + '이에요. 1년 넘게 다니다 그만뒀다면 「임의계속가입」을 신청해 3년 동안 이만큼만 낼 수 있습니다.');
       var nl = nearest(INCOMES, Math.round(income / 10000));
       link.href = '/nhis/local/' + nl + '/';
       link.textContent = '연소득 ' + manwon(nl * 10000) + ' 지역가입자 표로 →';
@@ -63,9 +63,9 @@
       $('nh-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>급여에서 빠지는 금액</span><span class="num">' + num(e.employee) + '</span></div>';
       if (e.capped) tips.push('보수월액이 약 ' + manwon(Math.round(D.WAGE_MAX / 10000) * 10000) + '을 넘어 월 보험료 상한 ' + won(D.PREMIUM_MAX) + '(근로자 몫 ' + won(D.PREMIUM_MAX / 2) + ')을 적용했습니다. 월급이 더 올라도 건강보험료는 이 금액에서 멈춥니다.');
       if (e.floored) tips.push('계산한 보험료가 하한 ' + won(D.PREMIUM_MIN) + '보다 적어 하한을 적용했습니다.');
-      tips.push('보수월액은 월급 전체가 아니라 비과세(식대 등)를 뺀 과세 급여입니다. 식대 20만원이 비과세라면 보수월액은 월급보다 20만원 적습니다. 매년 4월에는 전년도 실제 보수로 정산해 추가 납부나 환급이 생깁니다.');
+      tips.push('식대처럼 세금이 없는 돈은 빼고 넣으세요. 매년 4월에는 작년에 실제로 받은 돈으로 다시 계산해 더 내거나 돌려받습니다.');
       var lc = D.nhisLocal({ income: wage * 12 });
-      tips.push('같은 소득을 지역가입자로 내면 회사 부담이 없어 재산이 없어도 월 ' + won(lc.total) + '입니다. 재산 점수는 공단 60등급표를 6단계로 줄인 근사치라 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>이 정확합니다.');
+      tips.push('회사를 그만두고 같은 돈을 벌면 재산이 없어도 한 달에 ' + won(lc.total) + '을 내요. 재산까지 넣은 정확한 값은 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 볼 수 있습니다.');
       var ne = nearest(WAGES, Math.round(wage / 10000));
       link.href = '/nhis/employee/' + ne + '/';
       link.textContent = '보수월액 ' + manwon(ne * 10000) + ' 표로 →';

@@ -35,9 +35,9 @@
     rows.push(row('연 수령액', num(p.annual)));
     $('pn-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>월 수령액 (÷ 12 · 10원 미만 절사)</span><span class="num">' + num(p.monthly) + '</span></div>';
     var tips = [];
-    if (!p.eligible) tips.push('가입기간이 10년 미만이면 노령연금을 받을 수 없고 낸 보험료에 이자를 더한 반환일시금을 받습니다. 추후납부나 임의계속가입으로 10년을 채우면 연금으로 바뀝니다.');
+    if (!p.eligible) tips.push('10년을 못 채우면 연금 대신 낸 돈에 이자를 붙여 한 번에 받아요. 모자란 기간을 나중에 채워 내면 연금으로 받을 수 있습니다.');
     else {
-      tips.push(years + '년 동안 낸 보험료는 요율 9% 기준 ' + won(p.paidTotal) + '(직장 가입자 본인 부담 ' + won(p.paidSelf) + ')이고, 월 ' + won(p.monthly) + '씩 받으면 본인 부담분은 ' + Math.floor(p.monthsSelf / 12) + '년 ' + (p.monthsSelf % 12) + '개월, 회사 부담까지 합친 전체는 ' + Math.floor(p.monthsTotal / 12) + '년 ' + (p.monthsTotal % 12) + '개월이면 돌려받습니다.');
+      tips.push('회사 다니며 ' + years + '년 동안 내 월급에서 나간 돈은 ' + won(p.paidSelf) + '쯤이에요. 연금을 ' + Math.floor(p.monthsSelf / 12) + '년 ' + (p.monthsSelf % 12) + '개월 받으면 모두 돌려받습니다.');
       if (shift < 0) tips.push('조기 수령은 평생 감액됩니다. 정상 개시 ' + normal + '세에 받으면 월 ' + won(D.pension({ avgIncome: income, years: years, birthYear: birth }).monthly) + '입니다.');
       if (shift > 0) tips.push('연기하는 동안은 받지 못하니 손익분기는 대략 80세 전후입니다. 정상 개시 ' + normal + '세에 받으면 월 ' + won(D.pension({ avgIncome: income, years: years, birthYear: birth }).monthly) + '입니다.');
     }

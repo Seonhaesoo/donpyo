@@ -51,10 +51,10 @@
 
     var tips = [];
     if (r.exempt) tips.push('기타소득은 건당 지급액이 ' + won(D.OTHER_MIN) + ' 이하이면 기타소득금액이 5만원 이하라 과세최저한(소득세법 제84조)에 걸려 세금을 떼지 않습니다.');
-    if (other && !r.exempt) tips.push('기타소득은 필요경비 60%를 인정해 40%에만 22%(소득세 20% + 지방소득세 2%)를 매기므로 총액의 8.8%입니다. 같은 금액이 사업소득이면 2027년부터 2.2%인 ' + won(D.withholding(gross, 'business27').total) + '만 뗍니다.');
-    if (!other) tips.push((type === 'business' ? '2027년 1월 1일부터 받으면 2.2%만 떼어 ' + won(D.withholding(gross, 'business27').net) + '을 받습니다. ' : '보험 모집·방문판매·음료품 배달·의료보건 용역은 2027년에도 3.3%를 뗍니다. ') + '원천징수는 미리 내는 세금입니다. 다음 해 5월 종합소득세 신고에서 1년 수입에서 필요경비와 공제를 뺀 소득으로 다시 계산해 환급받거나 더 냅니다.');
+    if (other && !r.exempt) tips.push('강연료나 원고료는 8.8%를 떼요. 계속 하는 일이라면 사업소득이라 2027년부터 2.2%인 ' + won(D.withholding(gross, 'business27').total) + '만 뗍니다.');
+    if (!other) tips.push((type === 'business' ? '2027년 1월 1일부터 받으면 2.2%만 떼어 ' + won(D.withholding(gross, 'business27').net) + '을 받습니다. ' : '보험 모집·방문판매·음료품 배달·의료보건 용역은 2027년에도 3.3%를 뗍니다. ') + '미리 내는 세금이라 다음 해 5월에 신고하면 돌려받거나 더 냅니다.');
     if (other && y.net > 7500000) tips.push('연 기타소득 총액이 750만원(기타소득금액 300만원)을 넘으면 분리과세를 고를 수 없고 종합소득에 합산해 신고해야 합니다.');
-    tips.push('프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 따로 냅니다. 위 실수령에는 그 비용이 빠져 있으니 <a href="/nhis/">건강보험료 계산기</a>에서 연소득으로 확인해 보세요.');
+    tips.push('건강보험료와 국민연금은 따로 내야 해요. <a href="/nhis/">건강보험료 계산하기</a>');
     $('fr-tips').innerHTML = tips.map(function (t) { return '<div class="callout">' + t + '</div>'; }).join('');
 
     var man = Math.max(50, Math.round(gross / 10000));

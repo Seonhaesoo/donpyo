@@ -1,7 +1,7 @@
 /* 2026-12-27 많이 찾는데 없던 계산기 네 장 — 한 주제 한 쪽(숫자별 쪽은 만들지 않음)
  *  /insurance/ 4대보험 · /juhyu/ 주휴수당 · /wage/ 시급 바꾸기 · /compound/ 복리  (engine/work.mjs · src/js/work.js) */
 import { RATES, YEAR, MIN_WAGE_HISTORY, MONTH_HOURS } from '../data/rates.mjs';
-import { averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
+import { maternity, MAT_CAP, lottoTax, dayInterest, averaging, sharesFor, pensionSaving, earlyJob, workView, workTable, insuranceSplit, wageConvert, compound, doubleYears, WAGE_KINDS } from '../engine/work.mjs';
 import { dailyBenefit, benefitDays } from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
 import { num, won, manwon } from '../engine/fmt.mjs';
@@ -259,5 +259,71 @@ ${section('아직 정해지지 않은 것', '2027년 1~2월 시행령에서 나�
 ${section('함께 보기', null, list([
   { href: '/2027/', title: '2027년 달라지는 돈', sub: '최저임금·4대보험·실수령액' }, { href: '/2027/rates/', title: '2027년 4대보험 요율표', sub: '국민연금 10%' }]))}
 <p class="note">근거: 2026년 12월 22일 공포된 ${ext(J + '292829', '소득세법(제22151호)')}, ${ext(J + '292831', '조세특례제한법(제22152호)')}, ${ext(J + '292835', '종합부동산세법(제22153호)')}과 각 부칙. 2026년 12월 27일에 원문을 읽고 정리했습니다.</p>` }));
+  }
+
+  { /* ---------- 출산휴가급여 ---------- */
+    const url = '/maternity/';
+    write(url, shell({ url, title: '출산휴가급여 계산기 — 90일 동안 정부와 회사가 주는 돈', desc: `월급과 회사 크기만 고르면 출산전후휴가 90일(이른둥이 100일, 쌍둥이 120일) 동안 정부와 회사에서 받는 돈이 나옵니다. 2026년 정부 지원은 30일에 최대 220만원입니다.`, scripts, body: `
+${crumb([['/', '홈'], [null, '출산휴가급여']])}
+<h1 class="title">출산휴가급여 계산기</h1>
+${box('maternity', grid(field('pay', '한 달 통상임금', '만원', '300')) + sets('월급 예시', [220, 250, 300, 400, 500].map((p) => [`${p}만`, `pay=${p}`])) + pick('firm', '회사 크기', [['small', '중소기업'], ['big', '대기업']]) + pick('days', '휴가', [['90', '아기 한 명 90일'], ['100', '이른둥이 100일'], ['120', '쌍둥이 120일']]), { pay: 300, firm: 'small', days: '90' })}
+${section('월급별로 받는 돈', '아기 한 명 90일 · 원', table(['한 달 월급', '90일 동안 받는 돈', '월급대로 받을 때보다'], [220, 250, 300, 350, 400, 500].map((p) => { const t = maternity({ wage: p * 1e4 }).total, d = p * 3e4 - t; return { cells: [`${p}만원`, num(t), d ? `−${num(d)}` : '같음'] }; })))}
+<p class="note">중소기업이든 대기업이든 모두 더한 금액은 같습니다. 처음 60일은 월급만큼 받고, 마지막 30일은 정부가 220만원까지만 줘요.</p>
+${ad()}
+${section('신청하는 순서', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>회사에 휴가 신청</b><p>아기를 낳은 뒤에 45일(쌍둥이는 60일)이 남도록 날짜를 잡습니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>회사가 확인서 내기</b><p>출산전후휴가 확인서를 고용센터에 내 달라고 하세요.</p></div></li><li><i aria-hidden="true">3</i><div><b>고용24에서 급여 신청</b><p>중소기업은 휴가 시작 1개월 뒤부터, 대기업은 60일(쌍둥이 75일)이 지난 뒤 1개월부터 할 수 있습니다. 휴가가 끝나고 12개월이 지나면 받지 못해요.</p></div></li></ol>`)}
+${section('자주 묻는 것', null, qa([
+  ['누구나 받나요', '휴가가 끝나는 날까지 고용보험에 든 날을 모두 더해 180일이 넘어야 합니다. 이전 회사 기간도 더해집니다.'],
+  ['중소기업인지 어떻게 아나요', '법에서는 우선지원대상기업이라고 합니다. 업종마다 직원 수 기준이 달라 회사나 고용센터(1350)에 묻는 것이 정확해요.'],
+  ['배우자는 얼마나 쉬나요', '20일을 쉬고 월급을 그대로 받습니다. 중소기업이면 정부가 20일 치를 168만 4,210원까지 지원합니다(2026년).'],
+  ['2027년에는 오르나요', '정부 예산안에는 30일에 225만원으로 잡혀 있습니다. 고시가 나오면 계산기를 바꿀게요.'],
+  ['월급이 최저임금보다 적게 나오면요', '정부가 주는 돈은 최저임금으로 계산한 금액보다 적지 않게 줍니다. 이 계산기에는 넣지 않았어요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/parental-leave/', title: '육아휴직 급여', sub: '출산휴가 다음에 쉬면' }, { href: '/baby-benefit/', title: '출산·양육 지원금', sub: '나라에서 받는 돈' },
+  { href: '/ordinary-wage/', title: '통상임금', sub: '내 통상임금 알아보기' }]))}
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/근로기준법/제74조', '근로기준법 제74조')}, ${ext('https://www.law.go.kr/법령/고용보험법/제76조', '고용보험법 제75·76조')}, ${ext('https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000271634', '출산전후휴가 급여등 상한액 고시')}.</p>` }));
+  }
+
+  { /* ---------- 로또 세금 ---------- */
+    const url = '/lotto-tax/', f = (m) => lottoTax(m * 1e4);
+    write(url, shell({ url, title: '로또 세금 계산기 — 당첨금에서 세금 떼고 실수령액은', desc: '당첨금을 넣으면 세금과 실제로 받는 돈이 나옵니다. 200만원까지는 세금이 없고 3억원까지 22%, 3억원을 넘는 돈은 33%입니다. 1등·2등·3등 예시와 받는 곳, 기한까지.', scripts, body: `
+${crumb([['/', '홈'], [null, '로또 세금']])}
+<h1 class="title">로또 세금 계산기</h1>
+${box('lotto', grid(field('full', '당첨금', '만원', '200,000').replace('data-k="full"', 'data-k="win"')) + sets('당첨금 예시', [[200, '200만'], [5000, '5천만'], [30000, '3억'], [100000, '10억'], [200000, '20억'], [300000, '30억']].map(([m, t]) => [t, `win=${m}`])), { win: 200000 })}
+${section('세금은 세 단계', null, table(['당첨금', '세금'], [{ cells: ['200만원까지', '<b>없음</b>'] }, { cells: ['3억원까지', '<b>22%</b> (소득세 20% + 지방소득세 2%)'] }, { cells: ['3억원을 넘는 부분', '<b>33%</b> (소득세 30% + 지방소득세 3%)'] }]))}
+<p class="note">33%는 3억원을 넘는 부분에만 매깁니다. 20억원이면 3억원에는 22%, 나머지 17억원에 33%예요.</p>
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['따로 신고해야 하나요', '아니요. 세금을 떼고 주기 때문에 5월 종합소득세 신고에도 넣지 않습니다.'],
+  ['4등, 5등도 세금을 떼나요', '떼지 않습니다. 4등 5만원, 5등 5천원은 그대로 받아요.'],
+  ['여러 장이 당첨되면 더해서 보나요', '한 건씩 따로 봅니다. 150만원짜리가 두 장이면 둘 다 세금이 없습니다.'],
+  ['언제까지 받아야 하나요', '지급이 시작된 날부터 1년입니다. 지나면 복권기금으로 넘어가 받을 수 없어요.'],
+  ['가족에게 나눠 주면요', '증여세가 붙을 수 있습니다. <a href="/gift-tax/">증여세 계산기</a>에서 얼마까지 괜찮은지 확인하세요.'],
+]))}
+${section('이어서 계산하기', null, list([
+  { href: '/gift-tax/', title: '증여세', sub: '가족에게 나눠 준다면' }, { href: '/deposit/', title: '예금 이자', sub: '맡기면 한 달에 얼마' },
+  { href: '/compound/', title: '복리', sub: '오래 굴리면 얼마' }]))}
+<p class="note">로또 한 장 값 1,000원을 빼고 계산했습니다. 근거: ${ext(TAX_LAW, '소득세법')} 제84조·제129조, ${ext('https://www.law.go.kr/법령/복권및복권기금법/제9조', '복권 및 복권기금법 제9조')}.</p>` }));
+  }
+
+  { /* ---------- 이자 ---------- */
+    const url = '/interest/', mi = (m, r) => num(Math.round(m * 1e4 * r / 1200));
+    write(url, shell({ url, title: '이자 계산기 — 원금·연이율·날짜로 하루 이자, 한 달 이자', desc: '원금과 연이율, 날수를 넣으면 이자가 바로 나옵니다. 하루 이자, 한 달 이자, 1년 이자와 세금 뗀 금액까지. 빌려준 돈의 이자나 늦게 낸 돈의 지연이자도 셀 수 있습니다.', scripts, body: `
+${crumb([['/', '홈'], [null, '이자']])}
+<h1 class="title">이자 계산기</h1>
+${box('interest', grid(field('full', '원금', '만원', '1,000').replace('data-k="full"', 'data-k="money"'), field('rate', '연이율', '%', '5'), field('days', '날수', '일', '30')) + sets('날수 예시', [[1, '하루'], [30, '30일'], [90, '90일'], [180, '180일'], [365, '1년']].map(([d, t]) => [t, `days=${d}`])), { money: 1000, rate: 5, days: 30 })}
+${section('한 달 이자표', '1년 이자를 12로 나눈 금액 · 원', table(['원금', '3%', '4%', '5%', '6%'], [1000, 3000, 5000, 10000, 20000, 30000].map((m) => ({ cells: [manwon(m * 1e4), mi(m, 3), mi(m, 4), mi(m, 5), mi(m, 6)] }))))}
+${section('약속한 이자가 없을 때', '법에 정해진 이자율', table(['어떤 돈', '1년 이자율'], [{ cells: ['개인끼리 빌린 돈, 늦게 준 돈', '5%'] }, { cells: ['장사하면서 생긴 돈', '6%'] }, { cells: ['소송을 걸어 이긴 뒤 안 갚은 돈', '12%'] }, { cells: ['개인끼리 약속할 수 있는 최고', '20%'] }]) + `<p class="note">근거: ${ext('https://www.law.go.kr/법령/민법/제379조', '민법 제379조')}, ${ext('https://www.law.go.kr/법령/상법/제54조', '상법 제54조')}, ${ext('https://www.law.go.kr/법령/소송촉진등에관한특례법/제3조', '소송촉진법 제3조')}, ${ext('https://www.law.go.kr/법령/이자제한법/제2조', '이자제한법 제2조')}.</p>`)}
+${section('무엇을 셈하고 싶으세요', null, list([
+  { href: '/loan/', title: '대출을 매달 갚는다면', sub: '원리금균등·원금균등·만기일시' }, { href: '/deposit/', title: '한 번에 맡긴다면', sub: '예금 만기에 받는 돈' },
+  { href: '/savings/', title: '매달 넣는다면', sub: '적금 만기에 받는 돈' }, { href: '/compound/', title: '이자에 이자가 붙는다면', sub: '복리로 불리기' }]))}
+${ad()}
+${section('자주 묻는 것', null, qa([
+  ['어떻게 계산하나요', '원금 × 연이율 × 날수 ÷ 365입니다. 1,000만원을 연 5%로 30일 빌리면 41,096원이에요.'],
+  ['낸 이자로 금리를 알고 싶어요', '이자 ÷ 원금 × 365 ÷ 날수 × 100입니다. 1,000만원을 30일 쓰고 5만원을 냈다면 연 6.08%예요.'],
+  ['개인끼리 빌려줄 때 이자는 얼마까지 되나요', `연 20%까지입니다. 넘게 받기로 했다면 넘는 부분은 무효예요. ${ext('https://www.law.go.kr/법령/이자제한법', '이자제한법')}에 있습니다.`],
+  ['세금 15.4%는 무엇인가요', '은행 예금 이자를 받을 때 떼는 세금입니다. 개인에게 빌려주고 받은 이자는 27.5%(소득세 25%와 지방소득세)를 떼므로 다릅니다.'],
+]))}
+<p class="note">이자에 이자가 붙지 않는 단리로 셌습니다. 은행마다 날수를 세는 법이나 원 아래를 버리는 법이 조금 달라 몇 원 차이가 날 수 있어요.</p>` }));
   }
 }

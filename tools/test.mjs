@@ -458,6 +458,9 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(W.averaging({ price: 50000, qty: 100, price2: 40000, qty2: 100 }).avg === 45000 && W.sharesFor({ price: 50000, qty: 100, price2: 40000, target: 45000 }) === 100 && W.sharesFor({ price: 50000, qty: 100, price2: 40000, target: 40000 }) === 0, '물타기');
   ok(W.pensionSaving({ gross: 5e7, save: 6e6, irp: 3e6 }).total === 1485000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6 }).total === 1188000 && W.pensionSaving({ gross: 8e7, save: 9e6, irp: 0 }).a === 6000000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6, young: true }).tax === 1170000, '연금저축·IRP');
   ok(W.earlyJob({ daily: 66048, days: 150, left: 75 }).ok && !W.earlyJob({ daily: 66048, days: 150, left: 74 }).ok && W.earlyJob({ daily: 60000, days: 150, left: 100 }).amount === 3000000, '조기재취업수당');
+  const m9 = W.maternity({ wage: 3000000 }), mB = W.maternity({ wage: 3000000, big: true }), mT = W.maternity({ wage: 3000000, days: 120, big: true });
+  ok(m9.gov === 6600000 && m9.firm === 1600000 && mB.gov === 2200000 && mB.firm === 6000000 && Math.round(mT.gov) === 3300000 && Math.round(mT.firm) === 7500000 && Math.round(W.maternity({ wage: 1e7, days: 100 }).gov) === 7333333, '출산휴가급여');
+  ok(W.lottoTax(2000000).total === 0 && W.lottoTax(3e8 + 1000).total === 66000000 && W.lottoTax(2e9).tax === 569999700 && Math.round(W.dayInterest(1e7, 5, 30)) === 41096, '로또 세금·이자');
   ok(W.workView('discount', { price: 100000, rate: 30, more: 10 }).value === '63,000' && W.workView('ordinary', { pay: 209, fixed: 0, bonus: 0 }).value === '10,000', '할인율·통상임금');
 }
 /* 프리랜서 원천징수 — 소득세법 §127·§129·§84 */

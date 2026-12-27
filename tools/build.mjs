@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -1026,6 +1026,9 @@ function toolsPage() {
   ex.set('/wage/', `시급 ${num(mw)}원 → 월급 <span class="num">${num(mw * MONTH_HOURS)}</span>원 · 월급·연봉을 시급으로도`);
   ex.set('/juhyu/', `하루 5시간·주 5일 → 한 주에 <span class="num">${num(HP.holiday)}</span>원`);
   ex.set('/insurance/', `월급 300만 → 나 <span class="num">${num(I.me)}</span>원, 회사 <span class="num">${num(I.company)}</span>원`);
+  ex.set('/maternity/', '월급 300만·중소기업 90일 → 정부가 <span class="num">660</span>만원');
+  ex.set('/lotto-tax/', '20억 당첨 → 손에 쥐는 돈 <span class="num">13.7</span>억');
+  ex.set('/interest/', '1,000만원 연 5% 한 달 → <span class="num">41,096</span>원');
   ex.set('/averaging/', '5만원 100주 + 4만원 100주 → <span class="num">45,000</span>원');
   ex.set('/discount/', '59,000원 30% + 10% → <span class="num">37,170</span>원');
   ex.set('/irp/', '연봉 5,000만·900만 납입 → <span class="num">1,485,000</span>원');
@@ -1294,10 +1297,12 @@ ${crumb([['/', '홈'], [null, '실업급여']])}
 <div class="tiles"><div class="tile"><small>하루</small><span class="num" id="ui-day">${num(ex.daily)}</span></div><div class="tile"><small>한 달 (30일)</small><span class="num" id="ui-month">${num(ex.daily * 30)}</span></div><div class="tile"><small>받는 기간</small><span class="num" id="ui-days">${uiDays(3)}일</span></div></div>
 <p class="sub" style="margin-top:8px;font-size:13.5px" id="ui-why"></p>
 <p class="note">하루 8시간 일한 경우예요. 권고사직·계약만료처럼 원하지 않게 그만두고, 퇴직 전 18개월 안에 고용보험에 든 날(유급일)이 180일 이상이어야 받을 수 있어요. 근거: <a href="${SOURCES.lawEiDecree}" target="_blank" rel="noopener">고용보험법 시행령</a> 제68조 · <a href="${SOURCES.moelUi}" target="_blank" rel="noopener">고용노동부 보도자료</a></p>
+${section('실업급여 조건', '네 가지를 모두 채워야 받아요', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>18개월 동안 180일 이상 고용보험</b><p>돈을 받은 날만 셉니다. 주 5일이면 일한 5일에 주휴일 하루를 더해 일주일에 6일쯤이라, 보통 7개월 넘게 다녀야 해요.</p></div></li><li><i aria-hidden="true">2</i><div><b>원하지 않게 그만뒀을 것</b><p>권고사직, 계약 만료, 해고, 폐업이 여기에 들어갑니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>일할 마음과 몸 상태가 될 것</b><p>바로 일할 수 있는데 일자리를 못 구한 상태여야 합니다.</p></div></li><li><i aria-hidden="true">4</i><div><b>일자리를 찾고 있을 것</b><p>고용센터에 신고하고 정해진 날마다 구직활동을 알립니다.</p></div></li></ol>`)}
+${section('스스로 그만둬도 받는 경우', null, `<div class="doc"><ul><li>그만두기 전 1년 안에 임금이 밀리거나 최저임금보다 적게 받은 일이 2개월 이상</li><li>회사가 옮겨 가거나 먼 곳으로 발령 나서 오가는 데 3시간 이상</li><li>가족이 아파 30일 이상 돌봐야 하는데 회사가 휴가·휴직을 주지 않음</li><li>괴롭힘, 성희롱, 차별을 당함</li><li>몸이 아파 일하기 어려운데 회사가 다른 일이나 휴직을 주지 않음</li></ul><p>증명할 서류가 있어야 합니다. 그만두기 전에 고용센터(1350)에 먼저 물어보세요. 근거: <a href="https://www.law.go.kr/법령/고용보험법/제40조" target="_blank" rel="noopener">고용보험법 제40조</a>, 시행규칙 별표 2. 남은 날이 많을 때 취업하면 <a href="/early-job/">조기재취업수당</a>을 받습니다.</p></div>`)}
 ${section('월급 × 피보험기간', '총 수령액(원) · 칸을 누르면 하루·한 달 금액과 50세 이상 일수', table(['월급', '하루'].concat(UI_YEARS.map(uiLabel)), rows))}
 <p class="note">${YEAR}년은 상한액 ${won(up)}과 하한액 ${won(lo)} 차이가 작아 월급 차이가 거의 반영되지 않습니다. 피보험기간이 길수록, 50세 이상이면 더 오래 받습니다.</p>
 <div class="callout"><b>2027년</b>: 최저임금 10,700원으로 하한액이 하루 ${won(U.dailyBenefit(1000000, 2027).lower)}이 되어 2026년 상한액보다 높아집니다. 상한액·주 6일 지급·고용보험료 개편안은 아직 정해지지 않았습니다. <a href="/guide/unemployment-2027/">2027년 실업급여 정리</a></div>`;
-  write('/unemployment/', shell({ url: '/unemployment/', title: `실업급여 계산기 ${YEAR} — 월급·가입기간별 하루·한 달·총액`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment', scripts: ['/js/engine.js', '/js/unemploy.js'] }));
+  write('/unemployment/', shell({ url: '/unemployment/', title: `실업급여 계산기 ${YEAR} — 얼마 받나, 조건은, 스스로 그만둬도 될까`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment', scripts: ['/js/engine.js', '/js/unemploy.js'] }));
 }
 
 /* ---------- 전세 vs 월세 ---------- */
@@ -2071,7 +2076,7 @@ const UPDATES = [
   { date: '2026-12-26', text: '<a href="/inheritance-tax/">상속세</a>에 재산과 가족만 고르면 세금과 남는 재산이 나오는 계산기를 넣고, <a href="/gift-tax/">증여세</a> 계산기에는 금액 버튼과 신고 기한을 더했습니다. <b>바로잡음</b>: 1,000만원이 공제되는 친족을 6촌 이내 혈족·4촌 이내 인척으로 적었는데, 2025년 3월 14일부터 <b>4촌 이내 혈족·3촌 이내 인척</b>입니다.' },
   { date: '2026-12-26', text: '<a href="/yearend/">연말정산 환급 계산기</a>가 연봉만 넣어도 세금을 많이 줄이는 순서를 보여 줍니다. 맞벌이 부부가 부양가족을 누구 앞으로 올릴지 비교하는 칸과 2027년 1월 날짜별 할 일도 넣었습니다. <b>바로잡음</b>: 자녀세액공제 나이를 8~20세로 적었는데, 2026년 귀속은 9세 이상이고 2017년생은 빠져 2006~2016년생이 맞습니다.' },
   { date: '2026-12-27', text: '12월 22일 공포된 세법을 넣었습니다. <a href="/2027/tax/">2027년 바뀌는 세금</a> 쪽을 새로 만들고, <a href="/freelance/">프리랜서 2.2%</a>, <a href="/eitc/">근로장려금</a>, <a href="/wolse/">월세 세액공제</a>, <a href="/capgain/">양도소득세</a> 계산기에서 2027년을 고를 수 있습니다.' },
-  { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a> 계산기를 더했습니다.' },
+  { date: '2026-12-27', text: '<a href="/averaging/">물타기</a>, <a href="/discount/">할인율</a>, <a href="/irp/">연금저축·IRP</a>, <a href="/early-job/">조기재취업수당</a>, <a href="/ordinary-wage/">통상임금</a>, <a href="/maternity/">출산휴가급여</a>, <a href="/lotto-tax/">로또 세금</a>, <a href="/interest/">이자</a> 계산기를 더했습니다.' },
   { date: '2026-12-26', text: '2027년 장기요양보험료율이 건강보험료의 <b>13.90%</b>로 확정돼(12월 22일 국무회의) <a href="/2027/">2027년 실수령액</a>을 모두 다시 계산했습니다. <a href="/retire/">퇴직금</a>에는 입사일과 마지막 근무일을 넣는 계산기를, <a href="/salary/">연봉 실수령액표</a>에는 내 연봉의 2026년·2027년 비교를, <a href="/unemployment/">실업급여</a>에는 월급과 가입기간으로 바로 계산하는 칸을 더했습니다.' },
   { date: '2026-11-28', text: '<a href="/gift-tax/">증여세</a> 허브와 관계별 표(<a href="/gift-tax/child/">자녀</a>·<a href="/gift-tax/relative/">형제·친족</a> 등)에 증여세 계산기를 넣었습니다 — 관계와 금액, 받는 사람이 10년 안에 이미 받은 증여, 혼인·출산 공제 1억원을 넣으면 공제·과세표준·세율·할증·신고세액공제와 남은 공제, 분납·연부연납 가능 여부를 바로 보여 줍니다. 금액별 페이지에서도 버튼으로 이어집니다.' },
   { date: '2026-11-28', text: '<a href="/yearend/result/">연말정산 결과 보는 법</a>을 더했습니다 — 2월에 받는 원천징수영수증의 결정세액·기납부세액을 넣으면 차감징수세액과 지방소득세까지 합친 환급·추가 납부액, 10만원 넘는 추가 납부의 분납(소득세법 제137조 제4항), 같은 총급여의 보통 결정세액과 비교를 보여 줍니다. 11월부터 3월까지 상단 메뉴에 연말정산을 두고, 연봉·월급 금액 페이지에서 <a href="/yearend/4000/">연봉별 연말정산</a> 페이지로 바로 이어지게 했습니다.' },
@@ -3418,7 +3423,7 @@ const PL_WAGES = []; for (let m = 150; m <= 700; m += 50) PL_WAGES.push(m);
 const plUrl = (m) => `/parental-leave/${m}/`;
 const PL_NOTE = `<p class="note">2025년 1월 1일 시행 고용보험법 시행령(제95조·제95조의3) 기준입니다. 통상임금은 휴직 시작일 기준으로 회사가 신고한 금액으로 확정되고, 휴직 중 회사가 임금을 주면 급여가 조정될 수 있습니다. 참고용이며 정확한 금액은 고용24 모의계산과 관할 고용센터에서 확인하세요. <a href="/method/">계산 기준 보기</a></p>`;
 const PL_TIPS = `<div class="doc">
-<p><b>통상임금은 기본급에 고정수당을 더한 금액입니다.</b> 정기적·일률적·고정적으로 받는 기본급·직책수당·고정 식대 등이 들어가고, 성과급·연장수당·실비 변상은 빠집니다. 휴직 시작일 기준으로 회사가 고용보험에 신고한 금액이 기준입니다.</p>
+<p><b>통상임금은 기본급에 고정수당을 더한 금액입니다.</b> 정기적·일률적으로 받는 기본급·직책수당·고정 식대 등이 들어가고, 성과급·연장수당·실비 변상은 빠집니다. 휴직 시작일 기준으로 회사가 고용보험에 신고한 금액이 기준입니다.</p>
 <p><b>2025년부터 휴직 중에 전액 받습니다.</b> 급여의 25%를 복직 6개월 뒤에 주던 사후지급금 제도가 폐지되어, 매달 신청한 금액을 그대로 받습니다. 급여는 비과세라 소득세를 떼지 않습니다.</p>
 <p><b>신청은 고용24에서.</b> 휴직 시작 1개월 뒤부터 매달(또는 한꺼번에) 고용24(고용보험) 누리집이나 고용센터에 신청하고, 회사가 육아휴직 확인서를 먼저 제출해야 합니다. 휴직이 끝난 날부터 12개월 안에 신청하지 않으면 받지 못합니다.</p>
 <p><b>기간은 최대 18개월.</b> 자녀 1명당 부모 각각 12개월이 기본이고, 부모가 모두 3개월 이상 쓰면(2025년 2월 23일부터) 각각 18개월까지 쓸 수 있습니다. 나눠 쓸 수도 있습니다(분할 횟수 제한 있음).</p>
@@ -3499,7 +3504,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, PL_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/baby-benefit/', title: '출산·양육 지원금 총정리', sub: '첫만남이용권·부모급여·아동수당은 얼마' }, { href: '/monthly/', title: '월급 실수령액표', sub: '복직하면 손에 쥐는 돈' }, { href: '/unemployment/', title: '실업급여표', sub: '같은 고용보험에서 나오는 구직급여' }]))}
 ${PL_NOTE}`;
-  write(url, shell({ url, title: `육아휴직 급여 계산기 — 통상임금별 월 급여·12개월 총액·6+6 부모육아휴직제 (2025년)`, desc: '통상임금과 사용 개월을 넣으면 육아휴직 급여를 월별로 계산합니다. 1~3개월 상한 250만, 4~6개월 200만, 7개월부터 80% 160만, 6+6 부모육아휴직제 상한 450만, 한부모 300만, 하한 70만원. 2025년 시행령 기준.', body, scripts: ['/js/engine.js', '/js/parental.js'] }));
+  write(url, shell({ url, title: `육아휴직 급여 계산기 — 통상임금별 월 급여·12개월 총액·6+6 부모육아휴직제 (${YEAR}년)`, desc: `통상임금과 사용 개월을 넣으면 육아휴직 급여를 월별로 계산합니다. 1~3개월 상한 250만, 4~6개월 200만, 7개월부터 80% 160만, 6+6 부모육아휴직제 상한 450만, 한부모 300만, 하한 70만원. ${YEAR}년 시행령 기준.`, body, scripts: ['/js/engine.js', '/js/parental.js'] }));
 }
 
 function babyPage() {
@@ -3658,8 +3663,8 @@ function eitcPage(type, m) {
   const kids = [0, 1, 2, 3].map((k) => EI.eitc({ type, wage: W, children: k }));
   const half = EI.eitc({ type, wage: W, children: 1, property: 200000000 });
   const title = isSingle
-    ? `총급여 ${manwon(W)} 단독 가구 근로장려금 — 예상 ${short(r0.work)}원 (2026년 신청, 재산 1.7억 이상이면 절반)`
-    : `총급여 ${manwon(W)} ${T.short} 근로장려금 — 예상 ${short(r0.work)}원 (2026년 신청, 자녀장려금 포함 시 ${short(r1.total)}원)`;
+    ? `총급여 ${manwon(W)} 단독 가구 근로장려금 — 예상 ${short(r0.work)}원 (2027년 신청, 재산 1.7억 이상이면 절반)`
+    : `총급여 ${manwon(W)} ${T.short} 근로장려금 — 예상 ${short(r0.work)}원 (2027년 신청, 자녀장려금 포함 시 ${short(r1.total)}원)`;
   const desc = `${EI.EITC_ASOF} 기준 총급여액 등 ${manwon(W)}인 ${T.label}의 근로장려금은 ${won(r0.work)}입니다 (${EI.phaseText(W, type)}). ${isSingle ? '재산 1.7억원 이상이면 절반, 2.4억원 이상이면 받지 못합니다.' : `18세 미만 부양자녀 1명당 자녀장려금 ${won(r1.perChild)}이 더해져 자녀 1명이면 ${won(r1.total)}, 2명이면 ${won(kids[2].total)}입니다.`} 5월 신청, 8월 말 지급. 계산 흐름과 요건, 반기 신청.`;
   const ledgerRows = [['총급여액 등', num(W), T.label], eitcPhaseRow(T, r0), ['재산 감액', '0', '1.7억원 미만 기준 · 1.7억 이상 2.4억 미만이면 −50%'], ['근로장려금 (10원 미만 절사)', num(r0.work)]];
   if (!isSingle) ledgerRows.push(['자녀장려금 (부양자녀 1명당)', num(r1.perChild), r1.childPhase === 'flat' ? `총급여 ${manwon(ctcFlat)} 미만 최대 ${manwon(EI.CTC.max)}` : r1.childPhase === 'out' ? `${manwon(EI.CTC.max)} − (총급여 − ${manwon(ctcFlat)}) × 50/${num((EI.CTC.limit - ctcFlat) / 10000)} (최소 ${manwon(EI.CTC.min)})` : '대상 아님'], ['자녀 1명일 때 합계', num(r1.total)]);
@@ -3707,7 +3712,7 @@ ${section('다른 가구 유형', null, list(EITC_TYPES.filter((t) => t !== type
 ${section('요건 한눈에', EI.EITC_ASOF, table(['항목', '기준'], eitcReqRows(T)))}
 ${section('알아두면 좋은 것', null, EITC_TIPS)}
 ${EITC_NOTE}`;
-  write(url, shell({ url, title: `${T.label} 근로장려금 지급액표 — 총급여 ${manwon(EITC_WAGES[type][0] * 10000)}~${manwon(EITC_WAGES[type][EITC_WAGES[type].length - 1] * 10000)} 예상액 (2026년 신청)`, desc: `${T.label}(${T.who})의 근로장려금을 총급여별로 미리 계산했습니다. 최대 ${manwon(T.max)}, ${manwon(T.limit)} 미만까지. ${isSingle ? '재산 감액 기준' : '자녀장려금 포함 합계'}, 산정 구간, 신청·지급 일정.`, body, nav: 'salary' }));
+  write(url, shell({ url, title: `${T.label} 근로장려금 지급액표 — 총급여 ${manwon(EITC_WAGES[type][0] * 10000)}~${manwon(EITC_WAGES[type][EITC_WAGES[type].length - 1] * 10000)} 예상액 (2027년 신청)`, desc: `${T.label}(${T.who})의 근로장려금을 총급여별로 미리 계산했습니다. 최대 ${manwon(T.max)}, ${manwon(T.limit)} 미만까지. ${isSingle ? '재산 감액 기준' : '자녀장려금 포함 합계'}, 산정 구간, 신청·지급 일정.`, body, nav: 'salary' }));
 }
 
 function eitcIndex() {
@@ -3719,13 +3724,13 @@ function eitcIndex() {
   const ctcRows = [1000, 2000, 2500, 3000, 4000, 5000, 6000, 6900].map((m) => ({ cells: [manwon(m * 10000), num(EI.childCredit(m * 10000, 'one').raw), num(EI.childCredit(m * 10000, 'dual').raw), num(EI.childCredit(m * 10000, 'one').raw * 2), num(EI.childCredit(m * 10000, 'dual').raw * 2)] }));
   const body = `
 ${crumb([['/', '홈'], [null, '근로장려금']])}
-<h1 class="title">근로장려금·자녀장려금 계산기 — 가구 유형·총급여별 예상액</h1>
-<p class="meta">${EI.EITC_ASOF} · 조세특례제한법 · 단독 최대 165만 · 홑벌이 285만 · 맞벌이 330만 · 자녀 1명당 최대 100만 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
-${lead(`근로장려금은 일은 하지만 소득이 적은 가구에 국세청이 해마다 한 번 현금으로 주는 돈입니다. 총급여액 등이 단독 가구 2,200만원, 홑벌이 3,200만원, 맞벌이 4,400만원 미만이고 가구원 재산이 2.4억원 미만이면 대상이며, 총급여 1,500만원 홑벌이 가구는 ${won(ex.work)}, 18세 미만 자녀가 1명 있으면 자녀장려금 ${won(ex.perChild)}을 더해 ${won(ex.total)}을 받습니다. 5월 1~31일에 홈택스·손택스로 신청하면 8월 말에 들어옵니다.`)}
+<h1 class="title">근로장려금 계산기</h1>
+<p class="meta">혼자 최대 165만 · 홑벌이 285만 · 맞벌이 330만 · 자녀 한 명에 100만원</p>
+<p class="note">일은 하지만 버는 돈이 적은 가구에 나라가 해마다 주는 돈입니다. 5월에 홈택스나 손택스에서 신청하면 8월 말에 들어와요. 가구 재산이 2억 4,000만원 이상이면 받지 못합니다.</p>
 <form class="quick ye-form" id="ei-form">
 <div class="ye-grid">
 <label class="ye-f"><span>언제 번 돈인가요</span><select id="ei-year"><option value="2026" selected>2026년 (2027년 5월 신청)</option><option value="2027">2027년 (2028년 5월 신청)</option></select></label>
-<label class="ye-f"><span>가구 유형</span><select id="ei-type"><option value="single">단독 가구 (배우자·부양자녀·70세 이상 부모 없음)</option><option value="one" selected>홑벌이 가구 (배우자 총급여 300만 미만 또는 부양자녀·부모)</option><option value="dual">맞벌이 가구 (부부 모두 총급여 300만 이상)</option></select></label>
+<label class="ye-f"><span>가구 유형</span><select id="ei-type"><option value="single">단독 (배우자·자녀 없음)</option><option value="one" selected>홑벌이 (배우자 300만 미만)</option><option value="dual">맞벌이 (둘 다 300만 이상)</option></select></label>
 ${inp('ei-wage', '총급여액 등 (연 · 만원)', 1500)}
 ${inp('ei-prop', '가구 재산 합계 (만원)', 10000)}
 ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
@@ -3736,10 +3741,11 @@ ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
 <div id="ei-tips"></div>
 <div class="ledger"><div class="lg-head"><h2>계산 흐름</h2><span>원 · 연 1회</span></div><div id="ei-rows"></div></div>
 <p class="sub" style="margin-top:8px"><a id="ei-link" href="${eitcUrl('one', 1500)}">총급여 1,500만원 홑벌이 표로 →</a></p>
+${section('올해 상반기분은 12월 17일에 나왔어요', '9월에 반기 신청한 분 · 110만 가구, 평균 49만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>홈택스에서 「심사진행상황」 보기</b><p>장려금·연말정산·전자기부금 → 근로장려금 반기 신청 → 심사진행상황 조회. 전화는 1544-9944입니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>아직 심사 중이면 12월 30일까지</b><p>법에서 정한 지급 기한이 12월 30일입니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>안 들어왔다면 미뤄졌을 수 있어요</b><p>상반기분이 15만원보다 적거나 나중에 돌려줘야 할 것 같으면 2027년 6월에 한꺼번에 정산합니다. 떨어진 것은 아니에요.</p></div></li></ol><p class="note">1년 치 예상 금액의 35%만 먼저 준 것이고, 나머지는 2027년 6월에 정산합니다. <a href="https://www.intn.co.kr/news/articleView.html?idxno=3001054" target="_blank" rel="noopener">국세신문 보도</a></p>`)}
 ${section('2027년에 번 돈부터 더 받아요', '2028년 5월 신청분, 반기 신청은 2027년 9월부터 · 자녀장려금은 그대로', table(['가구 유형', '최대 금액', '소득 기준'], EITC_TYPES.map((t) => { const T = EI.TYPES[t], N = EI.typeAt(t, 2027); return { cells: [T.label, `${manwon(T.max)} → <b>${manwon(N.max)}</b>`, `${manwon(T.limit)} → <b>${manwon(N.limit)}</b> 미만`] }; })) + `<p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831" target="_blank" rel="noopener">조세특례제한법(법률 제22152호, 2026년 12월 22일 공포)</a> 제100조의3·제100조의5. 그전에 번 돈은 예전 기준으로 계산합니다(부칙 제61조).</p>`)}
 ${section('가구 유형별 산정 구간', `${EI.EITC_ASOF} · 총급여액 등 기준`, table(['가구 유형', '점증 (비례)', '최대 지급', '점감', '대상 아님'], EITC_TYPES.map((t) => { const T = EI.TYPES[t]; return { cells: [`<a href="${eitcUrl(t)}">${T.label}</a>`, `${manwon(T.phaseIn)} 미만`, `${manwon(T.phaseIn)}~${manwon(T.flatTo)} · <b>${manwon(T.max)}</b>`, `${manwon(T.flatTo)}~${manwon(T.limit)}`, `${manwon(T.limit)} 이상`] }; })))}
 ${ad()}
-${section('총급여별 근로장려금', '원 · 재산 1.7억원 미만 · 금액을 누르면 계산 흐름과 자녀장려금 합계', table(['총급여액 등', '단독', '홑벌이', '맞벌이'], gridRows))}
+<details class="fold"><summary><span>총급여별 근로장려금 표</span><em>500만~4,300만원</em></summary>${table(['총급여액 등', '단독', '홑벌이', '맞벌이'], gridRows)}</details>
 ${section('자녀장려금', '18세 미만 부양자녀 1명당 · 총급여 홑벌이 2,100만원·맞벌이 2,500만원 미만이면 100만원, 7,000만원까지 점감 (최소 50만원)', table(['총급여액 등', '홑벌이 1명', '맞벌이 1명', '홑벌이 2명', '맞벌이 2명'], ctcRows))}
 ${section('신청·지급 일정', '2027년 (2026년에 번 돈)', table(['구분', '신청 기간', '지급', '비고'], [
   { cells: ['정기 신청', '5월 1일 ~ 5월 31일', '8월 말', '근로·사업·종교인소득 모두'] },
@@ -3757,7 +3763,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 ${section('알아두면 좋은 것', null, EITC_TIPS)}
 ${section('이어서 계산하기', null, list([{ href: '/monthly/', title: '월급 실수령액표', sub: '총급여로 한 달 실수령 보기' }, { href: '/yearend/', title: '연말정산 미리보기', sub: '환급 예상액' }, { href: '/baby-benefit/', title: '출산·양육 지원금', sub: '자녀가 있으면 함께 받는 것' }, { href: '/minimum-wage/', title: `${YEAR}년 최저임금`, sub: '최저임금 월급은 어느 구간인지' }]))}
 ${EITC_NOTE}`;
-  write(url, shell({ url, title: `근로장려금 계산기 — 단독·홑벌이·맞벌이 총급여별 예상액과 자녀장려금 (2027년 신청)`, desc: '가구 유형과 총급여액 등, 재산, 부양자녀 수를 넣으면 근로장려금과 자녀장려금 예상액을 계산합니다. 단독 최대 165만, 홑벌이 285만, 맞벌이 330만, 자녀 1명당 100만원. 2027년에 번 돈부터 최대 180만·310만·360만원으로 오르는 내용, 재산 감액, 5월 신청·8월 지급 일정과 반기 신청.', body, nav: 'salary', scripts: ['/js/engine.js', '/js/eitc.js'] }));
+  write(url, shell({ url, title: `근로장려금 계산기 — 얼마 받나, 지급일은 언제, 2027년 신청`, desc: '가구 유형과 총급여액 등, 재산, 부양자녀 수를 넣으면 근로장려금과 자녀장려금 예상액을 계산합니다. 단독 최대 165만, 홑벌이 285만, 맞벌이 330만, 자녀 1명당 100만원. 2027년에 번 돈부터 최대 180만·310만·360만원으로 오르는 내용, 재산 감액, 5월 신청·8월 지급 일정과 반기 신청.', body, nav: 'salary', scripts: ['/js/engine.js', '/js/eitc.js'] }));
 }
 
 /* ---------- 국민연금 예상 수령액 ---------- */

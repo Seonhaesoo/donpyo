@@ -758,3 +758,13 @@ html.fopen { overflow: hidden; }
 .seg button { min-height: 42px; }
 .ye-f input { font-size: 20px; }
 @media (max-width: 479px) { #fr-form .ye-f:has(select), #ei-form .ye-f:has(select), #nh-form .ye-f:has(select), #el-form .ye-f:has(select), #bn-form .ye-f:has(select) { grid-column: 1 / -1; } }
+
+/* 2026-12-27 휴대폰 계산기 모음 — 설명을 접고 두 줄로, 한 화면에 더 많이 */
+@media (max-width: 559px) {
+  .tlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tlist small { display: none; }
+  .tlist a { gap: 9px; padding: 9px 10px; min-height: 56px; box-sizing: border-box; }
+  .tlist i { width: 36px; height: 36px; border-radius: 11px; }
+  .tlist svg { width: 21px; height: 21px; }
+  .tlist b { font-size: 14.5px; line-height: 1.35; letter-spacing: -.3px; word-break: keep-all; }
+}

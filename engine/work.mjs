@@ -62,7 +62,49 @@ export function pensionSaving({ gross, save, irp, young = false }) {
 /* 조기재취업수당 — 고용보험법 제64조: 소정급여일수 절반 이상 남기고 재취업, 구직급여일액 × 남은 일수 ÷ 2 */
 export const earlyJob = ({ daily, days, left }) => ({ ok: left * 2 >= days, amount: Math.floor(daily * left / 2) });
 
+/* 출산전후휴가 급여 — 근로기준법 제74조④(첫 60일, 다태아 75일은 회사가 유급), 고용보험법 제76조(우선지원대상기업은 전 기간, 그 밖은 60·75일 뒤 30·40·45일), 상한 고시 2026년 30일 220만원 */
+export const MAT_CAP = 2200000;
+export function maternity({ wage, days = 90, big = false }) {
+  const paid = days === 120 ? 75 : 60, rows = [];
+  let gov = 0, firm = 0;
+  for (let from = 0; from < days;) {
+    const to = Math.min(days, from < paid ? Math.min(from + 30, paid) : from + 30), n = to - from, full = wage * n / 30, cap = MAT_CAP * n / 30, inPaid = from < paid;
+    const g = big && inPaid ? 0 : Math.min(full, cap), f = inPaid ? full - g : 0;
+    rows.push({ from: from + 1, to, gov: g, firm: f }); gov += g; firm += f; from = to;
+  }
+  return { gov, firm, total: gov + firm, rows, paid };
+}
+/* 복권 당첨금 — 소득세법 제84조(건별 200만원 이하 비과세)·제129조(3억원까지 20%, 넘는 부분 30%), 지방소득세 10% 더함. 산 값은 필요경비 */
+export function lottoTax(win, cost = 1000) {
+  if (win <= 2000000) return { tax: 0, local: 0, total: 0, net: win };
+  const x = win - cost, tax = Math.floor(Math.min(x, 3e8) * 0.2 + Math.max(0, x - 3e8) * 0.3), local = Math.floor(tax / 10);
+  return { tax, local, total: tax + local, net: win - tax - local };
+}
+/* 날수로 세는 이자 */
+export const dayInterest = (p, rate, days) => p * rate / 100 * days / 365;
+
 export function workView(kind, v) {
+  if (kind === 'maternity') {
+    if (!(v.pay > 0)) return ASK;
+    if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
+    const r = maternity({ wage: v.pay * 10000, days: +v.days, big: v.firm === 'big' }), lost = v.pay * 10000 * +v.days / 30 - r.total;
+    return { label: `${v.days}일 동안 받는 돈`, value: num(Math.round(r.total)), unit: '원', sub: lost > 0.5 ? `월급대로면 ${W(r.total + lost)} · ${W(lost)} 적어요` : '월급만큼 다 받아요',
+      tiles: [['정부가 주는 돈', W(r.gov)], ['회사가 주는 돈', W(r.firm)]], head: ['휴가', '정부', '회사', '합계'], rows: r.rows.map((x) => [`${x.from}~${x.to}일`, num(Math.round(x.gov)), num(Math.round(x.firm)), num(Math.round(x.gov + x.firm))]) };
+  }
+  if (kind === 'lotto') {
+    if (!(v.win > 0)) return ASK;
+    const w = v.win * 10000, r = lottoTax(w);
+    return { label: '세금 떼고 받는 돈', value: num(r.net), unit: '원', sub: r.total ? `세금 ${W(r.total)} · 당첨금의 ${(r.total / w * 100).toFixed(1)}%` : '200만원까지는 세금이 없어요',
+      tiles: r.total ? [['소득세', W(r.tax)], ['지방소득세', W(r.local)]] : [], head: ['당첨금', '세금', '받는 돈'], rows: [500, 5000, 30000, 100000, 200000, 300000].map((m) => { const x = lottoTax(m * 10000); return [manwon(m * 10000), manwon(Math.round(x.total / 10000) * 10000), manwon(Math.round(x.net / 10000) * 10000)]; }) };
+  }
+  if (kind === 'interest') {
+    if (!(v.money > 0) || !(v.rate >= 0) || v.rate == null || !(v.days > 0)) return ASK;
+    if (v.rate > 1000) return { ask: '연이율을 % 로 넣어 주세요 (5%면 5)' };
+    const p = v.money * 10000, i = dayInterest(p, v.rate, v.days);
+    return { label: `${num(v.days)}일 이자`, value: num(Math.round(i)), unit: '원', sub: `원금까지 더하면 ${W(p + i)}`,
+      tiles: [['하루 이자', W(dayInterest(p, v.rate, 1))], ['한 달 이자 (1년÷12)', W(p * v.rate / 1200)], ['1년 이자', W(p * v.rate / 100)], ['세금 15.4% 떼면', W(i * (1 - INTEREST_TAX))]],
+      head: ['연이율', '한 달', '1년'], rows: [2, 3, 4, 5, 6, 8, 10, 12, 15, 20].map((r) => [`${r}%`, W(p * r / 1200), W(p * r / 100)]) };
+  }
   if (kind === 'averaging') {
     if (!(v.price > 0) || !(v.qty > 0) || !(v.price2 > 0) || !(v.qty2 >= 0)) return ASK;
     const r = averaging(v), P = (x) => num(x < 1000 ? Math.round(x * 100) / 100 : Math.round(x)), S = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + (Math.abs(x) * 100).toFixed(1) + '%';

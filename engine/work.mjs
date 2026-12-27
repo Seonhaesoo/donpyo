@@ -161,6 +161,15 @@ export function medicalCredit({ salary, own = 0, family = 0, ivf = 0, back = 0, 
   let left = th; const over = (x) => { const d = Math.min(x, left); left -= d; return x - d; }; const F = Math.min(over(f), 7e6), O = over(o), I = over(i), credit = (F + O) * 0.15 + I * 0.3, tax = yeTax(salary, {}, year).determined;
   return { th, spent: f + o + i, base: F + O + I, credit, short: Math.max(0, th - f - o - i), refund: Math.min(credit, tax) * 1.1, capped: credit > tax };
 }
+/* 신용카드 등 소득공제 — 조특법 제126조의2(2026년 사용분): 총급여 25% 를 신용카드 → 체크·현금·문화 → 전통시장·대중교통 차례로 채우고 남은 몫에 15·30·40%.
+ * 한도 300만(7천만원 넘으면 250만), 자녀 1명 350·275, 2명 400·300. 넘친 몫은 전통시장·대중교통(·문화) 공제액만큼 300만(200만)까지 더. 7천만원 넘으면 문화비는 보통 결제로 본다 */
+export function cardFull({ salary: g, credit = 0, check = 0, market = 0, transit = 0, culture = 0, kids = 0, year }) {
+  const lo = g <= 7e7, C = credit + (lo ? 0 : culture), H = check + (lo ? culture : 0), M = market + transit, th = g * 0.25, spent = C + H + M;
+  const a = Math.min(C, th), b = Math.min(H, th - a), c = Math.min(M, th - a - b), raw = (C - a) * 0.15 + (H - b) * 0.3 + (M - c) * 0.4, k = Math.min(2, kids), cap = lo ? [3e6, 35e5, 4e6][k] : [25e5, 275e4, 3e6][k];
+  const extra = Math.min(Math.max(0, raw - cap), lo ? 3e6 : 2e6, M * 0.4 + (lo ? culture * 0.3 : 0)), ded = Math.min(raw, cap) + extra;
+  const p = g > 0 ? netPay({ annual: g, nontax: 0, year }).pension * 12 : 0, refund = yeTax(g, {}, year).total - yeTax(g, { pension: p + ded }, year).total;
+  return { th, spent, left: Math.max(0, th - spent), raw, cap, extra, ded, refund };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -325,6 +334,13 @@ export function workView(kind, v) {
     return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.short > 0 ? `${W(r.short)}을 더 써야 공제가 시작돼요` : r.capped ? '낼 세금만큼만 돌려받아요' : `${W(r.base)}이 공제 대상이에요`,
       tiles: [['공제가 시작되는 돈', W(r.th)], ['셈에 넣은 의료비', W(r.spent)], ['공제 대상', W(r.base)], ['세액공제', W(r.credit)]],
       head: ['연봉', '공제가 시작되는 돈', '300만원 쓰면'], rows: [3000, 4000, 5000, 7000, 10000].map((s) => { const q = medicalCredit({ salary: s * 10000, own: 3e6, year: v.year }); return [manwon(s * 10000), W(q.th), W(q.refund)]; }) };
+  }
+  if (kind === 'card') {
+    if (!(v.salary > 0)) return { ask: '연봉을 넣어 주세요' };
+    const k = (x) => (x || 0) * 10000, o = { salary: k(v.salary), credit: k(v.credit), check: k(v.check), market: k(v.market), transit: k(v.transit), culture: k(v.culture), kids: +v.kids || 0, year: v.year }, r = cardFull(o), up = (key) => cardFull({ ...o, [key]: o[key] + 1e6 }).refund - r.refund;
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.left ? `${manwon(Math.ceil(r.left / 1e4) * 1e4)} 더 써야 공제가 시작돼요` : r.raw >= r.cap ? '기본 한도를 다 채웠어요' : `소득에서 ${W(r.ded)}을 빼 줘요`,
+      tiles: [['공제가 시작되는 돈', W(r.th)], ['지금까지 쓴 돈', W(r.spent)], ['소득공제', W(r.ded)], ['기본 한도', W(r.cap)]],
+      head: ['100만원을 더 쓴다면', '더 돌려받는 돈'], rows: [['credit', '신용카드'], ['check', '체크카드·현금영수증'], ['market', '전통시장'], ['transit', '대중교통'], ['culture', '책·공연·영화·헬스장']].map(([a, n]) => [n, W(up(a))]) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

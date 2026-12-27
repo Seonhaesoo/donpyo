@@ -288,7 +288,9 @@ function shell(o) {
   const GA = GA_ID ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>if(location.hostname.indexOf('localhost')<0&&location.hostname.indexOf('127.0.0.1')<0&&location.protocol!=='file:'&&!navigator.webdriver&&!/bot|crawl|spider|slurp|yeti|daumoa|bingpreview|headless|lighthouse|scrap|facebookexternalhit|compatible;|mediapartners|adsbot/i.test(navigator.userAgent)){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');}</script>\n` : '';
   const ADS = ADSENSE && !o.bare ? `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE}" crossorigin="anonymous"></script>\n` : '';
   const ld = o.ld || autoLd(o);
-  const on = (k) => o.nav === k ? ' class="on"' : '';
+  /* 세금·집·지원금·생활 쪽은 메뉴에 제 갈래를 켠다 — 전에는 종부세도 「대출」로 켜졌다 (2026-12-27) */
+  const navT = TOOLS.find((t) => t[0] === '/' + String(o.url || '').split('/')[1] + '/'), NAVG = navT && !/^\/(salary|monthly|yearend|loan|retire|unemployment|hourly)\//.test(o.url) && ['tax', 'home', 'help', 'life'].includes(navT[2]) ? navT[2] : '';
+  const on = (k) => NAVG ? '' : o.nav === k ? ' class="on"' : '';
   /* 계산 칸이 설명 문단보다 먼저 보이게 — 휴대폰에서 한참 내려야 숫자를 넣을 수 있던 쪽들 (2026-12-27) */
   const _lead = /<p class="lead">[\s\S]*?<\/p>\s*/.exec(o.body || ''), _form = String(o.body || '').search(/<form class="quick/), _sec = String(o.body || '').indexOf('<section class="section"');
   if (_lead && _form > _lead.index && _sec > _form) o.body = o.body.slice(0, _lead.index) + o.body.slice(_lead.index + _lead[0].length, _sec) + _lead[0].trim() + '\n' + o.body.slice(_sec);
@@ -321,7 +323,7 @@ ${_dyn ? AD_TURN : ''}
 ${o.bare ? o.body : `<div class="app">
 <header class="hdr">
   <a class="brand" href="/">${LOGO}<span class="brand-name">돈표</span></a>
-  <nav class="nav"><a href="/salary/"${on('salary')}>연봉</a><a href="/monthly/"${on('monthly')}>월급</a>${YE_NAV ? `<a href="/yearend/"${o.nav === 'unemployment' ? ' class="nav-x"' : on('yearend')}>연말정산</a>` : ''}<a href="/loan/"${on('loan')}>대출</a><a href="/retire/"${on('retire')}>퇴직금</a><a href="/unemployment/"${YE_NAV ? (o.nav === 'unemployment' ? ' class="on"' : ' class="nav-x"') : on('unemployment')}>실업급여</a><a href="/hourly/"${on('hourly')}>알바</a></nav>
+  <nav class="nav"><a href="/salary/"${on('salary')}>연봉</a><a href="/monthly/"${on('monthly')}>월급</a>${YE_NAV ? `<a href="/yearend/"${o.nav === 'unemployment' ? ' class="nav-x"' : on('yearend')}>연말정산</a>` : ''}<a href="/loan/"${on('loan')}>대출</a><a href="/retire/"${on('retire')}>퇴직금</a><a href="/unemployment/"${YE_NAV ? (o.nav === 'unemployment' ? ' class="on"' : ' class="nav-x"') : on('unemployment')}>실업급여</a><a href="/hourly/"${NAVG ? ' class="nav-x"' : on('hourly')}>알바</a>${NAVG ? `<a href="/tools/#${NAVG}" class="on">${{ tax: '세금', home: '집·차', help: '지원금', life: '생활' }[NAVG]}</a>` : ''}</nav>
   <a class="fopenb" href="/tools/" data-find-open><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.search}</svg>계산기 찾기</a>
 </header>
 ${_mid ?? o.body}${papers(o.url)}${more(o.url)}

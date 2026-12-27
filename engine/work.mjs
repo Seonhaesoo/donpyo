@@ -103,6 +103,12 @@ export function discharge(y, m, d, months) {
   return d > last ? new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), last)) : new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), d - 1));
 }
 const ymd = (t) => `${t.getUTCFullYear()}년 ${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+/* 국내 주식 — 팔 때 0.20%: 코스피 거래세 0.05%(증권거래세법 시행령 제5조, 2025.12.31 개정) + 농특세 0.15%(농어촌특별세법 제5조①5), 코스닥 거래세 0.20%. ETF는 없음 */
+export const STOCK_TAX = 0.002;
+export function stockProfit({ buy, sell, n, fee = 0, etf = false }) {
+  const f = fee / 100, t = etf ? 0 : STOCK_TAX, cost = buy * n, get = sell * n, fees = (cost + get) * f, tax = get * t, net = get - cost - fees - tax;
+  return { cost, get, fees, tax, net, rate: net / cost * 100, even: buy * (1 + f) / (1 - f - t) };
+}
 /* 생계·주거급여 — 복지부 2026.7.28 제80차 중앙생활보장위원회(기준임대료 만원/월, 1~4급지). 근로소득 30% 공제: 국민기초생활보장법 시행령 제5조의2.
    생계급여 = 선정기준(32%) − 소득인정액. 임차급여 = min(기준임대료, 월세+보증금 연 4%÷12) − 자기부담 30%×(소득인정액 − 생계 기준) */
 export const LIVING_RENT = { 1: [38.1, 31.3, 25.9, 23.4], 2: [43.1, 35.2, 29.1, 26.5], 3: [51.4, 42.2, 34.7, 31.8], 4: [59.6, 48.8, 40.3, 36.9], 5: [61.8, 50.5, 41.8, 38.2], 6: [73.1, 59.9, 49.2, 45.2] };
@@ -143,6 +149,13 @@ export function baby27({ order = 1, plus = false, home = true, months = 24 }) {
 }
 const M = (man) => manwon(Math.round(man) * 10000) || '0원', KIDS = (v) => ({ 0: 0, 1: 1, 2: 2, 3: 3 })[v.kids] || 0;
 export function workView(kind, v) {
+  if (kind === 'stock') {
+    if (!(v.buy > 0) || !(v.sell > 0) || !(v.n > 0)) return ASK;
+    const o = { buy: v.buy, sell: v.sell, n: v.n, fee: v.fee || 0, etf: v.kind === 'etf' }, r = stockProfit(o), sg = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(Math.round(x)));
+    return { label: r.net >= 0 ? '세금과 수수료 떼고 번 돈' : '세금과 수수료까지 잃은 돈', value: sg(r.net), unit: '원', sub: `수익률 ${r.rate > 0 ? '+' : r.rate < 0 ? '−' : ''}${Math.abs(r.rate).toFixed(2)}%`,
+      tiles: [['산 금액', W(r.cost)], ['판 금액', W(r.get)], ['거래세 · 수수료', `${num(Math.round(r.tax))} · ${W(r.fees)}`], ['본전 되는 값', W(Math.ceil(r.even))]],
+      head: ['이만큼 움직이면', '판 값', '남는 돈'], rows: [-10, -5, 5, 10, 20, 30, 50].map((p) => { const s = v.buy * (1 + p / 100), x = stockProfit({ ...o, sell: s }); return [`${p > 0 ? '+' : '−'}${Math.abs(p)}%`, W(s), sg(x.net) + '원']; }) };
+  }
   if (kind === 'living') {
     const w = (k) => (v[k] || 0) * 10000, r = livingAid({ n: +v.kind || 1, area: +v.area || 1, work: w('work'), etc: w('etc'), rent: w('rent'), deposit: w('deposit') }), sum = Math.floor((r.live + r.home) / 10) * 10, C = r.caps, yes = (c) => r.income <= c ? '받을 수 있어요' : '기준을 넘어요';
     return { label: '한 달에 받는 돈', value: num(sum), unit: '원', sub: sum ? '생계급여와 주거급여를 더한 금액' : '생계·주거급여는 받기 어려워요',

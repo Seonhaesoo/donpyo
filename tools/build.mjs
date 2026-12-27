@@ -152,7 +152,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit|net)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
+  [/^\/(tools|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
@@ -585,7 +585,7 @@ function salaryIndex() {
   const a42 = netPay({ annual: 42000000, nontax: NT }), b42 = NY_ON ? netNY({ annual: 42000000, nontax: NT }) : null;
   const body = `
 ${crumb([['/', '홈'], [null, '연봉 실수령액']])}
-<h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표`}</h1>
+<h1 class="title">${NY_ON ? `${NY}년 연봉 실수령액 계산기` : `${YEAR}년 연봉 실수령액표`}</h1>
 ${payCalc({ kind: 'salary', pages: SALARIES, y1: YEAR, y2: NY, man: 4200, now: a42, next: b42, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 연봉이 그대로면 월 실수령액이 조금 줄어듭니다. 연봉 4,200만원이면 ${YEAR}년 월 ${won(a42.net)}에서 ${NY}년 월 <b>${won(b42.net)}</b>으로 ${won(a42.net - b42.net)} 적어집니다. 연봉을 누르면 부양가족·비과세별 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
 <p class="meta">연봉 2,000만원부터 3억원까지 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함 · 국세청 간이세액표 기준</p>
@@ -597,7 +597,7 @@ ${NY_ON
 ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/salary/', title: `${NY}년 연봉 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 세전 월급·월 공제·실수령` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}`;
   write('/salary/', shell({ url: '/salary/',
-    title: NY_ON ? `연봉 실수령액표 ${NY} — ${YEAR}년과 비교, 2,000만원부터 3억원까지` : `${YEAR}년 연봉 실수령액표 — 2,000만원부터 3억원까지`,
+    title: NY_ON ? `연봉 실수령액 계산기 ${NY} — 세후 월급과 연봉별 실수령액표, ${YEAR}년과 비교` : `${YEAR}년 연봉 실수령액표 — 2,000만원부터 3억원까지`,
     desc: NY_ON ? `${NY}년 연봉별 월 실수령액을 ${YEAR}년과 한 표에 정리했습니다. ${nyShort()} 반영 — 연봉 4,200만원은 ${YEAR}년 월 ${won(a42.net)}, ${NY}년 월 ${won(b42.net)}. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.` : `${YEAR}년 연봉별 월 실수령액을 한 표로 정리했습니다. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.`,
     body, nav: 'salary', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
@@ -649,7 +649,7 @@ function monthlyIndex() {
   const a300 = netPay({ monthly: 3000000, nontax: NT }), b300 = NY_ON ? netNY({ monthly: 3000000, nontax: NT }) : null;
   const body = `
 ${crumb([['/', '홈'], [null, '월급 실수령액']])}
-<h1 class="title">${NY_ON ? `${NY}년 월급 실수령액표 — ${YEAR}년과 비교` : `${YEAR}년 월급 실수령액표`}</h1>
+<h1 class="title">${NY_ON ? `${NY}년 월급 실수령액 계산기` : `${YEAR}년 월급 실수령액표`}</h1>
 ${payCalc({ kind: 'monthly', pages: MONTHLIES, y1: YEAR, y2: NY, man: 300, now: a300, next: b300, tail: NY_ON && (RATES[NY].check || []).includes('employment') ? ` 고용보험료율 인상안은 확정 전이라 지금 요율 ${pct(RATES[NY].employment, 1)}로 계산했어요.` : '' })}
 ${NY_ON ? lead(`${NY}년 1월부터 ${nyRateText()}이라 월급이 그대로면 실수령액이 조금 줄어듭니다. 세전 월급 300만원이면 ${YEAR}년 ${won(a300.net)}에서 ${NY}년 <b>${won(b300.net)}</b>으로 ${won(a300.net - b300.net)} 적어집니다. 월급을 누르면 4대보험·소득세 공제 내역과 ${NY}년 항목별 차이를 볼 수 있습니다.`) : ''}
 <p class="meta">세전 월급 150만원부터 1,000만원까지 10만원 단위 · ${NY_ON ? `${NY}년 요율(${nyShort()})과 ${YEAR}년 요율 나란히 · ` : ''}부양가족 본인 1인 · 식대 비과세 20만원 포함</p>
@@ -661,7 +661,7 @@ ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/monthly/', title: `${NY}년 월급 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 월 공제·실수령·연봉 환산` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '무엇이 확정됐고 무엇이 아직인지' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}
 ${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '중도 입사·퇴사 월급', sub: '달 중간에 들어가거나 나올 때' }, { href: '/overtime/', title: '연장·야간·휴일수당', sub: '더 일한 시간은 얼마' }, { href: '/bonus/', title: '성과급 실수령', sub: '세금 떼면 얼마 남나' }]))}`;
   write('/monthly/', shell({ url: '/monthly/',
-    title: NY_ON ? `월급 실수령액표 ${NY} — ${YEAR}년과 비교, 월급별 4대보험·소득세` : `${YEAR}년 월급 실수령액표 — 150만원부터 1,000만원까지`,
+    title: NY_ON ? `월급 실수령액 계산기 ${NY} — 월급별 실수령액표, 4대보험·소득세` : `${YEAR}년 월급 실수령액표 — 150만원부터 1,000만원까지`,
     desc: NY_ON ? `${NY}년 세전 월급별 실수령액을 ${YEAR}년과 나란히, 150만원부터 1,000만원까지 10만원 단위로 정리했습니다. ${nyShort()} 반영 — 월급 300만원은 ${YEAR}년 ${won(a300.net)}, ${NY}년 ${won(b300.net)}. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.` : `${YEAR}년 세전 월급별 실수령액을 10만원 단위로 정리했습니다. 4대보험과 소득세를 뺀 실제 입금액과 연봉 환산.`,
     body, nav: 'monthly', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
@@ -847,7 +847,7 @@ function retireIndex() {
   const rows = RETIRE_PAYS.map((pm) => ({ cells: [`${manwon(pm * 10000)}`].concat(RETIRE_YEARS.map((y) => `<a href="${retireUrl(pm, y)}">${num(R.severanceTax(R.severance(pm * 10000, y).amount, y).net)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '퇴직금']])}
-<h1 class="title">퇴직금 세후 실수령표</h1>
+<h1 class="title">퇴직금 계산기</h1>
 <p class="meta">입사일과 마지막 근무일로 계산 · 월급 × 근속연수별 세후 표 · 입력값은 이 기기 밖으로 나가지 않습니다</p>
 <form class="quick ye-form" id="rt-form">
 <div class="ye-grid">
@@ -1275,7 +1275,7 @@ function unemploymentIndex() {
   const up = U.dailyBenefit(9000000).upper, lo = U.dailyBenefit(1000000).lower, ex = U.dailyBenefit(3000000);
   const body = `
 ${crumb([['/', '홈'], [null, '실업급여']])}
-<h1 class="title">${YEAR}년 실업급여 계산표</h1>
+<h1 class="title">실업급여 계산기</h1>
 <p class="meta">월급 × 피보험기간별 구직급여 총액(50세 미만) · 상한 ${won(up)} · 하한 ${won(lo)}</p>
 <form class="quick ye-form" id="ui-form">
 <div class="ye-grid">
@@ -1292,7 +1292,7 @@ ${crumb([['/', '홈'], [null, '실업급여']])}
 ${section('월급 × 피보험기간', '총 수령액(원) · 칸을 누르면 하루·한 달 금액과 50세 이상 일수', table(['월급', '하루'].concat(UI_YEARS.map(uiLabel)), rows))}
 <p class="note">${YEAR}년은 상한액 ${won(up)}과 하한액 ${won(lo)} 차이가 작아 월급 차이가 거의 반영되지 않습니다. 피보험기간이 길수록, 50세 이상이면 더 오래 받습니다.</p>
 <div class="callout"><b>2027년</b>: 최저임금 10,700원으로 하한액이 하루 ${won(U.dailyBenefit(1000000, 2027).lower)}이 되어 2026년 상한액보다 높아집니다. 상한액·주 6일 지급·고용보험료 개편안은 아직 정해지지 않았습니다. <a href="/guide/unemployment-2027/">2027년 실업급여 정리</a></div>`;
-  write('/unemployment/', shell({ url: '/unemployment/', title: `${YEAR}년 실업급여 계산표 — 월급·가입기간별 하루·한 달·총액`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment', scripts: ['/js/engine.js', '/js/unemploy.js'] }));
+  write('/unemployment/', shell({ url: '/unemployment/', title: `실업급여 계산기 ${YEAR} — 월급·가입기간별 하루·한 달·총액`, desc: `${YEAR}년 구직급여 상한액·하한액을 반영해 월급과 고용보험 가입기간별로 하루 수령액, 한 달 수령액, 총액을 표로 정리했습니다.`, body, nav: 'unemployment', scripts: ['/js/engine.js', '/js/unemploy.js'] }));
 }
 
 /* ---------- 전세 vs 월세 ---------- */
@@ -2792,7 +2792,7 @@ function giftIndex() {
   const rows = GIFT_AMOUNTS.map((m) => ({ cells: [`<a href="${giftUrl('child', m)}">${manwon(m * 10000)}</a>`].concat(['child', 'minor', 'spouse', 'relative', 'other'].map((r) => `<a href="${giftUrl(r, m)}">${num(GT.giftTax(m * 10000, r).tax)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '증여세']])}
-<h1 class="title">증여세 계산표 — 자녀·배우자·부모·친족·타인</h1>
+<h1 class="title">증여세 계산기</h1>
 <p class="meta">${YEAR}년 상속세 및 증여세법 · 10년 합산 공제와 10~50% 누진세율, 신고세액공제 3% 반영</p>
 <div id="calc"></div>
 ${giftCalc('child', 10000)}
@@ -2808,7 +2808,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>상속세와 무엇이 다른가요?</b> 상속은 사망 시점에 전체 재산에 매기며 일괄공제 5억원과 배우자공제(최소 5억원)가 있어 대개 10억원까지 세금이 없습니다. 증여는 살아 있을 때 나눠 주는 것이고 사망 전 10년(상속인 외는 5년) 안의 증여는 상속재산에 다시 합산됩니다.</p>
 </div>`)}
 ${GIFT_NOTE}`;
-  write('/gift-tax/', shell({ url: '/gift-tax/', title: `증여세 계산표 — 자녀·배우자·부모·친족 금액별 세금 (${YEAR}년)`, desc: '관계와 금액, 10년 안에 받은 증여, 혼인·출산 공제를 넣으면 증여세를 바로 계산합니다. 자녀 1억, 배우자 10억처럼 금액·관계별 표도 함께. 10년 합산 공제(배우자 6억·자녀 5,000만·혼인 출산 1억), 10~50% 세율, 신고세액공제 3% 반영.', body, scripts: ['/js/engine.js', '/js/gift.js'] }));
+  write('/gift-tax/', shell({ url: '/gift-tax/', title: `증여세 계산기 — 자녀·배우자·부모·친족 금액별 세금 (${YEAR}년)`, desc: '관계와 금액, 10년 안에 받은 증여, 혼인·출산 공제를 넣으면 증여세를 바로 계산합니다. 자녀 1억, 배우자 10억처럼 금액·관계별 표도 함께. 10년 합산 공제(배우자 6억·자녀 5,000만·혼인 출산 1억), 10~50% 세율, 신고세액공제 3% 반영.', body, scripts: ['/js/engine.js', '/js/gift.js'] }));
 }
 
 /* ---------- 복비 (중개보수) ---------- */
@@ -2856,7 +2856,7 @@ function bokbiIndex() {
   const rows = BOKBI.map((m) => { const P = m * 10000, s = RE.brokerage(P), r = RE.brokerage(P, 'rent'); return { cells: [`<a href="${bokbiUrl(m)}">${manwon(P)}</a>`, `${num(s.fee)}<small>${pct(s.rate, 1)}</small>`, `${num(r.fee)}<small>${pct(r.rate, 1)}</small>`] }; });
   const body = `
 ${crumb([['/', '홈'], [null, '복비']])}
-<h1 class="title">부동산 복비 계산기</h1>
+<h1 class="title">부동산 중개수수료(복비) 계산기</h1>
 ${bokbiCalc()}
 <div class="rt">${section('금액별 복비 상한', '원 · 매도인·매수인(임대인·임차인) 각각', table(['거래금액', '매매', '전세'], rows))}</div>
 ${ad()}
@@ -2870,7 +2870,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/pyeong/', title: '평수 계산기', sub: '㎡를 평으로, 평당 가격까지' }, { href: '/acquisition-tax/', title: '주택 취득세', sub: '집 살 때 함께 내는 세금' }, { href: '/vat/', title: '부가세 계산', sub: '포함·별도 금액 나누기' }]))}
 ${BOKBI_NOTE}`;
-  write('/bokbi/', shell({ url: '/bokbi/', title: `부동산 복비 계산기 — 매매·전세·월세 중개보수 상한 (${YEAR}년)`, desc: '매매·전세·월세를 고르고 금액만 넣으면 복비 상한과 부가세까지 나옵니다. 주택·오피스텔·상가 요율, 월세 환산, 3,000만원부터 30억원까지 금액별 표도 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
+  write('/bokbi/', shell({ url: '/bokbi/', title: `중개수수료 계산기 — 매매·전세·월세 부동산 복비 상한 (${YEAR}년)`, desc: '매매·전세·월세를 고르고 금액만 넣으면 복비 상한과 부가세까지 나옵니다. 주택·오피스텔·상가 요율, 월세 환산, 3,000만원부터 30억원까지 금액별 표도 있습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 주택 취득세 ---------- */
@@ -3057,7 +3057,7 @@ function inhIndex() {
   const rows = INH_AMOUNTS.map((m) => ({ cells: [`<a href="${inhUrl('spouse1', m)}">${manwon(m * 10000)}</a>`].concat(INH_CASES.map((k) => `<a href="${inhUrl(k, m)}">${num(IH.inheritTax(m * 10000, IH.CASES[k]).tax)}</a>`)) }));
   const body = `
 ${crumb([['/', '홈'], [null, '상속세']])}
-<h1 class="title">상속세 계산표 — 배우자·자녀 구성과 재산 금액별</h1>
+<h1 class="title">상속세 계산기</h1>
 <p class="meta">${YEAR}년 상속세 및 증여세법 · 일괄공제 5억 + 배우자상속공제(5억~30억) · 10~50% 누진세율 · 신고세액공제 3%</p>
 <div id="calc"></div>
 ${inhCalc()}
@@ -3080,7 +3080,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>상속받은 집도 취득세를 내나요?</b> 네, 상속 취득세 2.8%(무주택자가 1주택을 상속하면 0.8%)와 지방교육세·농특세를 6개월 안에 냅니다. <a href="/acquisition-tax/">취득세 계산표</a></p>
 </div>`)}
 ${INH_HUB_NOTE}`;
-  write('/inheritance-tax/', shell({ url: '/inheritance-tax/', title: `상속세 계산표 — 배우자·자녀 구성별 10억·20억·30억 상속세 (${YEAR}년)`, desc: '상속재산 3억원부터 100억원까지, 배우자·자녀 구성별로 상속세를 미리 계산했습니다. 내 재산을 넣는 계산기도 있습니다. 일괄공제 5억, 배우자상속공제 5억~30억, 10~50% 세율, 신고세액공제 3% 반영.', body, scripts: ['/js/engine.js', '/js/inherit.js'] }));
+  write('/inheritance-tax/', shell({ url: '/inheritance-tax/', title: `상속세 계산기 — 배우자·자녀 구성별 10억·20억·30억 상속세 (${YEAR}년)`, desc: '상속재산 3억원부터 100억원까지, 배우자·자녀 구성별로 상속세를 미리 계산했습니다. 내 재산을 넣는 계산기도 있습니다. 일괄공제 5억, 배우자상속공제 5억~30억, 10~50% 세율, 신고세액공제 3% 반영.', body, scripts: ['/js/engine.js', '/js/inherit.js'] }));
 }
 
 /* ---------- 종합소득세 ---------- */
@@ -3304,7 +3304,7 @@ function ltvIndex() {
   const rows = LTV_P.map((m) => { const P = m * 10000; return { cells: [`<a href="${ltvUrl(m)}">${manwon(P)}</a>`, num(LV.ltvLimit(P, 'regulated').limit), num(LV.ltvLimit(P, 'regulated', { firstHome: true }).limit), num(LV.ltvLimit(P, 'metro').limit), num(LV.ltvLimit(P, 'other').limit), num(LV.ltvLimit(P, 'other', { firstHome: true }).limit)] }; });
   const body = `
 ${crumb([['/', '홈'], [null, 'LTV 한도']])}
-<h1 class="title">집값으로 보는 대출 한도 (LTV)</h1>
+<h1 class="title">LTV 계산기 — 집값으로 보는 대출 한도</h1>
 ${ltvCalc(LV.LTV_ASOF)}
 ${section('집값별 한도', '원 · 집값을 누르면 연봉별 DSR과 필요 현금', table(['집값', '규제지역 40%', '규제 생애최초 70%', '수도권 비규제 70%', '지방 70%', '지방 생애최초 80%'], rows))}
 ${ad()}

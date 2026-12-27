@@ -122,6 +122,13 @@ export function smeCut({ pay, nontax = 0, rate, year }) {
   const p = netPay({ monthly: pay, nontax: Math.min(nontax, pay), year }), tax = p.tax * 12, cut = Math.min(tax * rate, 2000000);
   return { tax: tax * 1.1, cut: cut * 1.1, left: (tax - cut) * 1.1, capped: tax * rate > 2000000 };
 }
+/* ISA — 해마다 첫날 넣고 이자·배당을 다시 굴린다고 본다. 일반 계좌 15.4%, ISA 는 비과세 한도(일반형 200만·서민형 400만)를 넘는 몫에 9.9%(조특법 제91조의18), 생산적금융 ISA 는 0원(제91조의29, 2027.1.1~). 총 납입 1억 / 2억 */
+export const ISA = { basic: { name: '일반형', free: 2000000, rate: 0.099, cap: 1e8 }, low: { name: '서민형', free: 4000000, rate: 0.099, cap: 1e8 }, prod: { name: '생산적금융', free: Infinity, rate: 0, cap: 2e8 } };
+export function isa({ yearly, years, rate, type = 'basic' }) {
+  const T = ISA[type]; let paid = 0, bal = 0; for (let i = 0; i < years; i++) { const d = Math.min(yearly, T.cap - paid); paid += d; bal = (bal + d) * (1 + rate / 100); }
+  const gain = bal - paid, normal = gain * 0.154, tax = T.rate ? Math.max(0, gain - T.free) * T.rate : 0;
+  return { paid, gain, normal, tax, save: normal - tax };
+}
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
 export function lateInterest({ money, from, to, rate }) { const days = Math.round((Date.parse(to) - Date.parse(from)) / 864e5); return { days, day: money * rate / 36500, interest: money * rate * days / 36500 }; }
@@ -239,6 +246,15 @@ export function workView(kind, v) {
     return { label: '한 달에 덜 내는 세금', value: num(Math.round(r.cut / 12)), unit: '원', sub: !r.cut ? '이 월급에서는 떼는 소득세가 없어요' : r.capped ? '1년에 깎아 주는 소득세는 200만원까지예요' : `세금의 ${young ? 90 : 70}%를 깎아 줘요`,
       tiles: [['지금 세금 (한 달)', W(r.tax / 12)], ['감면받으면', W(r.left / 12)], ['1년에', W(r.cut)], [`${y}년이면`, W(r.cut * y)]],
       head: ['세전 월급', '한 달에', '1년에'], rows: [250, 300, 350, 400, 500].map((m) => { const q = smeCut({ ...o, pay: m * 10000 }); return [`${m}만원`, W(q.cut / 12), W(q.cut)]; }) };
+  }
+  if (kind === 'isa') {
+    if (!(v.yearly > 0) || !(v.rate > 0)) return { ask: '1년에 넣을 돈과 수익률을 넣어 주세요' };
+    if (v.yearly > 2000) return { ask: '1년에 2,000만원까지 넣을 수 있어요' };
+    if (!(v.years >= 3) || v.years > 20) return { ask: '기간은 3년부터예요. 3년을 못 채우면 아낀 세금을 돌려줘야 해요' };
+    const o = { yearly: v.yearly * 10000, years: Math.round(v.years), rate: v.rate }, r = isa({ ...o, type: v.type });
+    return { label: `${o.years}년 뒤 아끼는 세금`, value: num(Math.round(r.save)), unit: '원', sub: r.tax ? `ISA에서 내는 세금은 ${W(r.tax)}` : 'ISA에서 내는 세금이 없어요',
+      tiles: [['넣은 돈', manwon(r.paid)], ['이자·배당', W(r.gain)], ['그냥 계좌면 세금', W(r.normal)], ['ISA 세금', W(r.tax)]],
+      head: ['종류', '내는 세금', '아끼는 돈'], rows: Object.keys(ISA).map((k) => { const q = isa({ ...o, type: k }); return [ISA[k].name, W(q.tax), W(q.save)]; }) };
   }
   if (kind === 'late') {
     if (!(v.money > 0)) return { ask: '못 받은 돈을 넣어 주세요' };

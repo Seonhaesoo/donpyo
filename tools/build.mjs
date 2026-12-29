@@ -2203,6 +2203,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-29', text: '<a href="/guide/vat-period/">부가세 신고기간</a>을 새로 썼습니다. 이번 신고는 2027년 1월 25일 월요일까지입니다.' },
   { date: '2026-12-29', text: '<a href="/guide/tax-invoice/">전자세금계산서 발행 방법</a>을 새로 썼습니다. 12월분은 1월 10일이 일요일이라 11일까지입니다.' },
   { date: '2026-12-29', text: '서재에 <a href="/guide/insurance-conditions/">4대보험 가입조건</a>과 <a href="/guide/severance-conditions/">퇴직금 지급기준</a>을 새로 썼습니다. 알바와 일용직이 드는지, 받는지를 표로 볼 수 있습니다.' },
   { date: '2026-12-29', text: '오늘 국무회의에서 정해진 <b>2027년 고용보험료 1.0%</b>를 <a href="/2027/">2027년 실수령액</a>과 <a href="/rates/">4대보험 요율표</a>에 넣고 모두 다시 계산했습니다. <a href="/unemployment/">실업급여</a>는 2027년 하루 68,480원에서 70,568원 사이로 바뀌고, 고용보험 가입 기준은 월 80만원이 됩니다. 건강보험료 상한(회사 몫까지 월 943만 1,580원)도 넣었습니다.' },
@@ -4613,7 +4614,10 @@ jeonseIndex(); JEONSE.forEach(jeonsePage);
 savingsIndex(); SAV_M.forEach((m) => SAV_N.forEach((nm) => savingsPage(m, nm)));
 dsrIndex(); SALARIES.forEach(dsrPage);
 rankPage(); agePage();
-minWagePage(YEAR); minWagePage(YEAR - 1); if (MW_NOW) moved('/minimum-wage/2027/', '/minimum-wage/'); if (MIN_WAGE_HISTORY[YEAR + 1] && RATES[YEAR + 1]) minWagePage(YEAR + 1); year2027Pages();
+minWagePage(YEAR); minWagePage(YEAR - 1); if (MW_NOW) moved('/minimum-wage/2027/', '/minimum-wage/');
+/* 해가 바뀌면 사라지는 지난 최저시급 주소를 올해 것으로 잇는다 (2026-12-29) */
+for (let y = 2026; y < YEAR; y++) { if (y < YEAR - 1 || y === 2026) moved(`/minimum-wage/${y - 1}/`, '/minimum-wage/'); const old = MIN_WAGE_HISTORY[y]; if (!HOURLY_WAGES.includes(old)) HOURLY_HOURS.forEach((h) => moved(hourlyUrl(old, h), hourlyUrl(R0.minWage, h))); }
+ if (MIN_WAGE_HISTORY[YEAR + 1] && RATES[YEAR + 1]) minWagePage(YEAR + 1); year2027Pages();
 freelanceIndex(); FREE.forEach(freelancePage);
 overtimeIndex(); OT_PAYS.forEach(overtimePage);
 leaveIndex(); OT_PAYS.forEach(leavePage);

@@ -55,7 +55,7 @@ ${section('자주 묻는 것', null, qa([
   ['월급날 뗀 돈과 조금 달라요', '국민연금과 건강보험은 회사가 신고한 보수로 매깁니다. 월급이 바뀐 달에는 다를 수 있고, 건강보험은 이듬해 4월에 정산합니다.'],
 ]))}
 ${section('이어서 계산하기', null, list([
-  { href: '/rates/', title: '4대보험 요율표', sub: '2026년과 2027년 요율 나란히' }, { href: '/monthly/', title: '월급 실수령액', sub: '부양가족까지 넣어 보기' },
+  { href: '/guide/insurance-conditions/', title: '4대보험 가입조건', sub: '몇 시간, 며칠부터 드나' }, { href: '/rates/', title: '4대보험 요율표', sub: '2026년과 2027년 요율 나란히' }, { href: '/monthly/', title: '월급 실수령액', sub: '부양가족까지 넣어 보기' },
   { href: '/nhis/', title: '건강보험료', sub: '지역가입자라면' }, { href: '/pension/', title: '국민연금 예상 수령액', sub: '내는 만큼 얼마 받을까' }]))}
 <p class="note">2027년 고용보험료율은 12월 29일 국무회의에서 정해진 1.0%로 계산했습니다. 근거는 <a href="/method/">계산 기준</a>에 있습니다.</p>` }));
   }
@@ -685,7 +685,7 @@ ${section('자주 묻는 것', null, qa([
   ['근로장려금도 받을 수 있나요', '받을 수 있습니다. 회사가 일당을 국세청에 신고해야 소득으로 잡혀요.'],
 ]))}
 ${section('이어서 계산하기', null, list([
-  { href: '/juhyu/', title: '주휴수당', sub: '일주일에 15시간 넘게 일했다면' }, { href: '/hourly/', title: '알바 월급', sub: '시급과 주 몇 시간' },
+  { href: '/guide/insurance-conditions/', title: '4대보험 가입조건', sub: '한 달에 며칠부터 드나' }, { href: '/juhyu/', title: '주휴수당', sub: '일주일에 15시간 넘게 일했다면' }, { href: '/hourly/', title: '알바 월급', sub: '시급과 주 몇 시간' },
   { href: '/freelance/', title: '프리랜서 3.3%', sub: '3.3%를 떼고 받았다면' }, { href: '/eitc/', title: '근로장려금', sub: '받을 수 있는지' }]))}
 <p class="note">근거: 소득세법 ${J(47, '하루 15만원')}, ${J(59, '55% 공제')}, ${J(86, '1천원 미만')}, ${ext('https://www.law.go.kr/법령/소득세법시행령/제20조', '시행령 제20조(일용근로자)')}, ${ext('https://www.law.go.kr/법령/국민연금법시행령/제2조', '국민연금법 시행령 제2조(8일)')}. 원 단위를 버리는 방법에 따라 몇십 원 다를 수 있어요.</p>` }));
   }

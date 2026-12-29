@@ -946,7 +946,7 @@ ${crumb([['/', '홈'], [null, '퇴직금']])}
 <p class="note">퇴직 전 3개월 월급이 같다고 보고, 상여금과 연차수당은 1년 치의 3/12을 넣었습니다(<a href="${SOURCES.lawRetire}" target="_blank" rel="noopener">근로자퇴직급여 보장법</a> 제8조, 근로기준법 제2조). 상여금은 취업규칙 등에 지급 조건이 정해진 것만 넣으세요. 평균임금이 통상임금보다 적으면 통상임금으로 계산해 더 받을 수 있습니다.</p>
 ${section('월급 × 근속연수', '세후 금액(원)', table(['월급'].concat(RETIRE_YEARS.map((y) => `${y}년`)), rows))}
 <p class="note">평균임금이 월급과 같다는 가정입니다. 1년 미만 근속은 퇴직금이 없고, 근속연수는 1년 미만을 올림해 세금을 계산합니다.</p>
-${section('이어서 계산하기', null, list([{ href: '/prorate/', title: '퇴사한 달 월급', sub: '마지막 달은 며칠 치를 받나' }, { href: '/annual/', title: '연차수당', sub: '못 쓴 연차는 며칠, 얼마' }, { href: '/unemployment/', title: '실업급여', sub: '하루 얼마씩 며칠 받나' }]))}`;
+${section('이어서 계산하기', null, list([{ href: '/guide/severance-conditions/', title: '퇴직금 지급기준', sub: '알바·계약직도 받는지 표로 보기' }, { href: '/prorate/', title: '퇴사한 달 월급', sub: '마지막 달은 며칠 치를 받나' }, { href: '/annual/', title: '연차수당', sub: '못 쓴 연차는 며칠, 얼마' }, { href: '/unemployment/', title: '실업급여', sub: '하루 얼마씩 며칠 받나' }]))}`;
   write('/retire/', shell({ url: '/retire/', title: '퇴직금 계산기 — 입사일·퇴사일로 세전·세후 (퇴직소득세 반영)', desc: '입사일과 마지막 근무일, 월급을 넣으면 퇴직금과 퇴직소득세, 세후 실수령을 계산합니다. 월급 200만원부터 1,000만원, 근속 1년부터 30년까지 퇴직금과 퇴직소득세, 세후 실수령 표도 있습니다.', body, nav: 'retire', scripts: ['/js/engine.js', '/js/retire.js'] }));
 }
 
@@ -976,6 +976,7 @@ ${ledger('한 주 계산', '원', [
   { label: '주휴수당', note: eligible ? `${num(w)}원 × ${holidayHours.toFixed(1)}시간 (주 ${Math.min(h, 40)}시간 ÷ 40 × 8)` : '주 15시간 미만은 해당 없음', value: weeklyHoliday },
 ], { label: '주급', value: weekly })}
 ${section('4대보험과 실수령', noJob ? `월 ${monthHours.toFixed(0)}시간이라 국민연금·건강보험에 듭니다. 고용보험은 월 80만원이 안 돼 빠집니다` : jobOnly ? `월 ${monthHours.toFixed(0)}시간이라 국민연금·건강보험은 빠지고, 월 80만원이 넘어 고용보험만 듭니다` : insured ? `월 ${monthHours.toFixed(0)}시간이면 4대보험 가입 대상(월 60시간 이상)입니다. 근로자 부담분을 뺀 금액` : YEAR >= 2027 ? `월 ${monthHours.toFixed(0)}시간, 월급 80만원 미만이라 4대보험 의무가입 대상이 아닙니다` : `월 ${monthHours.toFixed(0)}시간이라 4대보험 의무가입 대상이 아닙니다(월 60시간 미만). 고용보험은 3개월 이상 근무 시 가입`, cuts.off ? tiles([{ label: jobOnly ? '고용보험' : noJob ? '연금·건강보험' : '4대보험 공제', value: p.insurance }, { label: '소득세·지방세', value: p.taxTotal }, { label: '월 실수령', value: p.net }]) : tiles([{ label: '월급', value: monthly }, { label: '공제', value: 0 }, { label: '실수령', value: monthly }]))}
+<p class="note"><a href="/guide/insurance-conditions/">4대보험 가입조건 표로 보기</a></p>
 ${section('시간이 바뀌면', `시급 ${num(w)}원`, cells(HOURLY_HOURS.map((x) => { const el = x >= 15; const wk = w * x + (el ? Math.round(w * Math.min(x, 40) / 40 * 8) : 0); return { label: `주 ${x}시간`, value: Math.round(wk * WEEKS_PER_MONTH), href: hourlyUrl(w, x), on: x === h }; }), 3))}
 ${ad()}
 ${section('시급이 바뀌면', `주 ${h}시간`, cells(HOURLY_WAGES.map((x) => { const wk = x * h + (eligible ? Math.round(x * Math.min(h, 40) / 40 * 8) : 0); return { label: `${num(x)}원${x === R0.minWage ? ' (최저)' : ''}`, value: Math.round(wk * WEEKS_PER_MONTH), href: hourlyUrl(x, h), on: x === w }; }), 3))}
@@ -2202,6 +2203,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-29', text: '서재에 <a href="/guide/insurance-conditions/">4대보험 가입조건</a>과 <a href="/guide/severance-conditions/">퇴직금 지급기준</a>을 새로 썼습니다. 알바와 일용직이 드는지, 받는지를 표로 볼 수 있습니다.' },
   { date: '2026-12-29', text: '오늘 국무회의에서 정해진 <b>2027년 고용보험료 1.0%</b>를 <a href="/2027/">2027년 실수령액</a>과 <a href="/rates/">4대보험 요율표</a>에 넣고 모두 다시 계산했습니다. <a href="/unemployment/">실업급여</a>는 2027년 하루 68,480원에서 70,568원 사이로 바뀌고, 고용보험 가입 기준은 월 80만원이 됩니다. 건강보험료 상한(회사 몫까지 월 943만 1,580원)도 넣었습니다.' },
   { date: '2026-12-29', text: '<a href="/minimum-wage/2027/">2027년 최저시급</a>에 계산기를 넣었습니다. 기본급과 식대를 넣으면 내 월급이 최저임금에 맞는지도 나옵니다.' },
   { date: '2026-12-29', text: '<a href="/gov-pay/">공무원 봉급표</a>에 오늘 국무회의를 통과한 2027년 인상 내용을 넣었습니다. 3.9% 오르고, 7~9급 1호봉은 5.9% 오릅니다.' },

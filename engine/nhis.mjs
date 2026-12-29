@@ -27,7 +27,7 @@ export const NHIS_URL = 'https://www.nhis.or.kr';
 export const HALF_RATE = RATES[YEAR].health;                 /* 직장가입자 근로자·사업주 각각 */
 export const HEALTH_RATE = Math.round(HALF_RATE * 2 * 100000) / 100000;   /* 직장·지역 공통 */
 export const CARE_RATE = RATES[YEAR].care;                   /* 장기요양보험료 = 건강보험료 × 이 비율 */
-export const PREMIUM_MAX = 9183480;            /* 월 보험료 상한 (근로자·사업주 합계, 2026년) */
+export const PREMIUM_MAX = YEAR >= 2027 ? 9431580 : 9183480;   /* 월 보험료 상한 (근로자·사업주 합계). 2027년: 보건복지부고시 제2026-280호(2026.12.28, 2027.1.1 시행), 하한은 그대로 */
 export const PREMIUM_MIN = 20160;              /* 월 보험료 하한 (2026년, 직장·지역 공통) */
 export const WAGE_MAX = Math.floor(PREMIUM_MAX / HEALTH_RATE);   /* 상한에 걸리는 보수월액 (표시용) */
 export const WAGE_MIN = Math.ceil(PREMIUM_MIN / HEALTH_RATE);    /* 하한에 걸리는 보수월액 (표시용) */

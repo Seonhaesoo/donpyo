@@ -210,3 +210,14 @@ export function minWageView({ wage, hours, year, nontax }) {
   const net = r.insured ? netPay({ monthly, nontax, year }).net : monthly;
   return { monthly, net, sub: r.insured ? `4대보험과 세금을 빼면 약 ${won(net)}` : '한 달 60시간이 안 돼 4대보험을 떼지 않아요', how: hours === 40 ? `${num(wage)}원 × 209시간(주휴수당 포함)` : r.holiday ? `주급 ${won(r.weekly)}(주휴수당 포함) × 4.345주` : `주급 ${won(r.weekly)} × 4.345주. 주 15시간이 안 돼 주휴수당은 없어요` };
 }
+
+/* 내 월급이 최저임금에 맞는지 (2026-12-29). 넣는 돈: 매달 나오는 기본급·고정수당·상여와 현금 식대(최저임금법 제6조, 2024년부터 전액).
+ * 연장·야간·휴일수당은 넣지 않는다. 주 40시간은 209시간, 그 밖은 (일한 시간 + 주휴) × 365 ÷ 7 ÷ 12 를 반올림 */
+export const minWageHours = (h) => Math.round((h + (h >= 15 ? Math.min(h, 40) / 40 * 8 : 0)) * 365 / 84);
+export function minWageCheck({ base, extra, meal, hours, wage }) {
+  const paid = (base || 0) + (extra || 0) + (meal || 0);
+  if (!(paid > 0)) return { ask: '기본급을 넣어 주세요' };
+  if (paid > 100000000) return { ask: '금액이 맞는지 확인해 주세요. 만원 단위예요' };
+  const month = minWageHours(hours), hourly = Math.floor(paid / month), need = wage * month, low = paid < need;
+  return { paid, month, hourly, need, low, title: low ? `한 달에 ${won(need - paid)} 모자라요` : '최저임금을 지켰어요', text: `${won(paid)} ÷ ${month}시간 = 시급 ${won(hourly)}. 최저임금은 ${won(wage)}이라 한 달에 ${won(need)}은 받아야 해요` };
+}

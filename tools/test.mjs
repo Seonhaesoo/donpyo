@@ -907,7 +907,10 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok([{ deal: 'wolse', price: 1e7 }, { price: 0 }, { deal: 'jeonse' }, { price: 5e12 }].every((o) => V.bokbiView(o).ask) && !V.bokbiView({ deal: 'wolse', price: 0, monthly: 500000 }).ask, '복비 — 빈 칸, 보증금 없는 월세');
   const mw = (o) => V.minWageView({ year: 2026, wage: 10320, nontax: 200000, ...o });
   ok(mw({ hours: 40 }).monthly === 2156880 && mw({ hours: 20 }).monthly === 1076229 && mw({ hours: 10 }).net === mw({ hours: 10 }).monthly, '최저임금 월급 — 209시간, 주 20·10시간');
+  const mc = (o) => V.minWageCheck({ wage: 10700, hours: 40, ...o });
+  ok(V.minWageHours(40) === 209 && V.minWageHours(20) === 104 && V.minWageHours(14) === 61 && mc({ base: 2236300 }).low === false && mc({ base: 2236299 }).low && mc({ base: 2000000, meal: 200000 }).title.includes('36,300원') && mc({ base: 2000000, meal: 200000, extra: 100000 }).low === false && mc({}).ask && mc({ base: 2e8 }).ask, '최저임금에 맞는지 — 209시간 경계, 식대·상여 넣기');
   vmx.runInNewContext(mbx(200000), cx); const W = cx.window.Donpyo, J = JSON.stringify;
+  ok(J(W.minWageCheck({ base: 2000000, meal: 200000, hours: 30, wage: 10700 })) === J(mc({ base: 2000000, meal: 200000, hours: 30 })), '최저임금에 맞는지 — 브라우저와 같은 값');
   ok(J(W.loanView({ amount: P, rate: 4.5, years: 30, grace: 1, mode: 'equal' })) === J(lv({ grace: 1, mode: 'equal' })) && J(W.dsrView({ income: 5e7, rate: 4.5, years: 30, stress: 'metro' })) === J(dv({ stress: 'metro' })) && J(W.bokbiView({ price: 9e8 })) === J(V.bokbiView({ price: 9e8 })) && J(W.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })) === J(V.minWageView({ wage: 10700, hours: 25, year: 2027, nontax: 200000 })), '허브 계산기 — 브라우저와 같은 값');
 }
 

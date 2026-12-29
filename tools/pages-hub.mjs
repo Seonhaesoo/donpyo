@@ -1,7 +1,7 @@
 /* 허브 첫 화면 계산기 — 대출 상환·대출 한도·복비·최저임금 월급, 연봉·월급 실수령 (2026-12-26). 셈은 engine/hubview.mjs, 움직임은 src/js/hub.js · src/js/salary-year.js */
 import { num, won, pct } from '../engine/fmt.mjs';
 import { STRESS } from '../engine/loan.mjs';
-import { loanView, rankView, ageView, leaveView, jeonseView, propView, incView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
+import { loanView, rankView, ageView, leaveView, jeonseView, propView, incView, acqView, otView, saveView, carView, SAVE_KINDS, goalView, ltvView, LTV_AREAS, LTV_REG, dsrView, bokbiView, minWageView, minWageCheck, LOAN_MODES, STRESS_KINDS, BOKBI_DEALS, BOKBI_TYPES } from '../engine/hubview.mjs';
 
 const seg = (name, items, on, label) => `<div class="seg pr-seg" role="radiogroup" aria-label="${label}">${items.map(([k, t]) => `<label><input type="radio" name="${name}" value="${k}"${k === on ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
 const box = (id, label, value, unit, extra = '') => `<label class="ye-f" id="${id}-l"${extra}><span>${label}</span><div class="ev-in"><input id="${id}" type="text" inputmode="decimal"${value === '' ? ' placeholder="없으면 비워 두기"' : ` value="${value}"`}${unit === '만원' ? ' data-comma' : ''}><i>${unit}</i></div></label>`;
@@ -154,6 +154,18 @@ export function minWageCalc(years, nontax) {
   return wrap('minwage', `${years.length > 1 ? seg('hb-year', years.map(([y, w]) => [`${y}:${w}`, `${y}년 ${num(w)}원`]), `${years[0][0]}:${years[0][1]}`, '연도') : `<input type="radio" name="hb-year" value="${years[0][0]}:${years[0][1]}" checked hidden>`}
 <label class="ye-f"><span>일주일에 몇 시간 일하나요</span><select id="hb-hours">${[40, 35, 30, 25, 20, 15, 10].map((h) => `<option value="${h}">${h}시간${h === 40 ? ' (하루 8시간, 주 5일)' : ''}</option>`).join('')}</select></label>`,
   `${hero('최저임금 월급 (세전)', num(v.monthly), '원', `<b>${v.sub}</b><br>${v.how}`)}`);
+}
+
+/* 내 월급이 최저임금에 맞는지 — 셈은 engine/hubview.mjs 의 minWageCheck, 움직임은 src/js/minwage.js */
+export function minWageCheckBox(year, wage) {
+  const v = minWageCheck({ base: 2000000, extra: 0, meal: 200000, hours: 40, wage });
+  return `<div class="tx ev" id="mc" data-wage="${wage}"><form class="quick ye-form" id="mc-form">
+<div class="ye-grid ye-grid2">${box('mc-base', '기본급 (한 달)', '200', '만원')}
+${box('mc-meal', '현금으로 받는 식대', '20', '만원')}
+${box('mc-extra', '매달 나오는 수당·상여', '', '만원')}
+<label class="ye-f"><span>일주일에 일하는 시간</span><select id="mc-hours">${[40, 35, 30, 25, 20, 15, 10].map((h) => `<option value="${h}">${h}시간</option>`).join('')}</select></label></div></form>
+<div class="ev-verdict" aria-live="polite"><b id="mc-v">${v.title}</b><span id="mc-s">${v.text}</span></div>
+<p class="sub ev-cap">연장·야간·휴일수당은 빼고 넣으세요. 월급이 많아 보여도 이 수당을 빼면 모자랄 때가 있어요. 구내식당 밥처럼 돈이 아닌 것도 셈하지 않아요.</p></div>`;
 }
 
 /* 연봉·월급 허브 — 한 칸 넣으면 올해(와 다음 해) 실수령. kind: 'salary' | 'monthly' */

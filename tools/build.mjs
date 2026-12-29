@@ -9,7 +9,7 @@ import * as L from '../engine/loan.mjs';
 import * as R from '../engine/retire.mjs';
 import * as U from '../engine/unemploy.mjs';
 import { partTime } from '../engine/hourly.mjs';
-import { loanCalc, rankCalc, ageCalc, leaveCalc, jeonseCalc, propCalc, incCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, payCalc } from './pages-hub.mjs';
+import { loanCalc, rankCalc, ageCalc, leaveCalc, jeonseCalc, propCalc, incCalc, acqCalc, otCalc, saveCalc, carCalc, goalCalc, ltvCalc, dsrCalc, bokbiCalc, minWageCalc, minWageCheckBox, payCalc } from './pages-hub.mjs';
 import * as RK from '../engine/rank.mjs';
 import * as LB from '../engine/labor.mjs';
 import * as AG from '../engine/age.mjs';
@@ -113,6 +113,7 @@ const SOURCES = {
   lawCare: 'https://www.law.go.kr/법령/노인장기요양보험법',
   minWageBoard: 'https://www.minimumwage.go.kr/minWage/policy/decisionMain.do',                   /* 최저임금위원회 연도별 최저임금 결정현황 (2026 10,320 · 2027 10,700) */
   moelMinWage: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18144',           /* 고용노동부 2026년 적용 최저임금 시간급 10,320원 고시 (2025.8.5) */
+  moelMinWage2027: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19744',       /* 고용노동부 2027년 적용 최저임금 시간급 10,700원 고시 (2026.8.5) */
   lawMinWageNotice: 'https://www.law.go.kr/행정규칙/2026년적용최저임금고시',
   lawMinWage: 'https://www.law.go.kr/법령/최저임금법',
   moelUi: 'https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=18736',                /* 고용노동부 고용보험법 시행령 개정 국무회의 의결 (2025.12.16) — 임금일액 상한 11만→11만3,500원, 구직급여 상한 66,000→68,100원 */
@@ -176,7 +177,7 @@ const PAGE_LASTMOD = [
   [/^\/(bonus|yearend|method|updates)\/$/, UPDATED],
   [/^\/(method|updates|rates|2027|2027\/rates)\/$/, SOURCE_CHECKED],
   [/^\/unemployment\/\d+\/\d+\/$/, SOURCE_CHECKED],   /* 월급·가입기간 페이지의 출처 문구만 고쳤다. /unemployment/ 허브는 그대로 */
-  [/^\/minimum-wage\//, SOURCE_CHECKED],
+  [/^\/minimum-wage\/2027\/$/, '2026-12-29'], [/^\/minimum-wage\//, SOURCE_CHECKED],
   [/^\/guide\/(withholding-table|insurance-rates)\/$/, SOURCE_CHECKED],
 ];
 /* 색인 정리(2026-10-08, 애드센스 '가치가 별로 없는 콘텐츠' 대응): 금액만 바뀌는 계산 페이지는 실제 수요가 있던 주소(data/index-keep.json:
@@ -1602,21 +1603,22 @@ function minWagePage(year) {
   const isCur = w === R0.minWage;
   const hist = Object.keys(MIN_WAGE_HISTORY).map(Number).sort((a, b) => b - a).map((y) => ({ cls: y === year ? 'on' : '', cells: [y === YEAR ? `<a href="/minimum-wage/">${y}년</a>` : (y === YEAR - 1 || (y === YEAR + 1 && RATES[y]) ? `<a href="/minimum-wage/${y}/">${y}년</a>` : `${y}년`), num(MIN_WAGE_HISTORY[y]), num(MIN_WAGE_HISTORY[y] * MONTH_HOURS), MIN_WAGE_HISTORY[y - 1] ? pct(MIN_WAGE_HISTORY[y] / MIN_WAGE_HISTORY[y - 1] - 1) : '-'] }));
   const hoursRows = [15, 20, 25, 30, 35, 40].map((h) => { const hol = Math.round(w * Math.min(h, 40) / 40 * 8); const wk = w * h + hol; const label = isCur ? `<a href="${hourlyUrl(w, h)}">주 ${h}시간</a>` : `주 ${h}시간`; return { cells: [label, num(hol), num(wk), num(Math.round(wk * WEEKS_PER_MONTH))] }; });
-  const title = future ? `${year}년 최저임금 확정 — 시급 ${num(w)}원(${pct(w / prev - 1)} 인상), 월급 ${won(monthly)}, 실수령 약 ${won(p.net)}` : `${year}년 최저임금 — 시급 ${num(w)}원, 월급 ${won(monthly)}, 연봉 ${manwon(annual)}`;
-  const desc = `${year}년 최저임금은 시급 ${num(w)}원${future ? `으로 확정됐습니다(${year - 1}년 ${num(prev)}원에서 ${num(w - prev)}원 인상)` : '입니다'}. 월급 ${won(monthly)}(209시간), 연봉 ${won(annual)}이고 4대보험과 세금을 뺀 월 실수령은 약 ${won(p.net)}입니다. 주 근무시간별 월급과 연도별 인상 내역을 정리했습니다.`;
+  const title = year < YEAR ? `${year}년 최저임금 — 시급 ${num(w)}원, 월급 ${won(monthly)}, 연봉 ${manwon(annual)}` : `${year}년 최저시급 ${num(w)}원 — 최저임금 월급 ${won(monthly)}, 실수령 계산`;
+  const desc = `${year}년 최저시급(최저임금)은 ${num(w)}원${future ? `으로 확정됐습니다(${year - 1}년 ${num(prev)}원에서 ${num(w - prev)}원 인상)` : '입니다'}. 월급 ${won(monthly)}(209시간), 연봉 ${won(annual)}이고 4대보험과 세금을 뺀 월 실수령은 약 ${won(p.net)}입니다. 주 근무시간별 월급과 연도별 인상 내역을 정리했습니다.`;
   const metaTop = `<p class="meta">${prev ? `${year - 1}년 ${num(prev)}원에서 ${pct(w / prev - 1)} 인상 · ` : ''}월급은 주 40시간 + 주휴 8시간 = 209시간 기준${future ? ` · 실수령은 ${year}년 요율(국민연금 ${pct(RATES[year].pension * 2, 0)}·건강보험 동결)로 계산` : year !== YEAR ? ` · 실수령은 ${YEAR}년 요율로 계산` : ''}</p>`;
   const leadTop = lead(`${year}년 최저임금 시급 ${num(w)}원으로 주 40시간 일하면 주휴수당을 포함해 월급 ${won(monthly)}, 연봉 ${won(annual)}입니다. 4대보험과 소득세를 빼면 손에 ${won(p.net)} 정도가 남고, 주 15시간 미만 근무는 주휴수당이 없어 그만큼 적습니다.`);
   const heroTop = hero({ label: '최저임금 월급 (세전)', value: monthly, sub: `시급 ${num(w)}원 × 209시간 · 연봉 ${won(annual)} · 4대보험·세금 빼면 약 ${won(p.net)}` });
   const body = `
 ${crumb([['/', '홈'], [null, `${year}년 최저임금`]])}
-<h1 class="title">${year}년 최저임금 — 시급 ${num(w)}원</h1>
-${year === YEAR ? minWageCalc([[YEAR, w]].concat(NY_ON && MIN_WAGE_HISTORY[NY] ? [[NY, MIN_WAGE_HISTORY[NY]]] : []), NT) : ''}
+<h1 class="title">${year}년 최저${year < YEAR ? '임금 — 시급' : '시급'} ${num(w)}원</h1>
+${year === YEAR ? minWageCalc([[YEAR, w]].concat(NY_ON && MIN_WAGE_HISTORY[NY] ? [[NY, MIN_WAGE_HISTORY[NY]]] : []), NT) : future ? minWageCalc([[year, w], [YEAR, prev]], NT) : ''}
 ${year === YEAR && MIN_WAGE_HISTORY[YEAR + 1] ? `<div class="callout"><b>${YEAR + 1}년 최저임금 확정</b>: 시급 ${num(MIN_WAGE_HISTORY[YEAR + 1])}원(${pct(MIN_WAGE_HISTORY[YEAR + 1] / w - 1)} 인상), 월급 ${won(MIN_WAGE_HISTORY[YEAR + 1] * MONTH_HOURS)}. <a href="/minimum-wage/${YEAR + 1}/">${YEAR + 1}년 최저임금 월급·실수령 →</a></div>` : ''}
-${year === YEAR ? '' : metaTop + leadTop + heroTop}
+${year === YEAR || future ? '' : metaTop + leadTop + heroTop}
 ${tiles([{ label: '시급', value: w }, { label: '일급 (8시간)', value: daily }, { label: '주급 (40시간 + 주휴)', value: weekly }])}
-${year === YEAR ? leadTop + metaTop : ''}
+${year === YEAR || future ? leadTop + metaTop : ''}
+${year >= YEAR ? section('내 월급, 최저임금에 맞나', `${year}년 시급 ${num(w)}원으로 견줘요`, minWageCheckBox(year, w)) : ''}
 ${future ? section('어떻게 정해졌나', null, `<div class="doc">
-<p>최저임금위원회가 ${year - 1}년 7월 14일 제14차 전원회의에서 사용자위원안 시급 <b>${num(w)}원</b>을 의결했습니다(재적 27명 투표: 근로자위원안 11표, 사용자위원안 15표, 무효 1표). ${year - 1}년 ${num(prev)}원보다 ${num(w - prev)}원, ${pct(w / prev - 1)} 오른 값이고 업종 구분 없이 모든 사업장에 똑같이 적용됩니다. 고용노동부가 8월 5일까지 고시하며 ${year}년 1월 1일부터 12월 31일까지 효력이 있습니다.</p>
+<p>최저임금위원회가 ${year - 1}년 7월 14일 제14차 전원회의에서 사용자위원안 시급 <b>${num(w)}원</b>을 의결했습니다(재적 27명 투표: 근로자위원안 11표, 사용자위원안 15표, 무효 1표). ${year - 1}년 ${num(prev)}원보다 ${num(w - prev)}원, ${pct(w / prev - 1)} 오른 값이고 업종 구분 없이 모든 사업장에 똑같이 적용됩니다. 고용노동부가 8월 5일 고시했고 ${year}년 1월 1일부터 12월 31일까지 효력이 있습니다.</p>
 <p>영향을 받는 근로자는 고용형태별 근로실태조사 기준 약 66만 명(3.8%), 경제활동인구부가조사 기준 약 298만 명(13.3%)입니다. 월 환산액 ${won(monthly)}은 주 40시간에 주휴 8시간을 더한 209시간 기준이라, 주휴수당이 없는 주 15시간 미만 근무는 시급 × 실제 시간만 받습니다.</p>
 </div>`) : ''}
 ${future ? section(`${year - 1}년과 비교`, `월 209시간 · 실수령은 각 해 요율`, tiles([{ label: `${year - 1}년 월급`, value: prev * MONTH_HOURS }, { label: `${year}년 월급`, value: monthly }, { label: '월급 차이', value: monthly - prev * MONTH_HOURS }, { label: `${year - 1}년 실수령`, value: netPay({ monthly: prev * MONTH_HOURS, nontax: NT }).net }, { label: `${year}년 실수령`, value: p.net }, { label: '실수령 차이', value: p.net - netPay({ monthly: prev * MONTH_HOURS, nontax: NT }).net }])) : ''}
@@ -1624,15 +1626,15 @@ ${future ? section('실수령액', `월급 ${won(monthly)}에서 ${year}년 4대
 ${section('주 근무시간별 월급', '주 15시간 이상이면 주휴수당이 붙습니다 · 한 달 4.345주', table(['근무시간', '주휴수당(주)', '주급', '월급'], hoursRows))}
 ${ad()}
 ${section('연도별 최저임금', null, table(['연도', '시급', '월급(209시간)', '인상률'], hist))}
-<div class="callout"><b>알아둘 것</b>: 최저임금은 5인 미만 사업장·수습·아르바이트에도 똑같이 적용됩니다. 다만 1년 이상 근로계약을 맺은 수습 3개월은 90%(시급 ${num(Math.floor(w * 0.9))}원)까지 줄일 수 있습니다. 다음 해 최저임금은 매년 7~8월 최저임금위원회에서 정해 고시하며, 정해지면 이 페이지를 갱신합니다.</div>
+<div class="callout"><b>알아둘 것</b>: 최저임금은 5인 미만 사업장·수습·아르바이트에도 똑같이 적용됩니다. 다만 1년 이상 근로계약을 맺은 수습 3개월은 90%(시급 ${num(Math.floor(w * 0.9))}원)까지 줄일 수 있습니다. 청소, 경비, 주유처럼 단순노무로 나뉘는 일은 수습이어도 줄일 수 없습니다. 다음 해 최저임금은 매년 7~8월 최저임금위원회에서 정해 고시하며, 정해지면 이 페이지를 갱신합니다.</div>
 ${section('이어서 계산하기', null, list([
   { href: '/hourly/', title: '알바 월급 계산기', sub: '주휴수당 넣고 4대보험·3.3% 뗀 돈' },
   { href: salaryUrl(nearest(SALARIES, Math.round(annual / 10000))), title: `연봉 ${manwon(nearest(SALARIES, Math.round(annual / 10000)) * 10000)} 실수령액`, sub: '최저임금 연봉 근처의 실수령' },
   { href: '/rates/', title: `${YEAR}년 4대보험 요율표`, sub: '국민연금·건강보험·고용보험' },
 ]))}
 ${guideLinks(['weekly-holiday-pay', 'net-pay-steps'])}
-<p class="note">고용노동부 최저임금 고시 기준(<a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 결정현황</a> · <a href="${SOURCES.moelMinWage}" target="_blank" rel="noopener">2026년 적용 최저임금 고시 보도자료</a>, 원문 대조 ${SOURCE_CHECKED}). 주휴수당·월 209시간 환산은 <a href="${SOURCES.lawLabor}" target="_blank" rel="noopener">근로기준법</a>과 고용노동부 행정해석을 따랐습니다. <a href="/method/">계산 기준 보기</a></p>`;
-  write(url, shell({ url, title, desc, body, nav: 'hourly', scripts: year === YEAR ? ['/js/engine.js', '/js/hub.js'] : [] }));
+<p class="note">고용노동부 최저임금 고시 기준(<a href="${SOURCES.minWageBoard}" target="_blank" rel="noopener">최저임금위원회 연도별 결정현황</a> · <a href="${year >= 2027 ? SOURCES.moelMinWage2027 : SOURCES.moelMinWage}" target="_blank" rel="noopener">${year >= 2027 ? 2027 : 2026}년 적용 최저임금 고시 보도자료</a>, 원문 대조 ${SOURCE_CHECKED}), 셈에 넣는 돈과 수습은 <a href="${SOURCES.lawMinWage}" target="_blank" rel="noopener">최저임금법</a> 제5조·제6조. 주휴수당·월 209시간 환산은 <a href="${SOURCES.lawLabor}" target="_blank" rel="noopener">근로기준법</a>과 고용노동부 행정해석을 따랐습니다. <a href="/method/">계산 기준 보기</a></p>`;
+  write(url, shell({ url, title, desc, body, nav: 'hourly', scripts: year >= YEAR ? ['/js/engine.js', '/js/hub.js', '/js/minwage.js'] : [] }));
 }
 
 /* ---------- 2027년 달라지는 돈 — /2027/ 허브 + 요율표·연봉·월급 실수령액표 ----------
@@ -2187,6 +2189,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-29', text: '<a href="/minimum-wage/2027/">2027년 최저시급</a>에 계산기를 넣었습니다. 기본급과 식대를 넣으면 내 월급이 최저임금에 맞는지도 나옵니다.' },
   { date: '2026-12-29', text: '<a href="/gov-pay/">공무원 봉급표</a>에 오늘 국무회의를 통과한 2027년 인상 내용을 넣었습니다. 3.9% 오르고, 7~9급 1호봉은 5.9% 오릅니다.' },
   { date: '2026-12-27', text: '첫 화면을 계산기 단추로 바꾸고, 어느 쪽에서나 이름이나 초성으로 찾는 <a href="/tools/">계산기 찾기</a>를 넣었습니다. 새 계산기는 <a href="/insurance/">4대보험</a>, <a href="/juhyu/">주휴수당</a>, <a href="/wage/">시급 바꾸기</a>, <a href="/compound/">복리</a> 네 가지입니다.' },
   { date: '2026-12-26', text: '<a href="/rank/">연봉 순위</a>와 <a href="/age/">나이대별 월급</a>에 내 연봉·월급을 넣는 칸을 달았습니다. 상위 몇 %인지 그림으로 보여 줍니다.' },

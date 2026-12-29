@@ -159,7 +159,8 @@ const PAGE_LASTMOD = [
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
   [/^\/(youth-savings|army-savings|installment|savings|car-loan)\/$/, CARE_DATE],   /* 청년미래적금·군 적금·카드 할부를 더하고 적금표·자동차 할부에서 이은 날 */
-  [/^\/(gov-pay|inflation)\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
+  [/^\/gov-pay\/$/, '2026-12-29'],   /* 2027년 3.9% 인상 국무회의 통과 */
+  [/^\/inflation\/$|^\/car-tax\/$/, CARE_DATE],   /* 공무원 봉급표·물가 계산기를 더하고 자동차세 연납 계산기를 넣은 날 */
   [/^\/(percent|pyeong|prepay-fee|split)\/$/, CARE_DATE],   /* 생활 계산기 네 장을 더한 날 */
   [/^\/(gift-tax|inheritance-tax)\/([a-z0-9]+\/)?$|^\/guide\/gift-tax-guide\/$/, CARE_DATE],   /* 증여세·상속세 허브 — 금액 버튼·신고 기한, 상속세 계산기, 친족 범위 바로잡음 */
   [/^\/(yearend\/|method\/|guide\/(yearend-refund|dependents)\/)$/, CARE_DATE],   /* 자녀세액공제 나이(9세 이상·2017년생 제외)와 2027년 일정, 줄이는 순서·맞벌이 비교 */
@@ -2186,6 +2187,7 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2026-12-29', text: '<a href="/gov-pay/">공무원 봉급표</a>에 오늘 국무회의를 통과한 2027년 인상 내용을 넣었습니다. 3.9% 오르고, 7~9급 1호봉은 5.9% 오릅니다.' },
   { date: '2026-12-27', text: '첫 화면을 계산기 단추로 바꾸고, 어느 쪽에서나 이름이나 초성으로 찾는 <a href="/tools/">계산기 찾기</a>를 넣었습니다. 새 계산기는 <a href="/insurance/">4대보험</a>, <a href="/juhyu/">주휴수당</a>, <a href="/wage/">시급 바꾸기</a>, <a href="/compound/">복리</a> 네 가지입니다.' },
   { date: '2026-12-26', text: '<a href="/rank/">연봉 순위</a>와 <a href="/age/">나이대별 월급</a>에 내 연봉·월급을 넣는 칸을 달았습니다. 상위 몇 %인지 그림으로 보여 줍니다.' },
   { date: '2026-12-26', text: '<a href="/leave/">연차수당</a>, <a href="/jeonse/">전세대출 이자</a>, <a href="/property-tax/">재산세</a>, <a href="/income-tax/">종합소득세</a>에 계산기를 넣었습니다.' },

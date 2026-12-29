@@ -18,7 +18,9 @@ export function govPay(o) {
   const step = Math.min(Math.max(1, Math.round(o.step) || 1), govSteps(o.grade));
   const years = o.years == null ? govYears(o.grade, step) : Math.max(0, o.years);
   const kids = Math.min(10, Math.max(0, Math.round(o.kids) || 0));
-  const base = nx ? Math.round(govBase(o.grade, step) * (1 + nx.raise) / 100) * 100 : govBase(o.grade, step);
+  const up = (s, r) => Math.round(govBase(o.grade, s) * (1 + r) / 100) * 100;
+  const base = nx ? Math.max(up(step, nx.raise), nx.firstGrades.includes(o.grade) ? up(1, nx.first) : 0) :   /* 2~4호봉이 더 오른 1호봉보다 낮아지지 않게 */
+    govBase(o.grade, step);
   const assist = (nx && nx.assist[o.grade]) || GOV.rows[o.grade][1];
   const extra = under(army ? GOV.extraArmy : GOV.extra, years);
   const teach = teacher ? GOV.teacher.base + (o.homeroom ? GOV.teacher.homeroom : 0) + (o.head ? GOV.teacher.head : 0) : 0;

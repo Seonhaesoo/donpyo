@@ -78,15 +78,15 @@ export function buildJanuary(ctx) {
     const starts = [['g9', 1], ['g7', 1], ['p1', 1], ['teacher', 9], ['hasa', 1], ['sowi', 1]].map(([g, s]) => { const x = G.govPay({ grade: g, step: s }); return { cells: [g === 'teacher' ? `교사 ${s}호봉` : x.name.replace('·', '<br>'), num(x.base), num(x.gross), num(x.net)] }; });
     const body = `
 ${crumb([['/salary/', '연봉'], [null, '공무원 봉급표']])}
-<h1 class="title">${Y}년 공무원 봉급표와 실수령액</h1>
-${N ? `<p class="meta">${N.year}년 봉급표는 아직 확정 전입니다. 아래는 지금 쓰는 ${Y}년 표예요</p>` : ''}
+<h1 class="title">${N ? `${N.year}·${Y}년` : `${Y}년`} 공무원 봉급표와 실수령액</h1>
+${N ? `<p class="meta">${N.year}년 인상은 12월 29일 국무회의에서 정해졌어요. 호봉별 새 표는 아직 나오지 않아 ${Y}년 표를 함께 보여 드려요</p>` : ''}
 <div class="tx ev" id="gp"><form class="quick ye-form" id="gp-form">
 <div class="ev-tabs gp-tabs" id="gp-jobs" role="group" aria-label="직종">${Object.entries(GOV.jobs).map(([k, j], i) => `<button type="button" data-job="${k}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${j.name}</button>`).join('')}</div>
 <div class="quick-ex quick-add" id="gp-grades" role="group" aria-label="급수·계급">${GOV.jobs.general.grades.map((g, i) => `<button type="button" data-g="${g}" class="${i ? '' : 'on'}" aria-pressed="${!i}">${GOV.rows[g][0]}</button>`).join('')}</div>
 <div class="ye-grid ye-grid2">${pick('gp-step', '호봉', Array.from({ length: G.govSteps('g9') }, (_, i) => [i + 1, `${i + 1}호봉`]), 1)}${pick('gp-years', '근무 기간', GOV_YEARS, 0)}</div>
 </form>
 ${hero('gp', { label: '9급 1호봉, 한 달 실수령', value: num(r.net), unit: '원쯤', sub: `세전 ${won(r.gross)}에서 ${won(r.deductions)}을 떼요` })}
-${N ? `<div class="gp-next" id="gp-next"><span class="gp-tag">${N.year}년 예상</span><b id="gp-n-net">실수령 ${won(nx.net)}쯤</b><span id="gp-n-sub">봉급 ${won(nx.base)}으로 본 값. 한 달 ${won(nx.net - r.net)} 늘어요</span><small>공무원 보수를 평균 ${pct(N.raise, 1)} 올리는 안이 ${ext(N.source, '입법예고')}된 단계예요(${N.date}). 급수마다 오르는 폭이 달라 확정된 표와 다를 수 있습니다.</small></div>` : ''}
+${N ? `<div class="gp-next" id="gp-next"><span class="gp-tag">${N.year}년 예상</span><b id="gp-n-net">실수령 ${won(nx.net)}쯤</b><span id="gp-n-sub">봉급 ${won(nx.base)}으로 본 값. 한 달 ${won(nx.net - r.net)} 늘어요</span><small>${ext(N.source, `${N.date} 국무회의`)}에서 정한 ${pct(N.raise, 1)}(7~9급 1호봉은 ${pct(N.first, 1)})로 어림한 값이에요. 2~5호봉이나 군인처럼 더 오르는 자리도 있어 새 표와 조금 다를 수 있습니다.</small></div>` : ''}
 <details class="fold ye-more" id="gp-more"><summary><span>수당 더 넣기</span><em id="gp-more-n">배우자·자녀</em></summary><div class="ye-more-in"><div class="ye-checks"><label><input type="checkbox" id="gp-spouse"> 배우자 (월 ${manwon(GOV.family.spouse)})</label><label class="gp-t" hidden><input type="checkbox" id="gp-home"> 담임 (월 ${manwon(GOV.teacher.homeroom)})</label><label class="gp-t" hidden><input type="checkbox" id="gp-head"> 보직교사 (월 ${manwon(GOV.teacher.head)})</label></div>
 <div class="ye-grid ye-grid2">${pick('gp-kids', '자녀 (19세 미만)', [0, 1, 2, 3, 4, 5].map((k) => [k, k ? `${k}명` : '없음']), 0)}</div>
 <p class="sub">부부가 모두 공무원이면 가족수당은 한 사람만 받아요.</p></div></details>
@@ -98,6 +98,9 @@ ${line('pension', '<span id="gp-pl">공무원연금 9%</span>', '국민연금 �
 <div class="lg-total"><span>합계</span><span class="num" id="gp-ded">${num(r.deductions)}</span></div></div></div>
 <div class="tiles">${tile('명절휴가비 · 설과 추석', num(r.holiday), 'gp-hol')}${tile('정근수당 · 1월과 7월', num(r.bonus), 'gp-bon')}${tile('1년 합계 (세전)', num(r.annual), 'gp-year')}</div>
 <p class="sub ev-cap">시간외수당, 성과상여금, 위험근무수당처럼 사람마다 다른 돈은 넣지 않았어요. 실제 월급은 이보다 많은 경우가 많습니다.</p></div>
+${N ? section(`${N.year}년에 얼마나 오르나`, `${N.date} 국무회의 통과 · ${N.year}년 1월 1일부터`, `<div class="jan-t">${table(['1호봉 봉급', `${Y}년`, `${N.year}년 어림`], ['g9', 'g8', 'g7', 'p1'].map((g) => ({ cells: [GOV.rows[g][0].replace('·', '<br>'), num(G.govBase(g, 1)), num(G.govPay({ grade: g, step: 1, next: true }).base)] })))}</div>
+<p class="sub">수당까지 더한 9급 초임은 한 달 ${manwon(N.starter.nowMonth)}에서 ${manwon(N.starter.month)}쯤으로, 1년으로는 ${manwon(N.starter.year)}이 될 거라고 인사혁신처가 밝혔어요. 위 계산기는 시간외근무수당 같은 돈을 빼고 셈해서 이보다 적게 나와요.</p>
+<div class="jan-t">${table(['달라지는 수당 (한 달)', '지금', `${N.year}년`], N.allow.map((c) => ({ cells: c })))}</div>`) : ''}
 ${section('처음 들어가면 얼마', `${Y}년 1호봉 · 원 · 교사는 사범대를 나온 2급 정교사 기준`, `<div class="jan-t">${table(['', '봉급', '세전 월급', '실수령'], starts)}</div>`)}
 <section class="section" id="table"><h2>${Y}년 봉급표</h2><p class="sub">한 달 봉급 · 단위 만원 · 213.30은 2,133,000원</p>
 ${fold('일반직', '9급~6급', payTable(GOV.jobs.general.grades), true)}
@@ -109,8 +112,8 @@ ${fold('공안직', '교정·보호·출입국 등', payTable(GOV.jobs.safety.gr
 ${section('병사 월급', `${Y}년 · 봉급표 별표 13`, `<div class="tiles gp-four jan-kr">${Object.entries(GOV.soldier).map(([k, v]) => tile(k, manwon(v))).join('')}</div>${list([{ href: '/army-savings/', title: '장병내일준비적금', sub: '월급에서 떼어 두면 전역할 때 얼마' }])}`)}
 ${ad()}
 ${section('자주 묻는 것', null, `<div class="doc">
-${N ? `<p><b>${N.year}년 봉급표는 언제 나오나요?</b> 개정안이 국무회의를 거쳐 공포되면 확정됩니다. ${Y}년 표는 2025년 12월 30일 국무회의에서 의결됐어요. 확정되면 이 페이지도 새 표로 바꿉니다.</p>
-<p><b>모두 ${pct(N.raise, 1)} 오르나요?</b> 평균이 그렇다는 뜻이에요. ${Y}년에도 ${ext(GOV.raiseNow.source, `평균은 ${pct(GOV.raiseNow.avg, 1)}`)}였지만 7~9급 1호봉은 ${pct(GOV.raiseNow.first, 1)} 올랐습니다.</p>` : ''}
+${N ? `<p><b>${N.year}년 봉급표는 언제 나오나요?</b> 인상 내용은 ${N.date} 국무회의를 통과했고, 급수와 호봉별 금액은 관보에 공포될 때 나옵니다. 나오면 이 페이지도 새 표로 바꿉니다.</p>
+<p><b>모두 ${pct(N.raise, 1)} 오르나요?</b> 공통으로 ${pct(N.raise, 1)}이고, 7~9급 1호봉은 ${pct(N.first, 1)} 올라요. ${Y}년에도 ${ext(GOV.raiseNow.source, `평균은 ${pct(GOV.raiseNow.avg, 1)}`)}였지만 7~9급 1호봉은 ${pct(GOV.raiseNow.first, 1)} 올랐습니다.</p>` : ''}
 <p><b>5급부터는 왜 없나요?</b> 일반직 5급, 경찰 경정, 소방령부터는 호봉이 아니라 개인별 연봉을 정하는 연봉제입니다.</p>
 <p><b>실제 떼는 연금이 왜 다르죠?</b> 기여금은 지난해 소득을 12달로 나눈 금액의 9%(군인 7%)예요. 여기서는 봉급과 위 수당, 명절휴가비, 정근수당만으로 어림했습니다.</p></div>`)}
 ${section('이어서 계산하기', null, list([
@@ -120,8 +123,8 @@ ${section('이어서 계산하기', null, list([
   { href: '/inflation/', title: '물가 계산기', sub: '월급이 물가만큼 올랐는지' },
 ]))}
 <p class="note">출처: ${ext(GOV.source, `인사혁신처 ${Y}년 공무원 봉급표`)}(${ext(LAW_PAY, '공무원보수규정')} 별표 3·4·10·11·13), ${ext(LAW_ALLOW, '공무원수당 등에 관한 규정')} 제18조·제18조의3·별표 2·5·11·15, ${ext(LAW_GEPS, '공무원연금법 제67조')}, ${ext(LAW_ARMY, '군인연금법 제42조')}. 의무복무기간이 3년 이하인 군인은 정근수당 가산금이 없습니다. 근무 기간은 호봉으로 어림해 채워 두니 다르면 바꿔 주세요. 교원연구비와 군인 주택수당은 빠져 있습니다. <a href="/method/">계산 기준 보기</a></p>`;
-    write(url, shell({ url, title: `${Y} 공무원 봉급표·실수령액 — 9급·7급·경찰·소방·교사·군인${N ? ` (${N.year}년 ${pct(N.raise, 1)} 인상안)` : ''}`,
-      desc: `직종과 급수, 호봉을 고르면 봉급과 직급보조비, 정액급식비를 더하고 공무원연금과 세금을 뺀 한 달 실수령액이 나옵니다. 9급 1호봉은 봉급 ${won(r.base)}, 실수령 ${manwon(r.net)}쯤.${N ? ` ${N.year}년 예상액도 따로 보여 줍니다.` : ''}`, body, nav: 'salary', scripts: ['/js/engine.js', '/js/gov-pay.js'] }));
+    write(url, shell({ url, title: N ? `${N.year} 공무원 봉급표 — ${pct(N.raise, 1)} 인상 확정, 9급 1호봉 실수령과 ${Y}년 표` : `${Y} 공무원 봉급표·실수령액 — 9급·7급·경찰·소방·교사·군인`,
+      desc: `직종과 급수, 호봉을 고르면 봉급과 직급보조비, 정액급식비를 더하고 공무원연금과 세금을 뺀 한 달 실수령액이 나옵니다. 9급 1호봉은 봉급 ${won(r.base)}, 실수령 ${manwon(r.net)}쯤.${N ? ` ${N.year}년에는 ${pct(N.raise, 1)} 오르고, 7~9급 1호봉은 ${pct(N.first, 1)} 오릅니다.` : ''}`, body, nav: 'salary', scripts: ['/js/engine.js', '/js/gov-pay.js'] }));
   }
 
   /* ---------- 물가 ---------- */

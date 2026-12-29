@@ -157,7 +157,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
-  [/^\/(rates|insurance|unemployment|hourly|salary|monthly|updates|method)\/$|^\/2027\/((rates|salary|monthly)\/)?$|^\/guide\/(unemployment-benefit|insurance-rates)\/$/, '2026-12-29'],   /* 2027년 고용보험 1.0%·실업급여 상한 */
+  [/^\/(annual|rates|insurance|unemployment|hourly|salary|monthly|updates|method)\/$|^\/2027\/((rates|salary|monthly)\/)?$|^\/guide\/(unemployment-benefit|insurance-rates)\/$/, '2026-12-29'],   /* 2027년 고용보험 1.0%·실업급여 상한 */
   [/^\/(tools|finance-tax|family-loan|hometown|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
   [/^\/(vat|prorate|hourly)\/$/, CARE_DATE],   /* 부가세·중도 입사 월급 계산기를 더한 날 */
@@ -676,7 +676,7 @@ ${NY_ON
 ${NY_ON ? nyNote() : ''}
 ${NY_ON ? section(`${NY}년 더 보기`, null, list([{ href: '/2027/salary/', title: `${NY}년 연봉 실수령액표 (공제 합계 포함)`, sub: `${nyShort()} 반영 · 세전 월급·월 공제·실수령` }, { href: '/2027/rates/', title: `${NY}년 4대보험 요율표`, sub: '국민연금·건강보험·고용보험 2026년과 나란히' }, { href: '/2027/', title: `${NY}년 달라지는 돈`, sub: '최저임금·4대보험 한눈에' }])) : ''}`;
   write('/salary/', shell({ url: '/salary/',
-    title: NY_ON ? `연봉 실수령액 계산기 ${NY} — 세후 월급과 연봉별 실수령액표, ${YEAR}년과 비교` : `연봉 실수령액 계산기 ${YEAR} — 세후 월급과 연봉별 실수령액표`,
+    title: NY_ON ? `연봉 계산기 ${NY} — 실수령액(세후 월급)과 연봉별 실수령액표, ${YEAR}년과 비교` : `연봉 계산기 ${YEAR} — 실수령액(세후 월급)과 연봉별 실수령액표`,
     desc: NY_ON ? `${NY}년 연봉별 월 실수령액을 ${YEAR}년과 한 표에 정리했습니다. ${nyShort()} 반영 — 연봉 4,200만원은 ${YEAR}년 월 ${won(a42.net)}, ${NY}년 월 ${won(b42.net)}. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.` : `${YEAR}년 연봉별 월 실수령액을 한 표로 정리했습니다. 4대보험과 간이세액표 소득세를 뺀 실제 손에 쥐는 돈, 연봉을 누르면 부양가족·비과세별 상세 표가 나옵니다.`,
     body, nav: 'salary', scripts: ['/js/engine.js', '/js/salary-year.js'] }));
 }
@@ -4387,7 +4387,7 @@ function annualIndex() {
   const gridRows = ANNUAL_PAYS.map((m) => ({ cells: [`<a href="${annualPayUrl(m)}">${manwon(m * 10000)}</a>`, num(AN.annualPay(m * 10000, 1).daily), num(AN.annualPay(m * 10000, 5).total), num(AN.annualPay(m * 10000, 10).total), num(AN.annualPay(m * 10000, 15).total), num(AN.annualPay(m * 10000, 25).total)] }));
   const body = `
 ${crumb([['/', '홈'], [null, '연차·연차수당']])}
-<h1 class="title">연차휴가·연차수당 계산기</h1>
+<h1 class="title">연차 계산기</h1>
 <div class="tx"><form class="quick ye-form" id="an-form">
 <div class="ye-grid">
 <label class="ye-f"><span>입사일</span><input id="an-hire" type="date" value="${PREV}-03-02"></label>
@@ -4424,7 +4424,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/monthly/', title: '월급 실수령액표', sub: '연차수당을 받으면 그달 공제는' },
 ]))}
 ${ANNUAL_NOTE}`;
-  write(url, shell({ url, title: '연차수당 계산기 — 근속연수별 연차 일수와 통상임금별 수당 (근로기준법 제60조)', desc: '입사일과 월 통상임금, 남은 연차 일수를 넣으면 올해 연차 일수와 미사용 연차수당을 입사일 기준·회계연도 기준으로 함께 계산합니다. 근속 1~25년 연차 일수표, 월 통상임금 200~600만원 수당표, 1년 미만 월차와 회계연도 비례연차까지.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/annual.js'] }));
+  write(url, shell({ url, title: '연차 계산기 — 입사일 넣으면 올해 연차 며칠, 못 쓴 연차수당은 얼마', desc: '입사일과 월 통상임금, 남은 연차 일수를 넣으면 올해 연차 일수와 미사용 연차수당을 입사일 기준·회계연도 기준으로 함께 계산합니다. 근속 1~25년 연차 일수표, 월 통상임금 200~600만원 수당표, 1년 미만 월차와 회계연도 비례연차까지.', body, nav: 'monthly', scripts: ['/js/engine.js', '/js/annual.js'] }));
 }
 
 /* ---------- 건강보험료 (직장·지역가입자) ---------- */

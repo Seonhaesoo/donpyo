@@ -2,7 +2,7 @@
  * 넣은 값이 모자라거나 이상하면 { ask } 만 돌려준다 */
 import { loanPlan, borrowLimit, annuityPayment, STRESS } from './loan.mjs';
 import { brokerFee, acquisitionTax } from './realty.mjs';
-import { partTime } from './hourly.mjs';
+import { partTime, partCuts } from './hourly.mjs';
 import { rank as rankOf, incomeAt, STAT } from './rank.mjs';
 import { ageRank, medianOf as ageMedian } from './age.mjs';
 import { AGE_INCOME } from '../data/age-income.mjs';
@@ -207,8 +207,8 @@ export function bokbiView({ deal = 'sale', type = 'home', price, monthly = 0 }) 
 /* 최저임금 월급 — 주 40시간은 고시대로 209시간, 그 밖은 주휴수당을 넣어 4.345주 */
 export function minWageView({ wage, hours, year, nontax }) {
   const r = partTime({ wage, day: hours / 5, days: 5 }), monthly = hours === 40 ? wage * 209 : r.monthly;
-  const net = r.insured ? netPay({ monthly, nontax, year }).net : monthly;
-  return { monthly, net, sub: r.insured ? `4대보험과 세금을 빼면 약 ${won(net)}` : '한 달 60시간이 안 돼 4대보험을 떼지 않아요', how: hours === 40 ? `${num(wage)}원 × 209시간(주휴수당 포함)` : r.holiday ? `주급 ${won(r.weekly)}(주휴수당 포함) × 4.345주` : `주급 ${won(r.weekly)} × 4.345주. 주 15시간이 안 돼 주휴수당은 없어요` };
+  const c = partCuts(netPay({ monthly, nontax, year }), r.monthHours, year), net = monthly - c.off;
+  return { monthly, net, sub: c.social ? `${c.job ? '4대보험' : '보험료'}과 세금을 빼면 약 ${won(net)}`.replace('료과', '료와') : c.job ? `고용보험만 떼면 약 ${won(net)}` : '한 달 60시간이 안 돼 4대보험을 떼지 않아요', how: hours === 40 ? `${num(wage)}원 × 209시간(주휴수당 포함)` : r.holiday ? `주급 ${won(r.weekly)}(주휴수당 포함) × 4.345주` : `주급 ${won(r.weekly)} × 4.345주. 주 15시간이 안 돼 주휴수당은 없어요` };
 }
 
 /* 내 월급이 최저임금에 맞는지 (2026-12-29). 넣는 돈: 매달 나오는 기본급·고정수당·상여와 현금 식대(최저임금법 제6조, 2024년부터 전액).

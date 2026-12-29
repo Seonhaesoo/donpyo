@@ -32,10 +32,10 @@ export const RATES = {
     pensionLimitPeriod: '2026년 7월~2027년 6월',
     health: 0.03595,            /* 건강보험료율 7.19% 동결 (2026.9.8 건정심) */
     care: 0.1390,               /* 장기요양 13.90% (소득 대비 0.9994%) — 2026.10.30 장기요양위원회 의결, 12.22 국무회의 시행령 의결 */
-    employment: 0.009,          /* 정부안 1.0%(2026.9.1 고용보험위원회, 실업급여 보험료율 1.8→2.0%) — 시행령 개정 전이라 0.9% 유지 */
+    employment: 0.010,          /* 실업급여 보험료율 1.8→2.0%(노사 각 1.0%) — 2026.12.29 국무회의 의결, 2027.1.1 시행 (고용노동부 news_seq=20490) */
     minWage: 10700,             /* 2027년 최저임금 시급 (최저임금위원회 2026.7.14 의결, 3.7% 인상) */
     baseRate: 0.0325,
-    check: ['pensionMin', 'pensionMax', 'employment', 'baseRate'],
+    check: ['pensionMin', 'pensionMax', 'baseRate'],
   },
 };
 RATES[2025].baseRate = 0.025;

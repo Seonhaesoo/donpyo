@@ -128,6 +128,7 @@ ok(L.annuityPayment(12000000, 0, 12) === 1000000, '무이자');
   ok(a.daily === 68100 && a.capped === 'upper', '월 350만 → 상한액', a.daily);
   ok(dailyBenefit(2000000).daily === 66048, '월 200만 → 하한액');
   ok(benefitDays(0.5) === 120 && benefitDays(3) === 180 && benefitDays(10) === 240 && benefitDays(10, true) === 270, '소정급여일수');
+  const u = (p) => dailyBenefit(p, 2027); ok(u(2000000).daily === 68480 && u(3500000).daily === Math.floor(3500000 * 3 / 91.25 * 0.6) && u(6000000).daily === 70568 && Math.abs(70568 / 68480 - 1.03) < 0.001, '2027 실업급여 — 68,480~70,568원, 상한은 하한의 103%', [u(2000000).daily, u(3500000).daily, u(6000000).daily].join());
 }
 
 /* 연봉 순위 */
@@ -676,7 +677,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   let same3 = true; for (const m of [100, 200, 300, 450, 600]) for (const y of [2026, 2027]) if (B3.dailyBenefit(m * 10000, y).daily !== dailyBenefit(m * 10000, y).daily) same3 = false;
   ok(same3 && B3.benefitDays(3) === benefitDays(3) && B3.benefitDays(10, true) === 270, '실업급여 — 브라우저 엔진 = 서버 엔진');
   const o3 = { monthly: 3500000, nontax: 200000 }, a3 = B3.netPay({ ...o3, year: 2026 }), b3 = B3.netPay({ ...o3, year: 2027 });
-  ok(b3.pension - a3.pension === 8250 && b3.care > a3.care && b3.health === a3.health && b3.employment === a3.employment && b3.taxTotal === a3.taxTotal && b3.net === netPay({ ...o3, year: 2027 }).net, '2026→2027 — 국민연금·장기요양만 달라짐', b3.net - a3.net);
+  ok(b3.pension - a3.pension === 8250 && b3.care > a3.care && b3.health === a3.health && b3.employment - a3.employment === 3300 && b3.taxTotal === a3.taxTotal && b3.net === netPay({ ...o3, year: 2027 }).net, '2026→2027 — 국민연금·고용보험·장기요양이 오름', b3.net - a3.net);
   ok(B3.unitHint(3500000, 100000, 350) === '만원 단위로 넣어 주세요. 350만원이면 350' && B3.unitHint(350, 100000, 350) === '' && B3.unitHint(0, 100000, 350) === '', '만원 칸에 원 단위로 넣으면 안내');
 }
 
@@ -849,7 +850,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   let pb9 = 0; for (let y = 2026; y < 2029; y++) for (let mm = 1; mm <= 12; mm++) for (let d = 2; d <= new Date(Date.UTC(y, mm, 0)).getUTCDate(); d++) { const iso = (x) => `${y}-${String(mm).padStart(2, '0')}-${String(x).padStart(2, '0')}`, i = p(3000000, iso(d)), o = p(3000000, iso(d - 1), 'out'); if (i.worked + o.worked !== i.days || i.paidWorked + o.paidWorked !== i.paid || Math.abs(i.calendar + o.calendar - 3000000) > 1) pb9++; }
   ok(pb9 === 0, '일할계산 — 나간 사람과 이어 들어온 사람을 더하면 한 달 치', pb9);
   const n1 = PR.prorateNet({ pay: 3000000, part: j.calendar, kind: 'in', y: 2027, d: 11 }), n2 = PR.prorateNet({ pay: 3000000, part: 3000000, kind: 'in', y: 2026, d: 1 }), n3 = PR.prorateNet({ pay: 3000000, part: 967741, kind: 'out', y: 2027, d: 10 });
-  ok(n1.pension === 0 && n1.health === 0 && n1.employment === 18290 && n1.net === j.calendar - n1.off && n2.net === TX.netPay({ monthly: 3000000 }).net && n3.pension === 150000 && n3.tax === null && n3.employment === 8700, '손에 쥐는 돈 — 입사한 달은 보험료 없음, 1일 입사는 월급표와 같음, 퇴사한 달은 한 달 치', JSON.stringify([n1, n3]));
+  ok(n1.pension === 0 && n1.health === 0 && n1.employment === 20320 && n1.net === j.calendar - n1.off && n2.net === TX.netPay({ monthly: 3000000 }).net && n3.pension === 150000 && n3.tax === null && n3.employment === 9670, '손에 쥐는 돈 — 입사한 달은 보험료 없음, 1일 입사는 월급표와 같음, 퇴사한 달은 한 달 치', JSON.stringify([n1, n3]));
 
   const vm9 = await import('node:vm'), { makeBundle: mb9 } = await import('./bundle.mjs'), c9 = { window: {} }; vm9.runInNewContext(mb9(200000), c9); const B9 = c9.window.Donpyo, J9 = JSON.stringify, q = { sales: 87654321, card: 12345678, buy: 23456789, type: 'stay' };
   ok(J9(B9.vatYear(q)) === J9(VT.vatYear(q)) && J9(B9.vatText(B9.vatYear(q), 'stay')) === J9(VT.vatText(VT.vatYear(q), 'stay')) && J9(B9.prorateText(B9.prorate({ pay: 3210000, date: '2027-03-17', kind: 'out' }), 3210000)) === J9(PR.prorateText(p(3210000, '2027-03-17', 'out'), 3210000)) && J9(B9.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })) === J9(PR.prorateNet({ pay: 3000000, part: 2000000, kind: 'out', y: 2027, d: 9 })), '번들 vatYear · prorate');
@@ -863,6 +864,9 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const d = H({ wage: 10000, day: 10, days: 5, night: 2, five: true }), e = H({ wage: 10000, day: 8, days: 6, five: true });
   ok(d.over === 10 && d.overPay === 50000 && d.latePay === 50000 && d.holiday === 80000 && d.weekly === 680000 && e.over === 8 && e.overPay === 40000, '알바 연장·야간 50%');
   ok(H({ wage: 0, day: 5, days: 5 }) === null && H({ wage: 1, day: 25, days: 1 }) === null && H({ wage: 10000, day: 3, days: 5 }).holiday === 30000, '알바 — 틀린 값, 주 15시간은 받음');
+  const { partCuts: C } = await import('../engine/hourly.mjs'), { netPay: NP } = await import('../engine/tax.mjs'), pc = (wage, day, days, year) => { const r = H({ wage, day, days }); return C(NP({ monthly: r.monthly, year }), r.monthHours, year); };
+  const k1 = pc(20000, 4, 3, 2027), k2 = pc(10700, 7, 2, 2027), k3 = pc(20000, 4, 3, 2026), k4 = pc(10700, 8, 5, 2027), m4 = H({ wage: 10700, day: 8, days: 5 }).monthly;
+  ok(!k1.social && k1.job && k1.off === 10420 && k2.social && !k2.job && k3.off === 0 && k4.social && k4.job && k4.off === NP({ monthly: m4, year: 2027 }).deductions, '알바 — 2027년부터 고용보험은 월 80만원', JSON.stringify([k1, k2, k3]));
   vmh.runInNewContext(mbh(200000), ch); ok(JSON.stringify(ch.window.Donpyo.partTime({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })) === JSON.stringify(H({ wage: 11111, day: 6.5, days: 4, night: 1, five: true })), '알바 — 브라우저와 같은 값');
 }
 
@@ -870,7 +874,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
 {
   const K = await import('../engine/work.mjs'), TX = await import('../engine/tax.mjs'), HR = await import('../engine/hourly.mjs'), D5 = await import('../engine/deposit.mjs'), vmw = await import('node:vm'), { makeBundle: mbw } = await import('./bundle.mjs'), cw = { window: {} };
   const i = K.insuranceSplit({ pay: 3000000, nontax: 200000, year: 2027 });
-  ok(i.pension === 140000 && i.me === i.company && i.me === TX.netPay({ monthly: 3000000, nontax: 200000, year: 2027 }).insurance && i.employment === 25200, '4대보험 — 내 몫·회사 몫', JSON.stringify([i.pension, i.me, i.company]));
+  ok(i.pension === 140000 && i.me === i.company && i.me === TX.netPay({ monthly: 3000000, nontax: 200000, year: 2027 }).insurance && i.employment === 28000, '4대보험 — 내 몫·회사 몫', JSON.stringify([i.pension, i.me, i.company]));
   const w = K.wageConvert({ kind: 'hour', amount: 10320, day: 8, days: 5 }); ok(Math.round(w.monthPay) === 2156880, '시급 — 2026년 최저임금 월 2,156,880원(고시)', w.monthPay);
   let bad = 0; for (const [d, n] of [[8, 5], [5, 5], [7, 2], [4, 3], [10, 6]]) for (const h of [true, false]) for (const [k, f] of [['day', 'dayPay'], ['week', 'weekPay'], ['month', 'monthPay'], ['year', 'yearPay']]) { const a = K.wageConvert({ kind: 'hour', amount: 12345, day: d, days: n, holiday: h }), b = K.wageConvert({ kind: k, amount: a[f], day: d, days: n, holiday: h }); if (Math.abs(b.hour - 12345) > 1e-6) bad++; }
   ok(bad === 0, '시급 — 바꿨다 되돌리면 같음', bad);

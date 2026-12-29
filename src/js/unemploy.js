@@ -16,8 +16,7 @@
     $('ui-why').textContent = (fixed ? '하한액이 ' + won(d.lower) + '으로 올라 지금 상한액보다 높아요. 그래서 월급과 상관없이 하루 금액이 같아요.'
       : d.capped === 'upper' ? '평균임금의 60%가 상한액을 넘어서 상한액 ' + won(d.upper) + '으로 계산했어요.'
       : d.capped === 'lower' ? '평균임금의 60%가 하한액보다 적어서 하한액 ' + won(d.lower) + '으로 계산했어요.'
-      : '평균임금(하루 ' + won(d.avgDaily) + ')의 60%예요.')
-      + (year >= 2027 ? ' ' + year + '년 상한액은 아직 정해지지 않아서, 확정되면 금액이 달라질 수 있어요.' : '');
+      : '평균임금(하루 ' + won(d.avgDaily) + ')의 60%예요.');
   }
   f.addEventListener('input', calc); f.addEventListener('change', calc);
   f.addEventListener('submit', function (e) { e.preventDefault(); });

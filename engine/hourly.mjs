@@ -10,3 +10,12 @@ export function partTime({ wage, day, days, night = 0, five = false }) {
   const weekly = base + holiday + overPay + latePay;
   return { week, holidayHours, over, late, base, holiday, overPay, latePay, weekly, monthly: Math.round(weekly * WEEKS_PER_MONTH), monthHours: week * WEEKS_PER_MONTH, insured: week * WEEKS_PER_MONTH >= 60 };
 }
+
+/* 알바 월급에서 떼는 돈 — n: netPay({ monthly }) 결과. 국민연금·건강보험은 한 달 60시간부터.
+ * 고용보험은 2026년까지 60시간, 2027년부터는 시간 대신 월 보수 80만원부터(고용보험법 시행령, 2026.12.29 국무회의 의결) */
+export const JOB_PAY = 800000;
+export function partCuts(n, monthHours, year) {
+  const social = monthHours >= 60, job = year >= 2027 ? n.gross >= JOB_PAY : social;
+  const off = social ? n.deductions - (job ? 0 : n.employment) : job ? n.employment + n.taxTotal : 0;
+  return { social, job, off, insurance: social ? n.insurance - (job ? 0 : n.employment) : job ? n.employment : 0, tax: social || job ? n.taxTotal : 0 };
+}

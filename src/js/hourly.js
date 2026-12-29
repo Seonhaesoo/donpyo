@@ -14,7 +14,7 @@
     $('hw-more').hidden = !!ask; $('hw-unit').textContent = ask ? '' : '원';
     if (ask || !r) { $('hw-label').textContent = '한 달 월급'; $('hw-result').textContent = '–'; $('hw-sub').textContent = ask; return; }
     var off = 0, note = '';
-    if (cut === 'four') { if (r.insured) { off = D.netPay({ monthly: r.monthly }).deductions; note = '4대보험과 세금 ' + num(off) + '원을 빼면'; } else note = '한 달 60시간이 안 돼 4대보험을 떼지 않아요'; }
+    if (cut === 'four') { var c = D.partCuts(D.netPay({ monthly: r.monthly }), r.monthHours, D.YEAR); if (c.off) { off = c.off; note = (!c.social ? '고용보험 ' : c.job ? '4대보험과 세금 ' : '국민연금·건강보험 ') + num(off) + '원을 빼면'; } else note = '한 달 60시간이 안 돼 4대보험을 떼지 않아요'; }
     if (cut === 'free' || cut === 'free27') { off = r.monthly - D.withholding(r.monthly, cut === 'free' ? 'business' : 'business27').net; note = (cut === 'free' ? '3.3% ' : '2.2% ') + num(off) + '원을 빼면'; }
     $('hw-label').textContent = off ? '한 달에 손에 쥐는 돈' : '한 달 월급 (떼기 전)';
     $('hw-result').textContent = num(r.monthly - off);

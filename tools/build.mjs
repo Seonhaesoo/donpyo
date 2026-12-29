@@ -31,7 +31,7 @@ import * as JB from '../engine/jongbu.mjs';
 import { buildJongbu, JONGBU } from './pages-jongbu.mjs';
 import { buildDependent, depMethod, depSourceList, DEP_URL } from './pages-dependent.mjs';
 import { buildDec } from './pages-dec.mjs';
-import { buildWork, netBox, nextBox } from './pages-work.mjs';
+import { buildWork, netBox, nextBox, insBox } from './pages-work.mjs';
 import { TOOLS, CATS, ICONS, icon, popular as POP, tile as tlTile, toolOf, siblings, finderJs } from './tools-list.mjs';
 import { insuranceSplit, compound } from '../engine/work.mjs';
 import { buildEveryday, FSC_PREPAY } from './pages-everyday.mjs';
@@ -1707,24 +1707,30 @@ ${guideLinks(['insurance-rates', 'net-pay-steps', 'weekly-holiday-pay'])}
 
   /* --- 요율표 --- */
   {
+    const row = (name, note, a, b, co) => ({ cells: [`${name}${note ? `<small>${note}</small>` : ''}`, a, `<b>${b}</b>`, co] });
     const rows = [
-      { cells: ['국민연금 (근로자)', pct(R0.pension, 2), `<b>${pct(R2.pension, 2)}</b>`, `사업주도 같은 비율 · 합계 ${pct(R2.pension * 2, 1)}`] },
-      { cells: ['건강보험 (근로자)', pct(R0.health, 3), `<b>${pct(R2.health, 3)}</b>`, '보험료율 7.19% 동결 (2026.9.8 건정심)'] },
-      { cells: ['장기요양', pct(R0.care, 2), `<b>${pct(R2.care, 2)}</b>`, '건강보험료에 곱함 · 2026.12.22 확정'] },
-      { cells: ['고용보험 (근로자)', pct(R0.employment, 1), `<b>${pct(R2.employment, 1)}</b>`, `사업주는 ${pct(R2.employment, 1)} + 고용안정 0.25~0.85% · 2026.12.29 의결`] },
-      { cells: ['산재보험', '-', '-', '사업주 전액, 업종별 요율'] },
-      { cells: ['건강보험료 상한 (근로자)', '4,591,740', '<b>4,715,790</b>', '보건복지부고시 제2026-280호 · 하한 10,080원은 그대로'] },
-      { cells: ['국민연금 기준소득 상한', num(R0.pensionMax), num(R2.pensionMax), `하한 ${num(R2.pensionMin)}원 · 2027년 7월 조정`] },
-      { cells: ['최저임금 (시급)', num(R0.minWage), `<b>${num(w2)}</b>`, `월급 ${num(mw2)}원`] },
+      row('국민연금', '해마다 0.25%p씩 올라요', pct(R0.pension, 2), pct(R2.pension, 2), pct(R2.pension, 2)),
+      row('건강보험', '그대로', pct(R0.health, 3), pct(R2.health, 3), pct(R2.health, 3)),
+      row('장기요양', '건강보험료에 곱해요', pct(R0.care, 2), pct(R2.care, 2), pct(R2.care, 2)),
+      row('고용보험', '회사는 0.25~0.85%를 더 내요', pct(R0.employment, 1), pct(R2.employment, 1), pct(R2.employment, 1)),
+      row('산재보험', '회사만, 업종마다 달라요', '-', '-', '업종별'),
     ];
+    const lims = [
+      row('국민연금을 매기는 월급', `${num(R2.pensionMin)}원부터 · 2027년 7월에 다시 정해요`, manwon(R0.pensionMax), `${manwon(R2.pensionMax)}까지`),
+      row('건강보험료 (내 몫)', '가장 적게는 10,080원', '4,591,740', '4,715,790까지'),
+      row('고용보험 가입', '여러 곳을 합쳐도 돼요(본인 신청)', '월 60시간', '월 80만원부터'),
+      row('최저임금', `한 달 ${num(mw2)}원`, num(R0.minWage), num(w2)),
+    ].map((x) => ({ cells: x.cells.slice(0, 3) }));
     const sched = Object.keys(PENSION_SCHEDULE).map(Number).sort().map((y) => ({ cls: y === Y2 ? 'on' : '', cells: [`${y}년`, pct(PENSION_SCHEDULE[y], 2), pct(PENSION_SCHEDULE[y] * 2, 1), num(Math.floor(3000000 * PENSION_SCHEDULE[y] / 10) * 10)] }));
     const ex = p300;
     const body = `
 ${crumb([['/', '홈'], ['/2027/', '2027년'], [null, '4대보험 요율표']])}
 <h1 class="title">2027년 4대보험 요율표</h1>
-<p class="meta">근로자 부담 기준 · 2026년과 비교 · 국민연금 10%(확정) · 건강보험 7.19% 동결(확정) · 장기요양 ${pct(R2.care, 2)}(확정)</p>
-${lead(`2027년 4대보험에서 오르는 것은 국민연금과 장기요양보험입니다. 국민연금 보험료율이 9.5%에서 <b>10%</b>로 올라 근로자 부담이 ${pct(R0.pension, 2)}에서 ${pct(R2.pension, 2)}가 되고, 건강보험료율은 7.19%로 동결됐습니다. 건강보험료에 곱하는 장기요양보험료율은 ${pct(R0.care, 2)}에서 <b>${pct(R2.care, 2)}</b>로 오릅니다. 월급 300만원이면 국민연금이 한 달 ${won(ex.pension - p300a.pension)}, 장기요양이 ${won(ex.care - p300a.care)} 더 나가고, 실수령은 ${won(ex.net)}이 됩니다.`)}
-${section('2026년 → 2027년', null, table(['항목', '2026년', '2027년', '비고'], rows))}
+<p class="meta">1월 1일부터 · 네 가지 모두 정해졌어요(12월 29일 확인)</p>
+${insBox([Y2, YEAR])}
+<div class="rt">${section('2026년 → 2027년', '월급에서 떼는 비율', table(['항목', '2026년', '2027년', '회사 몫'], rows))}</div>
+<p class="note">월급 300만원(비과세 없음)이면 4대보험이 한 달 ${won(ex.insurance - p300a.insurance)} 늘어요. 국민연금 ${won(ex.pension - p300a.pension)}, 고용보험 ${won(ex.employment - p300a.employment)}, 장기요양 ${won(ex.care - p300a.care)}입니다.</p>
+<div class="rt">${section('기준과 상한', null, table(['항목', '2026년', '2027년'], lims))}</div>
 ${section('국민연금 인상 일정', '2025년 3월 개정 국민연금법에 따라 보험료율 9% → 13%, 매년 0.5%p', table(['연도', '근로자', '합계', '월급 300만원이면'], sched))}
 ${ad()}
 ${section('월급 300만원의 공제 예시', `비과세 없음 · 본인 1인 · 2027년`, ledger('공제 내역', '월 기준 · 원', [
@@ -1737,8 +1743,8 @@ ${section('월급 300만원의 공제 예시', `비과세 없음 · 본인 1인 
 ], { label: '실수령', value: ex.net }))}
 ${section('이어서 계산하기', null, link2027('/2027/rates/'))}
 ${guideLinks(['insurance-rates', 'health-insurance-guide', 'pension-guide'])}
-<p class="note"><a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a> 개정 일정(<a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 안내</a>), 보건복지부 건강보험정책심의위원회(2026.9.8) 결정, <a href="${SOURCES.care2027}" target="_blank" rel="noopener">2027년 장기요양보험료율 확정 발표</a>, 고용노동부 고시 기준. ${ASSUME} <a href="/method/">계산 기준 보기</a></p>`;
-    write('/2027/rates/', shell({ url: '/2027/rates/', title: `2027년 4대보험 요율표 — 국민연금 10%(근로자 ${pct(R2.pension, 2)})·건강보험 7.19% 동결·장기요양 ${pct(R2.care, 2)}`, desc: `2027년 4대보험 근로자 부담: 국민연금 ${pct(R2.pension, 2)}(합계 10%), 건강보험 ${pct(R2.health, 3)}(7.19% 동결), 장기요양은 건강보험료의 ${pct(R2.care, 2)}, 고용보험 ${pct(R2.employment, 1)}. 2026년과 비교표, 국민연금 인상 일정, 월급 300만원 공제 예시.`, body, nav: 'salary' }));
+<p class="note"><a href="${SOURCES.lawPension}" target="_blank" rel="noopener">국민연금법</a> 개정 일정(<a href="${SOURCES.npsRates}" target="_blank" rel="noopener">국민연금공단 연금보험료 안내</a>), 보건복지부 건강보험정책심의위원회(2026.9.8) 결정, <a href="${SOURCES.care2027}" target="_blank" rel="noopener">장기요양보험료율 확정 발표</a>, <a href="${SOURCES.moelEi2027}" target="_blank" rel="noopener">고용보험 시행령 의결(2026.12.29)</a>, <a href="https://www.mohw.go.kr/board.es?mid=a10409020000&bid=0026&act=view&list_no=1493345" target="_blank" rel="noopener">건강보험료 상한 고시(제2026-280호)</a> 기준. ${ASSUME} <a href="/method/">계산 기준 보기</a></p>`;
+    write('/2027/rates/', shell({ url: '/2027/rates/', title: `2027년 4대보험 요율표·계산기 — 국민연금 5%, 고용보험 1.0%, 회사 몫까지`, desc: `2027년 월급에서 떼는 비율은 국민연금 ${pct(R2.pension, 2)}, 건강보험 ${pct(R2.health, 3)}, 장기요양은 건강보험료의 ${pct(R2.care, 2)}, 고용보험 ${pct(R2.employment, 1)}입니다. 월급을 넣으면 내 몫과 회사 몫, 실수령액이 바로 나옵니다.`, body, nav: 'salary', scripts: ['/js/engine-w.js', '/js/work.js'] }));
   }
 
   /* --- 연봉 실수령액표 --- */

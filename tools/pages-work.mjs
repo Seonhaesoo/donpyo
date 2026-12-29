@@ -33,6 +33,8 @@ export const netBox = () => box('net', grid(field('want', '한 달에 받고 싶
 /* /2027/ 첫 칸 — 내 월급이 내년에 얼마나 달라지나 */
 export const nextBox = () => box('nextyear', `<input type="hidden" data-k="year" value="${NY}">` + grid(field('pay', '지금 세전 월급', '만원', '300'), field('up', '월급이 오르는 비율', '%', '0')) + sets('인상률 예시', [['그대로', 'up=0'], ['3%', 'up=3'], ['5%', 'up=5']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 포함'], ['0', '식대 없음']]), { pay: 300, up: 0, year: String(NY), nontax: '200000' });
 
+/* 4대보험 계산 칸 — /insurance/ 와 /2027/rates/ 가 같이 쓴다. years 의 첫 해가 처음 고른 해 */
+export const insBox = (years) => box('insurance', grid(field('pay', '세전 월급', '만원', '300')) + sets('월급 예시', [['최저임금', `pay=${MIN * MONTH_HOURS / 10000}`], ['250만', 'pay=250'], ['350만', 'pay=350'], ['500만', 'pay=500']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 비과세'], ['0', '비과세 없음']]) + pick('year', '몇 년 요율', years.map((y) => [String(y), `${y}년`])), { pay: 300, nontax: '200000', year: String(years[0]) });
 export function buildWork({ write, shell, crumb, section, table, list, ad }) {
   const scripts = ['/js/engine-w.js', '/js/work.js'];
   const years = [...new Set([NY, YEAR])].map((y) => [String(y), `${y}년`]);
@@ -44,7 +46,7 @@ export function buildWork({ write, shell, crumb, section, table, list, ad }) {
     write(url, shell({ url, title: `4대보험 계산기 ${NY} — 내가 내는 돈, 회사가 내는 돈`, desc: `월급만 넣으면 국민연금·건강보험·장기요양·고용보험을 나와 회사 몫으로 나눠 보여 줍니다. ${NY}년 요율로 세금까지 뗀 실수령액도 함께 나옵니다.`, scripts, body: `
 ${crumb([['/', '홈'], [null, '4대보험']])}
 <h1 class="title">4대보험 계산기</h1>
-${box('insurance', grid(field('pay', '세전 월급', '만원', '300')) + sets('월급 예시', [['최저임금', `pay=${MIN * MONTH_HOURS / 10000}`], ['250만', 'pay=250'], ['350만', 'pay=350'], ['500만', 'pay=500']]) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 비과세'], ['0', '비과세 없음']]) + pick('year', '몇 년 요율', years), { pay: 300, nontax: '200000', year: String(NY) })}
+${insBox([...new Set([NY, YEAR])])}
 ${section(`월급별 4대보험 (${NY}년)`, '식대 20만원 비과세 · 원', table(['월급', '내 몫', '회사 몫', '실수령'], s.map((r, i) => ({ cells: [manwon(pays[i]), num(r.me), num(r.company), num(r.net)] }))))}
 ${ad()}
 ${section('자주 묻는 것', null, qa([

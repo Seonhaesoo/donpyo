@@ -28,6 +28,8 @@ import * as NH from '../engine/nhis.mjs';
 import * as DP2 from '../engine/dependent.mjs';
 import * as JB from '../engine/jongbu.mjs';
 import * as LBX from '../engine/labor.mjs';
+/* 기대값을 2026년 요율로 적어 두었다 — 해가 바뀌어도 그 해로 고정해 다시 돌린다 (2027-01-02) */
+if (!process.env.DONPYO_YEAR) { const { spawnSync } = await import('node:child_process'); process.exit(spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, DONPYO_YEAR: '2026' } }).status ?? 1); }
 
 let pass = 0, fail = 0;
 function ok(cond, name, detail = '') { if (cond) pass++; else { fail++; console.log('FAIL', name, detail); } }

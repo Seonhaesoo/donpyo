@@ -189,7 +189,7 @@ const INDEX_KEEP = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i
 const ALWAYS_INDEX = /^\/(guide|2027|minimum-wage|updates)\/|^\/nhis\/dependent\/$|^\/gift-tax\/[a-z]+\/$|^\/inheritance-tax\/[a-z0-9]+\/$|^\/car-tax\/ev\/$|^\/yearend\/(result|couple|medical|card|home-loan|edu|donation|changes)\/$/;
 /* 2027-01-02 애드센스 다시 신청하기 전 정리 — 금액만 다른 쪽은 갈래마다 많이 찾는 금액 몇 개만 구글에 남긴다(네이버·빙은 그대로 전부).
  * 퇴직금·대출·시급 조합은 모두 숨긴다: 계산기 첫 쪽에서 같은 값을 바로 낼 수 있다 */
-const AMOUNT = /^\/(salary|monthly|net|retire|loan|hourly|freelance|electric|savings|unemployment)\/[\d./]+$/;
+const AMOUNT = /\/[\d.-]+\/$/;   /* 맨 끝이 숫자인 쪽 = 금액·나이·기간만 다른 쪽 */
 const AMOUNT_KEEP = new Set([...[3000, 4000, 5000, 6000, 7000, 8000, 10000].map((v) => `/salary/${v}/`), ...[240, 300, 400, 450, 500, 800].map((v) => `/monthly/${v}/`), ...[200, 250, 300, 360, 400, 500].map((v) => `/net/${v}/`)]);
 const thinPage = (u) => u.split('/').filter(Boolean).length >= 2 && !ALWAYS_INDEX.test(u) && (AMOUNT.test(u) ? !AMOUNT_KEEP.has(u) : !INDEX_KEEP.has(u));
 const GUIDES = [...BASE_GUIDES, ...GUIDES_A, ...GUIDES_B, ...GUIDES_C];   /* 서재: 기본 10편 + 2026-09-13 추가분(세금·부동산, 연금·보험·생활) + 2026-10-08 2027·퇴사 3편 */

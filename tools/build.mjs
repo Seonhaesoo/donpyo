@@ -187,7 +187,11 @@ const PAGE_LASTMOD = [
  * 허브(1단계 주소)·서재·2027·최저임금·관계별 증여세/상속세 표·전기차 자동차세는 늘 색인. 수요가 새로 생긴 주소는 index-keep.json 에 더한다. */
 const INDEX_KEEP = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'index-keep.json'), 'utf8')).keep);
 const ALWAYS_INDEX = /^\/(guide|2027|minimum-wage|updates)\/|^\/nhis\/dependent\/$|^\/gift-tax\/[a-z]+\/$|^\/inheritance-tax\/[a-z0-9]+\/$|^\/car-tax\/ev\/$|^\/yearend\/(result|couple|medical|card|home-loan|edu|donation|changes)\/$/;
-const thinPage = (u) => u.split('/').filter(Boolean).length >= 2 && !ALWAYS_INDEX.test(u) && !INDEX_KEEP.has(u);
+/* 2027-01-02 애드센스 다시 신청하기 전 정리 — 금액만 다른 쪽은 갈래마다 많이 찾는 금액 몇 개만 구글에 남긴다(네이버·빙은 그대로 전부).
+ * 퇴직금·대출·시급 조합은 모두 숨긴다: 계산기 첫 쪽에서 같은 값을 바로 낼 수 있다 */
+const AMOUNT = /^\/(salary|monthly|net|retire|loan|hourly|freelance|electric|savings|unemployment)\/[\d./]+$/;
+const AMOUNT_KEEP = new Set([...[3000, 4000, 5000, 6000, 7000, 8000, 10000].map((v) => `/salary/${v}/`), ...[240, 300, 400, 450, 500, 800].map((v) => `/monthly/${v}/`), ...[200, 250, 300, 360, 400, 500].map((v) => `/net/${v}/`)]);
+const thinPage = (u) => u.split('/').filter(Boolean).length >= 2 && !ALWAYS_INDEX.test(u) && (AMOUNT.test(u) ? !AMOUNT_KEEP.has(u) : !INDEX_KEEP.has(u));
 const GUIDES = [...BASE_GUIDES, ...GUIDES_A, ...GUIDES_B, ...GUIDES_C];   /* 서재: 기본 10편 + 2026-09-13 추가분(세금·부동산, 연금·보험·생활) + 2026-10-08 2027·퇴사 3편 */
 
 /* 다음 해 시즌 강조(2026-11-21, 11월~2월 새해 월급·연말정산 시즌) — data/rates.mjs 에 다음 해 요율이 따로 있으면 월급·실수령 역산·연봉 허브와
@@ -306,7 +310,7 @@ function shell(o) {
   /* 계산 칸이 설명 문단보다 먼저 보이게 — 휴대폰에서 한참 내려야 숫자를 넣을 수 있던 쪽들 (2026-12-27) */
   const _lead = /<p class="lead">[\s\S]*?<\/p>\s*/.exec(o.body || ''), _form = String(o.body || '').search(/<form class="quick/), _sec = String(o.body || '').indexOf('<section class="section"');
   if (_lead && _form > _lead.index && _sec > _form) o.body = o.body.slice(0, _lead.index) + o.body.slice(_lead.index + _lead[0].length, _sec) + _lead[0].trim() + '\n' + o.body.slice(_sec);
-  const _dyn = o.noDyn || o.bare || /^\/(about|terms|privacy|method)\//.test(o.url) ? '' : DYN_BANNER;
+  const _dyn = o.noDyn || o.bare || /^\/(about|contact|terms|privacy|method)\//.test(o.url) ? '' : DYN_BANNER;
   const _mid = _dyn ? midInsert(o.body, _dyn) : null;
   return `<!doctype html>
 <html lang="ko">
@@ -316,6 +320,7 @@ ${GA}${ADS}<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(o.title)}</title>
 <meta name="description" content="${esc(o.desc)}">
 <link rel="canonical" href="${SITE}${o.url}">
+<meta name="google-adsense-account" content="ca-pub-9924140539322407">
 <meta name="naver-site-verification" content="4b97280869fc76ad09530d1871a862771b9c1bdf">
 ${o.noindex === 'google' ? '<meta name="robots" content="max-image-preview:large">\n<meta name="googlebot" content="noindex">\n' : o.noindex ? '<meta name="robots" content="noindex">\n' : '<meta name="robots" content="max-image-preview:large">\n'}<link rel="alternate" type="application/rss+xml" title="새 글" href="/rss.xml">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -343,7 +348,7 @@ ${_dyn}
 <footer class="foot foot2">
   <p class="flabel">계산 찾아보기</p>
   <nav class="fgrid" aria-label="계산 찾아보기"><a href="/salary/">연봉 실수령액</a><a href="/monthly/">월급 실수령액</a><a href="/loan/">대출 상환</a><a href="/retire/">퇴직금</a><a href="/unemployment/">실업급여</a><a href="/hourly/">알바 월급</a><a href="/yearend/">연말정산</a><a href="/guide/">서재</a><a href="/tools/">모든 계산기</a><a href="/method/">계산 기준</a></nav>
-  <div class="frow2"><nav><a href="/about/">소개</a><a href="/updates/">업데이트 기록</a><a href="/embed/">위젯</a><a href="/terms/">이용약관</a><a href="/privacy/">개인정보</a></nav><span>© 돈표 · ${YEAR}년 1월 요율 · 갱신 ${CONTENT_DATE}</span></div>
+  <div class="frow2"><nav><a href="/about/">소개</a><a href="/contact/">문의</a><a href="/updates/">업데이트 기록</a><a href="/embed/">위젯</a><a href="/terms/">이용약관</a><a href="/privacy/">개인정보</a></nav><span>© 돈표 · ${YEAR}년 1월 요율 · 갱신 ${CONTENT_DATE}</span></div>
   <p class="fnote">계산 결과는 참고용입니다. 회사의 비과세 항목·상여·연말정산, 은행별 계산 방식에 따라 실제 금액과 다를 수 있습니다.</p>
 </footer>
 </div>`}
@@ -1324,7 +1329,7 @@ ${crumb([['/', '홈'], [null, '소개']])}
 <h2>한계</h2>
 <p>돈표의 숫자는 참고용입니다. 상여·수당 구조, 회사가 고른 원천징수 비율, 개인별 공제와 특례에 따라 실제 금액은 달라질 수 있습니다. 세금 신고나 대출처럼 중요한 결정 전에는 고지서·명세서와 홈택스, 전문가 상담으로 확인하세요.</p>
 <h2>개인정보와 광고</h2>
-<p>계산기에 넣은 숫자는 서버로 보내지 않고 브라우저 안에서만 계산합니다. 방문 통계를 위해 Google 애널리틱스를, 운영비를 위해 Google 애드센스 광고를 씁니다. 자세한 내용은 <a href="/privacy/">개인정보처리방침</a>에 있습니다.</p>
+<p>계산기에 넣은 숫자는 서버로 보내지 않고 브라우저 안에서만 계산합니다. 방문 통계를 위해 Google 애널리틱스를, 운영비를 위해 쿠팡 파트너스와 네이버 쇼핑 광고를 씁니다. Google 애드센스 광고도 실을 수 있습니다. 자세한 내용은 <a href="/privacy/">개인정보처리방침</a>에 있습니다.</p>
 <h2>만드는 곳</h2>
 <p>돈표는 사주 풀이 사이트 <a href="${SAJU}">사주첩</a>과 몸 계산 사전 <a href="https://bodyzip.com/">바디집</a>을 만드는 팀이 운영합니다.</p>
 <h2>고친 기록</h2>
@@ -1347,14 +1352,28 @@ ${crumb([['/', '홈'], [null, '이용약관']])}
 </div>`;
   write('/terms/', shell({ url: '/terms/', title: '이용약관 — 돈표', desc: '돈표 이용약관', body: terms, noindex: true }));
 
+  const contact = `
+${crumb([['/', '홈'], [null, '문의']])}
+<h1 class="title">문의</h1>
+<div class="doc">
+<p>틀린 계산이나 바뀐 요율을 알려 주시면 공식 자료와 맞춰 보고 고칩니다.</p>
+<h2>보내는 곳</h2><p>인스타그램 <a href="https://www.instagram.com/sajucheop/" target="_blank" rel="noopener">@sajucheop</a> 메시지로 보내 주세요. 사주첩과 함께 쓰는 계정입니다.</p>
+<h2>함께 적어 주세요</h2><ul><li>어느 계산기인지, 넣은 숫자가 무엇인지</li><li>돈표에 나온 금액과 명세서·고지서에 적힌 금액</li><li>월급이면 비과세 식대와 부양가족 수</li></ul>
+<h2>금액이 조금 다를 때</h2><p>월급은 회사가 고른 원천징수 비율(80·100·120%)과 비과세 수당에 따라 달라집니다. 건강보험료는 4월에 지난해 보수로 다시 정산합니다. 이런 차이는 <a href="/method/">계산 방법</a>에 적어 두었습니다.</p>
+<h2>답하기 어려운 것</h2><p>개인 사정에 맞춘 세무·대출 상담은 하지 않습니다. 세금은 국세상담센터(126), 건강보험료는 국민건강보험공단(1577-1000)에 물어보세요.</p>
+<p>주민등록번호나 계좌번호가 보이는 사진은 보내지 마세요.</p>
+</div>`;
+  write('/contact/', shell({ url: '/contact/', title: '문의 — 돈표', desc: '돈표 계산이 명세서나 고지서와 다른가요? 넣은 숫자와 실제 금액을 알려 주시면 공식 자료와 맞춰 보고 고칩니다.', body: contact }));
+
   const privacy = `
 ${crumb([['/', '홈'], [null, '개인정보처리방침']])}
 <h1 class="title">개인정보처리방침</h1>
 <div class="doc">
 <h2>1. 수집하는 정보</h2><p>돈표는 회원 가입이나 개인정보 입력을 요구하지 않습니다. 검색창에 넣는 금액은 페이지를 옮기는 데만 쓰고 서버로 보내거나 저장하지 않습니다. 「최근 쓴 계산기」를 보여 주려고 연 계산기의 이름만 이 기기의 브라우저에 적어 두며, 넣은 금액은 적지 않습니다. 「결과 보내기」를 누르면 넣은 숫자가 링크 안에 담기니, 그 링크를 받은 사람은 숫자를 볼 수 있습니다.</p>
-<h2>2. 쿠키와 분석</h2><p>Google Analytics로 방문 통계(페이지 조회, 기기 종류 등)를 익명으로 수집하며, Google AdSense는 광고를 띄우려고 쿠키를 쓸 수 있습니다. 브라우저 설정에서 쿠키를 차단할 수 있습니다.</p>
-<h2>3. 제3자 제공</h2><p>수집한 정보를 제3자에게 판매·제공하지 않습니다.</p>
-<h2>4. 문의</h2><p>개인정보 관련 문의는 인스타그램 <a href="https://www.instagram.com/sajucheop/" target="_blank" rel="noopener">@sajucheop</a> 다이렉트 메시지로 보내 주세요.</p>
+<h2>2. 쿠키와 분석</h2><p>Google Analytics로 방문 통계(페이지 조회, 기기 종류 등)를 익명으로 수집합니다. 브라우저 설정에서 쿠키를 차단할 수 있습니다.</p>
+<h2>3. 광고</h2><p>쿠팡 파트너스와 네이버 쇼핑 광고가 나오고, Google AdSense 광고를 실을 수 있습니다. Google을 비롯한 광고 회사는 쿠키를 이용해 이 사이트나 다른 사이트에 방문한 기록을 바탕으로 광고를 보여 줄 수 있습니다. 맞춤 광고는 <a href="https://adssettings.google.com" target="_blank" rel="noopener">Google 광고 설정</a>이나 <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener">aboutads.info</a>에서 끌 수 있습니다.</p>
+<h2>4. 제3자 제공</h2><p>수집한 정보를 제3자에게 판매·제공하지 않습니다.</p>
+<h2>5. 문의</h2><p>개인정보 관련 문의는 인스타그램 <a href="https://www.instagram.com/sajucheop/" target="_blank" rel="noopener">@sajucheop</a> 다이렉트 메시지로 보내 주세요.</p>
 </div>`;
   write('/privacy/', shell({ url: '/privacy/', title: '개인정보처리방침 — 돈표', desc: '돈표 개인정보처리방침', body: privacy, noindex: true }));
 

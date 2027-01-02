@@ -3,7 +3,7 @@
  * 값이 모자라면 { ask }, 되면 { label, value, unit, sub, tiles: [[이름, 값]], head: [], rows: [[]] } */
 import { RATES, MONTH_HOURS, WEEKS_PER_MONTH, INTEREST_TAX, MIN_WAGE_HISTORY, CONVERSION_CAP } from '../data/rates.mjs';
 import { netPay, grossForNet } from './tax.mjs';
-import { yearEnd } from './yearend.mjs';
+import { yearEnd, earnedIncomeTaxCredit } from './yearend.mjs';
 import { partTime } from './hourly.mjs';
 import { num, manwon } from './fmt.mjs';
 import { dailyBenefit, benefitDays } from './unemploy.mjs';
@@ -118,10 +118,13 @@ export function shift({ from, to, rest = 0 }) {
 export const hm = (m) => { const h = Math.floor(m / 60), x = Math.round(m % 60); return h && x ? `${h}시간 ${x}분` : x ? `${x}분` : `${h}시간`; };
 /* 코인 세금 — 소득세법 64조의3제2항(250만원 빼고 20%, 지방소득세 2%)·46조의3(손실 3년), 2029.1.1 이후 파는 것부터(법률 제22151호). 만원이 아니라 원 */
 export function coinTax({ sell, buy, fee = 0, loss = 0 }) { const gain = sell - buy - fee, after = Math.max(0, gain - loss), base = Math.max(0, after - 2500000), tax = Math.floor(base * 0.2 / 10) * 10, local = Math.floor(tax * 0.1 / 10) * 10; return { gain, base, tax, local, total: tax + local }; }
-/* 중소기업 취업자 소득세 감면 — 조특법 제30조(법률 제22152호, 2027.1.1 시행): 소득세의 90%(청년)·70~90%(60세 이상·장애인·경력단절), 1년 200만원까지. 지방소득세는 줄어든 소득세의 10%. 매달 떼는 간이세액으로 어림 */
+/* 중소기업 취업자 소득세 감면 — 조특법 제30조(법률 제22152호, 2027.1.1 시행): 소득세의 90%(청년)·70~90%(60세 이상·장애인·경력단절), 1년 200만원까지. 지방소득세는 줄어든 소득세의 10%. 매달 떼는 간이세액으로 어림.
+ * 감면받으면 근로소득세액공제도 (1 − 감면세액 ÷ 산출세액)만 받는다(조특법 시행령 제27조⑨). 그래서 실제로 줄어드는 세금 = 감면세액 × 낼 세금 ÷ 산출세액 — 200만원 한도에 걸리면 200만원보다 적다 */
 export function smeCut({ pay, nontax = 0, rate, year }) {
-  const p = netPay({ monthly: pay, nontax: Math.min(nontax, pay), year }), tax = p.tax * 12, cut = Math.min(tax * rate, 2000000);
-  return { tax: tax * 1.1, cut: cut * 1.1, left: (tax - cut) * 1.1, capped: tax * rate > 2000000 };
+  const p = netPay({ monthly: pay, nontax: Math.min(nontax, pay), year }), tax = p.tax * 12, g = (pay - Math.min(nontax, pay)) * 12;
+  let lo = tax, hi = tax * 3 + 1e6; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (m - earnedIncomeTaxCredit(m, g) < tax) lo = m; else hi = m; }   /* 공제하기 전 산출세액 */
+  const capped = hi * rate > 2000000, cut = capped ? 2000000 * tax / hi : tax * rate;
+  return { tax: tax * 1.1, cut: cut * 1.1, left: (tax - cut) * 1.1, capped };
 }
 /* ISA — 해마다 첫날 넣고 이자·배당을 다시 굴린다고 본다. 일반 계좌 15.4%, ISA 는 비과세 한도(일반형 200만·서민형 400만)를 넘는 몫에 9.9%(조특법 제91조의18), 생산적금융 ISA 는 0원(제91조의29, 2027.1.1~). 총 납입 1억 / 2억 */
 export const ISA = { basic: { name: '일반형', free: 2000000, rate: 0.099, cap: 1e8 }, low: { name: '서민형', free: 4000000, rate: 0.099, cap: 1e8 }, prod: { name: '생산적금융', free: Infinity, rate: 0, cap: 2e8 } };
@@ -173,7 +176,8 @@ export function cardFull({ salary: g, credit = 0, check = 0, market = 0, transit
 /* 주택자금 소득공제 — 소득세법 제52조④~⑥: 전세대출 원리금 40% + 청약(300만까지 40%, 총급여 7천만원 이하) 합쳐 400만, 여기에 주담대 이자를 더해 800만(고정+비거치 분할 2,000만, 하나만 1,800만, 10~15년 600만) */
 export function homeLoanDed({ salary: g, rent = 0, sub = 0, interest = 0, cap = 8e6, year }) {
   const r = rent * 0.4, u = g <= 7e7 ? Math.min(sub, 3e6) * 0.4 : 0, first = Math.min(4e6, r + u), ded = interest > 0 ? Math.max(first, Math.min(cap, first + interest)) : first;
-  const p = g > 0 ? netPay({ annual: g, nontax: 0, year }).pension * 12 : 0, refund = yeTax(g, {}, year).total - yeTax(g, { pension: p + ded }, year).total;
+  /* 전세대출·집 대출 이자는 특별소득공제라 표준세액공제 13만원과 함께 못 받는다(소득세법 제59조의4⑨). 청약은 함께 된다 */
+  const n = g > 0 ? netPay({ annual: g, nontax: 0, year }) : { pension: 0, health: 0, care: 0 }, subOnly = Math.min(u, ded), refund = yeTax(g, {}, year).total - yeTax(g, { pension: n.pension * 12 + subOnly, health: (n.health + n.care) * 12 + ded - subOnly }, year).total;
   return { rentDed: r, subDed: u, first, ded, refund, limit: interest > 0 ? cap : 4e6, full: interest > 0 ? first + interest > cap : r + u > 4e6 };
 }
 /* 교육비 세액공제 — 소득세법 제59조의4③: 15%, 대학생 1명 900만·취학 전과 초중고 1명 300만까지, 본인은 한도 없음 */
@@ -228,10 +232,12 @@ export function stockProfit({ buy, sell, n, fee = 0, etf = false }) {
   return { cost, get, fees, tax, net, rate: net / cost * 100, even: buy * (1 + f) / (1 - f - t) };
 }
 /* 생계·주거급여 — 복지부 2026.7.28 제80차 중앙생활보장위원회(기준임대료 만원/월, 1~4급지). 근로소득 30% 공제: 국민기초생활보장법 시행령 제5조의2.
+   34세 이하는 60만원(복지부 2025.7.31 보도자료, 2026년부터), 65세 이상(2025년부터)·장애인은 20만원을 먼저 빼고 남은 돈에서 30%를 더 뺀다.
    생계급여 = 선정기준(32%) − 소득인정액. 임차급여 = min(기준임대료, 월세+보증금 연 4%÷12) − 자기부담 30%×(소득인정액 − 생계 기준) */
 export const LIVING_RENT = { 1: [38.1, 31.3, 25.9, 23.4], 2: [43.1, 35.2, 29.1, 26.5], 3: [51.4, 42.2, 34.7, 31.8], 4: [59.6, 48.8, 40.3, 36.9], 5: [61.8, 50.5, 41.8, 38.2], 6: [73.1, 59.9, 49.2, 45.2] };
-export function livingAid({ n = 1, area = 1, work = 0, etc = 0, rent = 0, deposit = 0 }) {
-  const income = Math.round(work * 0.7 + etc), cap = (p) => pctAmount(2027, n, p), live = cap(32), house = cap(48), real = rent + deposit * 0.04 / 12, std = Math.round(LIVING_RENT[n][area - 1] * 10000);
+export const LIVING_CUT = { mid: 0, young: 600000, old: 200000 };
+export function livingAid({ n = 1, area = 1, work = 0, etc = 0, rent = 0, deposit = 0, age = 'mid' }) {
+  const income = Math.round(Math.max(0, work - (LIVING_CUT[age] || 0)) * 0.7 + etc), cap = (p) => pctAmount(2027, n, p), live = cap(32), house = cap(48), real = rent + deposit * 0.04 / 12, std = Math.round(LIVING_RENT[n][area - 1] * 10000);
   const own = Math.max(0, income - live) * 0.3, home = real > 0 && income <= house ? Math.max(10000, Math.min(std, real) - own) : 0;
   return { income, live: Math.max(0, live - income), home: Math.round(home), std, caps: { live, medical: cap(40), house, edu: cap(50) } };
 }
@@ -301,7 +307,7 @@ export function workView(kind, v) {
   if (kind === 'sme') {
     if (!(v.pay > 0)) return { ask: '세전 월급을 넣어 주세요' };
     const young = v.who === '1', o = { nontax: v.nontax ? +v.nontax : 0, rate: young ? 0.9 : 0.7, year: v.year }, r = smeCut({ ...o, pay: v.pay * 10000 }), y = young ? 5 : 3;
-    return { label: '한 달에 덜 내는 세금', value: num(Math.round(r.cut / 12)), unit: '원', sub: !r.cut ? '이 월급에서는 떼는 소득세가 없어요' : r.capped ? '1년에 깎아 주는 소득세는 200만원까지예요' : `세금의 ${young ? 90 : 70}%를 깎아 줘요`,
+    return { label: '한 달에 덜 내는 세금', value: num(Math.round(r.cut / 12)), unit: '원', sub: !r.cut ? '이 월급에서는 떼는 소득세가 없어요' : r.capped ? '한도 200만원이 차서 더 늘지 않아요' : `세금의 ${young ? 90 : 70}%를 깎아 줘요`,
       tiles: [['지금 세금 (한 달)', W(r.tax / 12)], ['감면받으면', W(r.left / 12)], ['1년에', W(r.cut)], [`${y}년이면`, W(r.cut * y)]],
       head: ['세전 월급', '한 달에', '1년에'], rows: [250, 300, 350, 400, 500].map((m) => { const q = smeCut({ ...o, pay: m * 10000 }); return [`${m}만원`, W(q.cut / 12), W(q.cut)]; }) };
   }
@@ -455,7 +461,7 @@ export function workView(kind, v) {
       head: ['이만큼 움직이면', '판 값', '남는 돈'], rows: [-10, -5, 5, 10, 20, 30, 50].map((p) => { const s = v.buy * (1 + p / 100), x = stockProfit({ ...o, sell: s }); return [`${p > 0 ? '+' : '−'}${Math.abs(p)}%`, W(s), sg(x.net) + '원']; }) };
   }
   if (kind === 'living') {
-    const w = (k) => (v[k] || 0) * 10000, r = livingAid({ n: +v.kind || 1, area: +v.area || 1, work: w('work'), etc: w('etc'), rent: w('rent'), deposit: w('deposit') }), sum = Math.floor((r.live + r.home) / 10) * 10, C = r.caps, yes = (c) => r.income <= c ? '받을 수 있어요' : '기준을 넘어요';
+    const w = (k) => (v[k] || 0) * 10000, r = livingAid({ n: +v.kind || 1, area: +v.area || 1, work: w('work'), etc: w('etc'), rent: w('rent'), deposit: w('deposit'), age: v.age }), sum = Math.floor((r.live + r.home) / 10) * 10, C = r.caps, yes = (c) => r.income <= c ? '받을 수 있어요' : '기준을 넘어요';
     return { label: '한 달에 받는 돈', value: num(sum), unit: '원', sub: sum ? '생계급여와 주거급여를 더한 금액' : '생계·주거급여는 받기 어려워요',
       tiles: [['생계급여', W(r.live)], ['주거급여 (월세)', W(r.home)]], head: ['', '한 달 소득 기준', '나는'],
       rows: [['생계급여', C.live], ['의료급여', C.medical], ['주거급여', C.house], ['교육급여', C.edu]].map(([t, c]) => [t, `${num(c)}원 이하`, yes(c)]) };
@@ -573,7 +579,7 @@ export function workView(kind, v) {
   if (kind === 'early') {
     if (!(v.pay > 0) || !(v.used >= 0)) return ASK;
     if (v.pay > 1e5) return { ask: '월급을 만원 단위로 넣어 주세요 (300만원이면 300)' };
-    const d = dailyBenefit(v.pay * 10000).daily, days = benefitDays(+v.years, v.senior === '1'), left = Math.max(0, days - v.used), r = earlyJob({ daily: d, days, left });
+    const d = dailyBenefit(v.pay * 10000, +v.quit || undefined).daily, days = benefitDays(+v.years, v.senior === '1'), left = Math.max(0, days - v.used), r = earlyJob({ daily: d, days, left });
     const base = [['하루 실업급여', W(d)], ['받을 수 있는 날', `${days}일`], ['남은 날', `${left}일`]];
     if (!r.ok) return { label: '조기재취업수당', value: '0', unit: '원', sub: `절반인 ${Math.ceil(days / 2)}일 이상 남기고 취업해야 받아요`, tiles: base, head: [], rows: [] };
     return { label: '다시 취업해서 12개월을 채우면', value: num(r.amount), unit: '원', sub: `하루 ${W(d)} × 남은 ${left}일의 절반`, tiles: [...base, ['그동안 받은 실업급여', W(d * Math.min(v.used, days))]],

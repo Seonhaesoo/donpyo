@@ -183,21 +183,21 @@ ${section('이어서 계산하기', null, list([
   }
 
   { /* ---------- 조기재취업수당 ---------- */
-    const url = '/early-job/', d = dailyBenefit(3000000).daily;
+    const url = '/early-job/', d = dailyBenefit(3000000, 2026).daily;
     write(url, shell({ url, title: '조기재취업수당 계산기 — 실업급여 남기고 취업하면 얼마 받나', desc: '실업급여를 받다가 일찍 취업하면 남은 실업급여의 절반을 한 번에 받습니다. 월급과 받은 날만 넣으면 금액이 나오고, 받을 수 있는 조건과 신청 때도 정리했습니다.', scripts, body: `
 ${crumb([['/', '홈'], ['/unemployment/', '실업급여'], [null, '조기재취업수당']])}
 <h1 class="title">조기재취업수당 계산기</h1>
-${box('early', grid(field('pay', '그만두기 전 월급', '만원', '300'), field('used', '실업급여 받은 날', '일', '30')) + pick('years', '고용보험 든 기간', [['0', '1년 미만'], ['1', '1~3년'], ['3', '3~5년'], ['5', '5~10년'], ['10', '10년 이상']]).replace('class="on" aria-pressed="true">1년 미만', 'class="" aria-pressed="false">1년 미만').replace('class="" aria-pressed="false">1~3년', 'class="on" aria-pressed="true">1~3년') + pick('senior', '나이', [['0', '50세 미만'], ['1', '50세 이상·장애인']]), { pay: 300, used: 30, years: '1', senior: '0' })}
+${box('early', grid(field('pay', '그만두기 전 월급', '만원', '300'), field('used', '실업급여 받은 날', '일', '30')) + pick('years', '고용보험 든 기간', [['0', '1년 미만'], ['1', '1~3년'], ['3', '3~5년'], ['5', '5~10년'], ['10', '10년 이상']]).replace('class="on" aria-pressed="true">1년 미만', 'class="" aria-pressed="false">1년 미만').replace('class="" aria-pressed="false">1~3년', 'class="on" aria-pressed="true">1~3년') + pick('senior', '나이', [['0', '50세 미만'], ['1', '50세 이상·장애인']]) + pick('quit', '그만둔 해', [['2026', '2026년에 그만둠', ' data-unit=""'], ['2027', '2027년에 그만둠', ' data-unit=""']]), { pay: 300, used: 30, years: '1', senior: '0', quit: '2026' })}
 ${section('네 가지를 모두 채워야 해요', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>실업 신고하고 14일이 지난 뒤 취업</b><p>그 전에 취업하면 받지 못합니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>받을 날을 절반 이상 남기기</b><p>150일이면 75일 이상 남아 있어야 합니다. 취업한 날의 전날로 셉니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>12개월 이상 계속 일하기</b><p>가게를 열었다면 12개월 이상 이어 가야 합니다.</p></div></li><li><i aria-hidden="true">4</i><div><b>12개월이 지난 뒤 신청하기</b><p>고용센터에 청구서와 재직증명서, 임금명세서를 냅니다.</p></div></li></ol>`)}
 ${ad()}
 ${section('이럴 때는 못 받아요', null, `<div class="doc"><ul>
 <li>마지막에 다니던 회사나 그 회사를 넘겨받은 곳에 다시 들어갔을 때</li>
 <li>실업 신고 전에 이미 채용을 약속받았을 때</li>
-<li>새 직장에서 한 달 300만원 이상 받을 때</li>
+<li>새 직장에서 한 달 300만원 이상 받을 때 (실업급여를 2026년 10월 31일까지 신청했다면 574만원 이상)</li>
 <li>공무원이 됐을 때(고용보험에 든 공무원은 빼고)</li>
 <li>최근 2년 안에 조기재취업수당을 받았을 때</li>
 <li>전문연구요원·산업기능요원·승선근무예비역으로 일할 때</li></ul></div>`)}
-${section('기간별로 견줘 보면', `월급 300만원, 하루 ${won(d)} · 50세 미만 · 30일 받고 취업`, table(['고용보험', '받을 날', '조기재취업수당'], [[0, '1년 미만'], [1, '1~3년'], [3, '3~5년'], [5, '5~10년'], [10, '10년 이상']].map(([y, t]) => { const n = benefitDays(y); return { cells: [t, `${n}일`, won(earlyJob({ daily: d, days: n, left: n - 30 }).amount)] }; })))}
+${section('기간별로 견줘 보면', `2026년에 그만둔 월급 300만원, 하루 ${won(d)} · 50세 미만 · 30일 받고 취업`, table(['고용보험', '받을 날', '조기재취업수당'], [[0, '1년 미만'], [1, '1~3년'], [3, '3~5년'], [5, '5~10년'], [10, '10년 이상']].map(([y, t]) => { const n = benefitDays(y); return { cells: [t, `${n}일`, won(earlyJob({ daily: d, days: n, left: n - 30 }).amount)] }; })))}
 ${section('자주 묻는 것', null, qa([
   ['65세가 넘었는데요', '그만둘 때 65세 이상이고 그 전부터 고용보험에 들어 있었다면, 6개월 이상 일할 것으로 인정되면 바로 신청할 수 있습니다.'],
   ['중간에 회사를 옮기면요', '하루도 비지 않고 이어졌는지에 따라 달라집니다. 옮기기 전에 고용센터(1350)에 물어보세요.'],
@@ -206,7 +206,7 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/unemployment/', title: '실업급여', sub: '하루 얼마, 며칠 받나' }, { href: '/retire/', title: '퇴직금', sub: '그만둘 때 받는 돈' },
   { href: '/salary/', title: '연봉 실수령액', sub: '새 연봉으로 얼마 받나' }]))}
-<p class="note">근거: ${ext('https://www.law.go.kr/법령/고용보험법/제64조', '고용보험법 제64조')}, 시행령 제84~86조, 시행규칙 제108·109조(${ext('https://www.easylaw.go.kr/CSA/template/hwp/csm/722/3-1-1-12/parsed/content.view.html', '생활법령정보')}). ${YEAR}년에 그만둔 사람의 하루 상한·하한으로 계산했습니다.</p>` }));
+<p class="note">근거: ${ext('https://www.law.go.kr/법령/고용보험법/제64조', '고용보험법 제64조')}, 시행령 제84~86조, 시행규칙 제108·109조(${ext('https://www.easylaw.go.kr/CSA/template/hwp/csm/722/3-1-1-12/parsed/content.view.html', '생활법령정보')}). 하루 실업급여의 상한·하한은 다시 취업한 해가 아니라 그만둔 해의 것을 씁니다. 300만원 기준은 ${ext('https://www.moel.go.kr/local/jungbu/news/notice/noticeView.do?bbs_seq=20261001020', '고용노동부 고시 제2026-71호')}.</p>` }));
   }
 
   { /* ---------- 통상임금 ---------- */
@@ -570,12 +570,12 @@ ${section('이어서 계산하기', null, list([
 ${crumb([['/', '홈'], ['/median-income/', '기준 중위소득'], [null, '생계·주거급여']])}
 <h1 class="title">생계급여·주거급여 계산기</h1>
 <p class="meta">2027년 1월부터 받는 금액 · 가구원은 나까지 셉니다</p>
-${box('living', pick('kind', '가구원', N.map((n) => [n, `${n}명`, ' data-unit=""'])) + pick('area', '사는 곳', [['1', '서울'], ['2', '경기·인천'], ['3', '광역시'], ['4', '그 밖']]) + grid(field('work', '한 달 버는 돈', '만원', '50'), field('etc', '연금 등 다른 소득', '만원', '0'), field('rent', '월세', '만원', '40'), field('deposit', '보증금', '만원', '500')), { kind: '1', area: '1', work: 50, rent: 40, deposit: 500 })}
+${box('living', pick('kind', '가구원', N.map((n) => [n, `${n}명`, ' data-unit=""'])) + pick('area', '사는 곳', [['1', '서울'], ['2', '경기·인천'], ['3', '광역시'], ['4', '그 밖']]) + pick('age', '일하는 사람 나이', [['young', '34세 이하', ' data-unit=""'], ['mid', '35~64세', ' data-unit=""'], ['old', '65세 이상·장애인', ' data-unit=""']]).replace('class="on" aria-pressed="true">34세', 'class="" aria-pressed="false">34세').replace('class="" aria-pressed="false">35', 'class="on" aria-pressed="true">35') + grid(field('work', '한 달 버는 돈', '만원', '50'), field('etc', '연금 등 다른 소득', '만원', '0'), field('rent', '월세', '만원', '40'), field('deposit', '보증금', '만원', '500')), { kind: '1', area: '1', age: 'mid', work: 50, rent: 40, deposit: 500 })}
 <p class="note">재산이 없을 때 금액입니다. 집, 예금, 차가 있으면 소득에 더해져서 줄거나 못 받을 수 있어요. 광역시에는 세종시와 창원시가 들어갑니다.</p>
 ${section('2027년 소득 기준', '한 달 소득이 이 금액 이하이면 · 원', table(['가구원', '생계', '의료', '주거', '교육'], N.map((n) => ({ cells: [`${n}명`, cap(n, 'live'), cap(n, 'medical'), cap(n, 'house'), cap(n, 'edu')] }))))}
 ${ad()}
 ${section('월세는 여기까지', '2027년 기준임대료 · 만원', table(['가구원', '서울', '경기·인천', '광역시', '그 밖'], N.map((n) => ({ cells: [`${n}명`, ...LIVING_RENT[n].map((x) => x.toFixed(1))] }))))}
-${section('어떻게 계산하나', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>일해서 번 돈은 30%를 빼 줍니다</b><p>월 50만원을 벌면 35만원으로 봅니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>생계급여는 모자란 만큼</b><p>기준 금액에서 내 소득을 뺀 돈을 줍니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>주거급여는 낸 월세만큼</b><p>지역 한도까지 줍니다. 소득이 생계급여 기준을 넘으면, 넘은 돈의 30%를 빼요.</p></div></li></ol>`)}
+${section('어떻게 계산하나', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>일해서 번 돈은 30%를 빼 줍니다</b><p>월 50만원을 벌면 35만원으로 봅니다. 34세 이하는 60만원, 65세 이상과 장애인은 20만원을 먼저 빼고 남은 돈에서 30%를 더 빼요.</p></div></li><li><i aria-hidden="true">2</i><div><b>생계급여는 모자란 만큼</b><p>기준 금액에서 내 소득을 뺀 돈을 줍니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>주거급여는 낸 월세만큼</b><p>지역 한도까지 줍니다. 소득이 생계급여 기준을 넘으면, 넘은 돈의 30%를 빼요.</p></div></li></ol>`)}
 ${section('자주 묻는 것', null, qa([
   ['자녀나 부모가 있어도 되나요', '주거급여와 교육급여는 가족을 보지 않습니다. 생계급여는 따로 사는 부모나 자녀가 1년에 1억 3천만원 넘게 벌거나 재산이 12억원을 넘을 때만 빠집니다.'],
   ['내 집에 살면 주거급여는 없나요', '월세 대신 집수리를 해 줍니다. 낡은 정도에 따라 590만원, 1,095만원, 1,601만원까지예요.'],
@@ -585,7 +585,7 @@ ${section('자주 묻는 것', null, qa([
 ${section('이어서 계산하기', null, list([
   { href: '/median-income/', title: '기준 중위소득', sub: '우리 집은 몇 %' }, { href: '/basic-pension/', title: '기초연금', sub: '65세가 넘었다면' },
   { href: '/eitc/', title: '근로장려금', sub: '일하고 있다면' }, { href: '/unemployment/', title: '실업급여', sub: '일을 그만뒀다면' }]))}
-<p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1491453&mid=a10503010100', '보건복지부 2027년 급여별 선정기준과 기준임대료(2026.7.28)')}, ${ext('https://www.mohw.go.kr/menu.es?mid=a10708010300', '수급자 선정기준')}. 정확한 금액은 주민센터에서 재산까지 보고 정합니다.</p>` }));
+<p class="note">근거: ${ext('https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1491453&mid=a10503010100', '보건복지부 2027년 급여별 선정기준과 기준임대료(2026.7.28)')}, ${ext('https://www.mohw.go.kr/menu.es?mid=a10708010300', '수급자 선정기준')}, ${ext('https://www.mohw.go.kr/board.es?mid=a10503010100&bid=0027&act=view&list_no=1487098', '34세 이하 공제')}, ${ext('https://www.korea.kr/news/policyNewsView.do?newsId=148931883', '65세 이상 공제')}. 정확한 금액은 주민센터에서 재산까지 보고 정합니다.</p>` }));
   }
 
   { /* ---------- 받을 돈 찾기 ---------- */
@@ -901,7 +901,7 @@ ${section('이어서 계산하기', null, list([
 ${crumb([['/', '홈'], [null, '중소기업 소득세 감면']])}
 <h1 class="title">중소기업 소득세 감면 계산기</h1>
 ${box('sme', `<input type="hidden" data-k="year" value="${NY}">` + pick('who', '누구', [['1', '청년 (15~34세)', ' data-unit=""'], ['0', '60세 이상·장애인·경력단절', ' data-unit=""']]) + grid(field('pay', '세전 월급', '만원', '300')) + sets('월급 예시', [250, 350, 400, 500].map((p) => [`${p}만`, `pay=${p}`])) + pick('nontax', '식대 비과세', [['200000', '식대 20만원 비과세', ' data-unit=""'], ['0', '비과세 없음', ' data-unit=""']]), { who: '1', pay: 300, nontax: '200000', year: NY })}
-<p class="note">나이는 입사한 날로 봅니다. 군대에 다녀왔으면 그 기간(6년까지)을 나이에서 빼요. 본인 1인 기준으로 매달 떼는 세금을 센 어림값입니다.</p>
+<p class="note">나이는 입사한 날로 봅니다. 군대에 다녀왔으면 그 기간(6년까지)을 나이에서 빼요. 본인 1인 기준으로 매달 떼는 세금을 센 어림값입니다. 깎아 주는 소득세는 1년에 200만원까지인데, 감면을 받으면 근로소득 세액공제가 같은 비율로 줄어서 실제로 덜 내는 돈은 그보다 적어요.</p>
 ${section('2027년부터 이렇게 바뀌어요', '2026년 12월 22일 공포 · 회사가 있는 지역에 따라', table(['지역', '청년 (90%)', '그 밖'], [['1권역', '5년', '3년 · 70%'], ['2권역', '<b>6년</b>', '3년 · <b>75%</b>'], ['3권역', '<b>7년</b>', '3년 · <b>80%</b>'], ['4권역', '<b>10년</b>', '3년 · <b>90%</b>']].map((c) => ({ cells: c }))))}
 <p class="note">어느 지역이 몇 권역인지는 시행령에서 정합니다. 2026년까지는 지역과 상관없이 청년 5년·90%, 그 밖 3년·70%예요.</p>
 ${ad()}
@@ -1077,12 +1077,12 @@ ${section('이어서 계산하기', null, list([
     write(url, shell({ url, title: '전세대출·주택담보대출 이자 소득공제 계산기 (연말정산)', desc: '전세대출로 갚은 원금과 이자, 집 살 때 받은 대출의 이자를 넣으면 연말정산에서 돌려받는 세금이 나옵니다. 전세대출은 갚은 돈의 40%, 주택담보대출은 이자를 2,000만원까지 공제해요. 2027년에 바뀌는 실거주 조건도 정리했습니다.', scripts, body: `
 ${crumb([['/', '홈'], ['/yearend/', '연말정산'], [null, '주택자금 공제']])}
 <h1 class="title">집 대출 공제 계산기</h1>
-${box('homeded', `<input type="hidden" data-k="year" value="${YE}">` + grid(field('salary', '연봉', '만원', '5,000'), field('rent', '전세대출 원금+이자', '만원', '600'), field('interest', '집 살 때 대출 이자', '만원', '0'), field('sub', '청약저축 넣은 돈', '만원', '0')) + '<p class="wk-q">집 살 때 대출이라면</p>' + pick('cap', '갚는 방식', [['2000', '고정금리에 바로 나눠 갚기', ' data-unit=""'], ['1800', '둘 중 하나만', ' data-unit=""'], ['800', '둘 다 아님', ' data-unit=""']]), { salary: 5000, rent: 600, interest: 0, sub: 0, cap: '2000', year: YE })}
+${box('homeded', `<input type="hidden" data-k="year" value="${YE}">` + grid(field('salary', '연봉', '만원', '5,000'), field('rent', '전세대출 원금+이자', '만원', '600'), field('interest', '집 살 때 대출 이자', '만원', '0'), field('sub', '청약저축 넣은 돈', '만원', '0')) + '<p class="wk-q">집 살 때 대출이라면</p>' + pick('cap', '갚는 방식', [['2000', '고정금리에 바로 나눠 갚기', ' data-unit=""'], ['1800', '둘 중 하나만', ' data-unit=""'], ['800', '둘 다 아님', ' data-unit=""'], ['600', '10년 이상 15년 미만', ' data-unit=""']]), { salary: 5000, rent: 600, interest: 0, sub: 0, cap: '2000', year: YE })}
 <p class="note">1년 동안 갚은 돈을 넣으세요. 은행 앱의 「원리금 상환증명서」나 홈택스 간소화에 나옵니다. 본인 공제와 4대보험만 넣은 어림값이에요.</p>
 ${section('나도 되나', null, table(['', '전세대출', '집 살 때 대출'], [['집', '12월 31일에 무주택', '무주택이거나 1주택'], ['누가', '세대주 (안 받으면 세대원)', '세대주 (안 받으면 세대원)'], ['집 크기·값', '85㎡까지', '살 때 공시가격 6억원까지'], ['대출', '이사 전후 3개월 안에', '등기 뒤 3개월 안에, 내 이름으로'], ['빼 주는 돈', '갚은 원금과 이자의 40%', '낸 이자 전부'], ['한도', '청약과 합쳐 400만원', '600만~2,000만원']].map((c) => ({ cells: c }))))}
 <p class="note">2023년까지 산 집은 공시가격 기준이 6억원보다 낮습니다. 전세대출은 은행이 집주인에게 바로 보낸 돈이어야 해요.</p>
 ${ad()}
-${section('집 살 때 대출의 한도', null, table(['갚는 기간', '방식', '1년 한도'], [['15년 이상', '고정금리 + 바로 나눠 갚기', '<b>2,000만원</b>'], ['15년 이상', '둘 중 하나', '1,800만원'], ['15년 이상', '둘 다 아님', '800만원'], ['10년 이상', '둘 중 하나', '600만원']].map((c) => ({ cells: c }))))}
+${section('집 살 때 대출의 한도', null, table(['갚는 기간', '방식', '1년 한도'], [['15년 이상', '고정금리 + 바로 나눠 갚기', '<b>2,000만원</b>'], ['15년 이상', '둘 중 하나', '1,800만원'], ['15년 이상', '둘 다 아님', '800만원'], ['10년 이상 15년 미만', '둘 중 하나', '600만원']].map((c) => ({ cells: c }))))}
 ${section('2027년부터 바뀌는 것', null, `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>그 집에 살아야 공제돼요</b><p>2027년에 새로 받는 집 대출부터입니다. 2026년까지 받은 대출은 2029년에 내는 이자까지 예전대로 공제합니다. 학교·치료·직장 때문에 잠시 떠난 것은 괜찮아요.</p></div></li><li><i aria-hidden="true">2</i><div><b>떨어져 사는 부부는 둘 다</b><p>주소가 다른 부부가 각자 전세대출을 갚으면 배우자도 공제받습니다. 한도는 둘이 합쳐 400만원이에요.</p></div></li></ol>`)}
 ${section('자주 묻는 것', null, qa([
   ['월세와 전세대출을 함께 받을 수 있나요', '반전세라면 됩니다. 월세는 <a href="/wolse/">월세 세액공제</a>로, 보증금 대출은 이 공제로 따로 받습니다.'],

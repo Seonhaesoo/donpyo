@@ -38,7 +38,7 @@ export function makeBundle(NT = 200000, only) {
     wrap('K', strip(read('rank.mjs')), ['rank', 'incomeAt', 'STAT']),
     wrap('A', strip(read('age.mjs')), ['ageRank', 'medianOf']),
     wrap('G', strip(read('goal.mjs')), ['monthsToGoal', 'balanceAfter', 'fmtMonths']),
-    wrap('Y', strip(read('retire.mjs')) + '\n' + strip(read('yearend.mjs')), ['basicTax', 'severance', 'severanceByDate', 'severanceTax', 'yearEnd', 'cardDeduction', 'cardCap', 'cardPlan', 'earnedIncomeDeduction']),
+    wrap('Y', strip(read('retire.mjs')) + '\n' + strip(read('yearend.mjs')), ['basicTax', 'severance', 'severanceByDate', 'severanceTax', 'yearEnd', 'cardDeduction', 'cardCap', 'cardPlan', 'earnedIncomeDeduction', 'earnedIncomeTaxCredit']),
     wrap('S', strip(read('subscription.mjs')), ['subscriptionScore', 'homelessScore', 'familyScore', 'accountScore', 'subGrade', 'maxForFamily', 'SUB_MAX', 'HOMELESS_TABLE', 'FAMILY_TABLE', 'ACCOUNT_TABLE']),
     wrap('P', strip(read('parental.mjs')), ['parentalLeave', 'monthPay', 'bothTotal', 'babyBenefits', 'benefitTimeline', 'ageMonths', 'MODES', 'BENEFITS', 'BOTH_CAPS', 'NORMAL_CAPS', 'LEAVE_MIN']),
     wrap('E', strip(read('electric.mjs')), ['electricBill', 'marginalPerKwh', 'PLANS', 'SEASONS']),
@@ -70,7 +70,7 @@ export function makeBundle(NT = 200000, only) {
     wrap('IC', strip(read('retire.mjs')) + '\n' + strip(read('income.mjs')), ['incSettle: settle']),
     wrap('LV', strip(read('ltv.mjs')), ['ltvLimit']),
     wrap('HV', 'const { ltvLimit } = LV, { rank: rankOf, incomeAt, STAT } = K, { ageRank, medianOf: ageMedian } = A, { propertyTax } = JB, { incSettle } = IC, { loanPlan, borrowLimit, annuityPayment, STRESS } = L, { brokerFee, acquisitionTax } = RE, { partTime, partCuts } = HW, { netPay } = T, { num, won, manwon, pct, rate: rateText, unitHint } = F;\n' + strip(read('hubview.mjs')), ['loanView', 'rankView', 'ageView', 'leaveView', 'jeonseView', 'propView', 'incView', 'acqView', 'otView', 'saveView', 'carView', 'goalView', 'ltvView', 'dsrView', 'bokbiView', 'minWageView', 'minWageCheck']),   /* 2026-12-26 대출·한도·복비·최저임금 허브 계산기 */
-    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, CONVERSION_CAP = ${CONVERSION_CAP}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { yearEnd } = Y, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
+    wrap('WK', `const MONTH_HOURS = ${MONTH_HOURS}, WEEKS_PER_MONTH = ${WEEKS_PER_MONTH}, INTEREST_TAX = ${INTEREST_TAX}, CONVERSION_CAP = ${CONVERSION_CAP}, MIN_WAGE_HISTORY = ${JSON.stringify(MIN_WAGE_HISTORY)}; const { netPay, grossForNet } = T, { yearEnd, earnedIncomeTaxCredit } = Y, { partTime } = HW, { num, manwon } = F, { dailyBenefit, benefitDays } = UI, { pctAmount } = MD;\n` + strip(read('govloan.mjs')) + '\n' + strip(read('work.mjs')), ['workView', 'workTable', 'insuranceSplit', 'wageConvert', 'compound']),   /* 2026-12-27 4대보험·주휴·시급·복리 */
     `window.Donpyo = Object.assign({ YEAR, YE_YEAR: ${YE_YEAR}, RATES, NT: ${NT} }, F, T, L, K, A, G, Y, S, P, E, EI, NP, CG, CC, AN, FL, NH, JB, DEP, GT, OS, MD, WS, UI, PC, PY, PP, SP, GP, IF, YS, NI, VT, PR, HW, HV, WK);`,
   ];
   if (only) {

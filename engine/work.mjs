@@ -150,6 +150,13 @@ export function financeTax({ gain, salary = 0, year }) {
 }
 /* 연말정산 어림 — 월급과 4대보험만으로 결정세액(지방세 포함)을 낸다 */
 const yeTax = (g, o, year) => { if (!(g > 0)) return { determined: 0, total: 0 }; const p = netPay({ annual: g, nontax: 0, year }); return yearEnd({ gross: g, pension: p.pension * 12, health: (p.health + p.care) * 12, employment: p.employment * 12, ...o }); };
+/* 특별세액공제(item)와 정치자금(out)으로 실제 줄어드는 세금 — 의료비·교육비·기부금 공제를 받으면 표준세액공제 13만원은 못 받는다(소득세법 제59조의4⑨).
+ * 공제가 없을 때와 있을 때의 세금을 각각 유리한 쪽으로 내서 뺀다. swap: 13만원을 내놓고 받음, std: 이 금액이면 13만원 쪽이 나음 */
+function creditRefund({ salary, item = 0, out = 0, year }) {
+  const a = yeTax(salary, {}, year), b = yeTax(salary, { itemCredit: item, outCredit: out }, year), full = item + out, d = a.determined - b.determined, same = Math.abs(d - full) < 2, only = Math.abs(d - out) < 2;
+  return { refund: (same ? full : only ? out : Math.max(0, d)) * 1.1, capped: !same && b.determined < 1, std: item > 0 && !!b.usedStandard && b.determined >= 1, swap: item > 0 && !!a.usedStandard && !b.usedStandard };
+}
+const STD_SUB = (r) => (r.std ? '지금은 표준세액공제 13만원을 받는 쪽이 나아요' : r.swap ? '표준세액공제 13만원 대신 받아서 그만큼 뺐어요' : '');
 /* 맞벌이 몰아주기 — 가족(자녀·부모)을 누구에게 올릴지 모든 나누기를 셈해 둘의 세금 합이 가장 적은 것을 고른다. 가족 의료비는 올린 사람 쪽(나누면 둘 가운데 나은 쪽) */
 export function coupleTax({ me, you, fam, kids, med = 0, year }) {
   const k = Math.min(kids, fam), rest = fam - k, all = [];
@@ -161,8 +168,8 @@ export function coupleTax({ me, you, fam, kids, med = 0, year }) {
 /* 의료비 세액공제 — 소득세법 제59조의4②: 총급여 3% 문턱은 일반 → 한도 없는 사람 → 난임 차례로 뺀다. 일반 가족은 700만원까지, 15%(난임 30%) */
 export function medicalCredit({ salary, own = 0, family = 0, ivf = 0, back = 0, year }) {
   const th = salary * 0.03; let o = own, f = family, i = ivf, b = back; const cut = (x) => { const d = Math.min(x, b); b -= d; return x - d; }; f = cut(f); o = cut(o); i = cut(i);
-  let left = th; const over = (x) => { const d = Math.min(x, left); left -= d; return x - d; }; const F = Math.min(over(f), 7e6), O = over(o), I = over(i), credit = (F + O) * 0.15 + I * 0.3, tax = yeTax(salary, {}, year).determined;
-  return { th, spent: f + o + i, base: F + O + I, credit, short: Math.max(0, th - f - o - i), refund: Math.min(credit, tax) * 1.1, capped: credit > tax };
+  let left = th; const over = (x) => { const d = Math.min(x, left); left -= d; return x - d; }; const F = Math.min(over(f), 7e6), O = over(o), I = over(i), credit = (F + O) * 0.15 + I * 0.3;
+  return { th, spent: f + o + i, base: F + O + I, credit, short: Math.max(0, th - f - o - i), ...creditRefund({ salary, item: credit, year }) };
 }
 /* 신용카드 등 소득공제 — 조특법 제126조의2(2026년 사용분): 총급여 25% 를 신용카드 → 체크·현금·문화 → 전통시장·대중교통 차례로 채우고 남은 몫에 15·30·40%.
  * 한도 300만(7천만원 넘으면 250만), 자녀 1명 350·275, 2명 400·300. 넘친 몫은 전통시장·대중교통(·문화) 공제액만큼 300만(200만)까지 더. 7천만원 넘으면 문화비는 보통 결제로 본다 */
@@ -182,14 +189,14 @@ export function homeLoanDed({ salary: g, rent = 0, sub = 0, interest = 0, cap = 
 }
 /* 교육비 세액공제 — 소득세법 제59조의4③: 15%, 대학생 1명 900만·취학 전과 초중고 1명 300만까지, 본인은 한도 없음 */
 export function eduCredit({ salary, own = 0, uni = 0, uniN = 1, kids = 0, kidsN = 1, year }) {
-  const base = own + Math.min(uni, 9e6 * uniN) + Math.min(kids, 3e6 * kidsN), credit = base * 0.15, tax = yeTax(salary, {}, year).determined;
-  return { spent: own + uni + kids, base, credit, refund: Math.min(credit, tax) * 1.1, capped: credit > tax };
+  const base = own + Math.min(uni, 9e6 * uniN) + Math.min(kids, 3e6 * kidsN), credit = base * 0.15;
+  return { spent: own + uni + kids, base, credit, ...creditRefund({ salary, item: credit, year }) };
 }
 /* 기부금 세액공제 — 소득세법 제59조의4④: 15%(1천만원 넘는 몫 30%), 한도는 근로소득금액의 30%(종교단체가 있으면 10% + 20% 안의 그 밖 기부). 정치자금 — 조특법 제76조: 10만원까지 100/110, 넘는 몫 15%(3천만원 넘으면 25%) */
 export function donateCredit({ salary, general = 0, church = 0, party = 0, year }) {
   const inc = salary - fiDed(salary), limit = church ? inc * 0.1 + Math.min(inc * 0.2, general) : inc * 0.3, base = Math.min(general + church, limit);
-  const gen = Math.min(base, 1e7) * 0.15 + Math.max(0, base - 1e7) * 0.3, par = Math.min(party, 1e5) * 100 / 110 + Math.max(0, Math.min(party, 3e7) - 1e5) * 0.15 + Math.max(0, party - 3e7) * 0.25, tax = yeTax(salary, {}, year).determined;
-  return { limit, base, over: general + church - base, gen: gen * 1.1, par: par * 1.1, refund: Math.min(gen + par, tax) * 1.1, capped: gen + par > tax };
+  const gen = Math.min(base, 1e7) * 0.15 + Math.max(0, base - 1e7) * 0.3, par = Math.min(party, 1e5) * 100 / 110 + Math.max(0, Math.min(party, 3e7) - 1e5) * 0.15 + Math.max(0, party - 3e7) * 0.25;
+  return { limit, base, over: general + church - base, gen: gen * 1.1, par: par * 1.1, ...creditRefund({ salary, item: gen, out: par, year }) };
 }
 /* 늦게 받은 돈의 이자 — 갚기로 한 날의 다음 날부터 받는 날까지, 1년 365일 */
 export const LATE_RATES = { 5: '빌려준 돈', 6: '장사하며 생긴 돈', 12: '소송을 낸 뒤', 20: '밀린 월급·퇴직금' };
@@ -354,7 +361,7 @@ export function workView(kind, v) {
   if (kind === 'medical') {
     if (!(v.salary > 0)) return { ask: '연봉을 넣어 주세요' };
     const o = { salary: v.salary * 10000, year: v.year }, k = (x) => (x || 0) * 10000, r = medicalCredit({ ...o, own: k(v.own), family: k(v.family), ivf: k(v.ivf), back: k(v.back) });
-    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.short > 0 ? `${W(r.short)}을 더 써야 공제가 시작돼요` : r.capped ? '낼 세금만큼만 돌려받아요' : `${W(r.base)}이 공제 대상이에요`,
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.short > 0 ? `${W(r.short)}을 더 써야 공제가 시작돼요` : r.capped ? '낼 세금만큼만 돌려받아요' : STD_SUB(r) || `${W(r.base)}이 공제 대상이에요`,
       tiles: [['공제가 시작되는 돈', W(r.th)], ['셈에 넣은 의료비', W(r.spent)], ['공제 대상', W(r.base)], ['세액공제', W(r.credit)]],
       head: ['연봉', '공제가 시작되는 돈', '300만원 쓰면'], rows: [3000, 4000, 5000, 7000, 10000].map((s) => { const q = medicalCredit({ salary: s * 10000, own: 3e6, year: v.year }); return [manwon(s * 10000), W(q.th), W(q.refund)]; }) };
   }
@@ -379,13 +386,13 @@ export function workView(kind, v) {
     if (kind === 'edu') {
       const r = eduCredit({ salary: g, own: k(v.own), uni: k(v.uni), uniN: Math.max(1, Math.round(v.uniN || 1)), kids: k(v.kids), kidsN: Math.max(1, Math.round(v.kidsN || 1)), year: v.year });
       if (!r.spent) return { ask: '1년 동안 낸 교육비를 넣어 주세요' };
-      return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : r.base < r.spent ? `한도를 넘은 ${W(r.spent - r.base)}은 빠졌어요` : '낸 교육비의 16.5%예요',
+      return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : STD_SUB(r) ? STD_SUB(r) : r.base < r.spent ? `한도를 넘은 ${W(r.spent - r.base)}은 빠졌어요` : '낸 교육비의 16.5%예요',
         tiles: [['낸 교육비', W(r.spent)], ['공제 대상', W(r.base)], ['세액공제 15%', W(r.credit)], ['지방소득세까지', W(r.credit * 1.1)]],
         head: ['낸 교육비', '돌려받는 세금'], rows: [100, 200, 300, 500, 900].map((m) => [`${m}만원`, W(eduCredit({ salary: g, own: m * 10000, year: v.year }).refund)]) };
     }
     const o = { salary: g, year: v.year }, r = donateCredit({ ...o, general: k(v.general), church: k(v.church), party: k(v.party) });
     if (!(v.general || v.church || v.party)) return { ask: '1년 동안 기부한 돈을 넣어 주세요' };
-    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : r.over > 0 ? `한도를 넘은 ${W(r.over)}은 다음 해로 넘겨요` : '모두 공제받아요',
+    return { label: '돌려받는 세금', value: num(Math.round(r.refund)), unit: '원', sub: r.capped ? '낼 세금만큼만 돌려받아요' : STD_SUB(r) ? STD_SUB(r) : r.over > 0 ? `한도를 넘은 ${W(r.over)}은 다음 해로 넘겨요` : '모두 공제받아요',
       tiles: [['기부금 공제', W(r.gen)], ['정치후원금 공제', W(r.par)], ['올해 한도', W(r.limit)], ['다음 해로', W(r.over)]],
       head: ['기부한 돈', '돌려받는 세금'], rows: [10, 50, 100, 500, 1500].map((m) => [`${num(m)}만원`, W(donateCredit({ ...o, general: m * 10000 }).refund)]) };
   }

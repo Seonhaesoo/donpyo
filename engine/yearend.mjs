@@ -75,7 +75,8 @@ export function childCredit(children) {
 
 /* in: { gross(총급여, 비과세 제외), dependents(본인 포함), children(자녀세액공제 대상 — 2026년 귀속은 9세 이상·2017년생 제외, 곧 2006~2016년생), pension·health·employment(연간 근로자 보험료),
  *       creditCard, checkCard, medical, insurance, education, rent, renter(boolean), pensionAccount, prepaid(연간 기납부 소득세, 지방세 제외),
- *       cardKids(20세 이하 자녀 수 — 카드 한도, 없으면 children), housingSaving(주택청약 납입액), homeless(무주택 세대주·배우자, 없으면 renter), donation(기부금) } */
+ *       cardKids(20세 이하 자녀 수 — 카드 한도, 없으면 children), housingSaving(주택청약 납입액), homeless(무주택 세대주·배우자, 없으면 renter), donation(기부금),
+ *       itemCredit(따로 셈한 특별세액공제 — 표준세액공제와 함께 못 받음), outCredit(정치자금처럼 표준세액공제와 함께 받는 세액공제) } */
 export function yearEnd(i) {
   const g = i.gross;
   const income = g - earnedIncomeDeduction(g);
@@ -94,8 +95,8 @@ export function yearEnd(i) {
     const edu = Math.round((i.education || 0) * 0.15);
     const rent = (i.renter && g <= 80000000) ? Math.round(Math.min(i.rent || 0, i.rentLimit || 10000000) * (i.rentRate || (g <= 55000000 ? 0.17 : 0.15))) : 0;
     const don = donationCredit(i.donation);
-    const itemized = ins + med + edu + rent + don;
-    const credits = earned + child + pa + (useStandard ? 130000 : itemized);
+    const itemized = ins + med + edu + rent + don + (i.itemCredit || 0);
+    const credits = earned + child + pa + (i.outCredit || 0) + (useStandard ? 130000 : itemized);
     const determined = Math.max(0, calc - credits);
     return { base, calc, earned, child, pa, ins, med, edu, rent, don, itemized, standard: useStandard ? 130000 : 0, credits, determined };
   };

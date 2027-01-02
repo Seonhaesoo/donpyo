@@ -31,15 +31,16 @@
       $('nh-extra-label').textContent = '연 부담액';
       $('nh-extra').textContent = num(r.annual);
       $('nh-sub').textContent = '연소득 ' + manwon(income) + ' · 재산과세표준 ' + manwon(prop) + ' (부과점수 ' + r.points + '점) · 연 ' + won(r.annual);
-      rows.push(row('연소득', num(income), '사업·근로·이자·배당·연금·기타소득 합계'));
+      rows.push(row('연소득', num(income), '사업·이자·배당·기타소득은 전부, 근로·연금은 절반'));
       rows.push(row(r.minimum ? '최저보험료 (연소득 ' + manwon(D.LOCAL_MIN_INCOME) + ' 이하)' : '소득 보험료 (연소득 × ' + pct(D.HEALTH_RATE, 2) + ' ÷ 12)', num(r.incomePart), r.minimum ? '소득이 적어도 이 금액은 냅니다' : '직장가입자와 같은 요율'));
       rows.push(row('재산과세표준 − 기본공제 ' + manwon(D.PROPERTY_DEDUCTION), num(r.propertyNet), '재산세 과세표준 기준 · 전세보증금은 30%'));
-      rows.push(row('재산 부과점수 × ' + D.POINT_VALUE + '원', num(r.propertyPart), r.points + '점 · 60등급표를 6단계로 줄인 근사치'));
+      rows.push(row('재산 부과점수 × ' + D.POINT_VALUE + '원', num(r.propertyPart), r.points + '점 · 시행령 별표 4의 재산등급표'));
       rows.push(row('건강보험료', num(r.health), '10원 미만 절사'));
       rows.push(row('장기요양보험료 (× ' + pct(D.CARE_RATE, 2) + ')', num(r.care), ''));
       $('nh-rows').innerHTML = rows.join('') + '<div class="lg-total"><span>월 합계</span><span class="num">' + num(r.total) + '</span></div>';
       if (r.minimum) tips.push('연소득이 ' + manwon(D.LOCAL_MIN_INCOME) + ' 이하라 최저보험료 ' + won(D.LOCAL_MIN) + '이 적용됐습니다. 소득이 없어도 지역가입자는 이 금액을 냅니다.');
-      if (r.points > 0) tips.push('재산 보험료는 어림값이에요. 정확한 값은 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 볼 수 있습니다.');
+      if (r.capped) tips.push('지역가입자 월 보험료 상한 ' + won(D.LOCAL_MAX) + '을 적용했습니다.');
+      if (r.points > 0) tips.push('살고 있는 집 때문에 받은 대출은 신청하면 재산에서 빼 주기도 해요. 이 계산에는 넣지 않았으니 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 확인하세요.');
       else tips.push('재산이 ' + manwon(D.PROPERTY_DEDUCTION) + '을 넘지 않아 재산 보험료는 없어요.');
       var emp = D.nhisEmployee(Math.round(income / 12));
       tips.push('직장에 다니면 회사가 절반을 내서 한 달에 ' + won(emp.employee) + '이에요. 1년 넘게 다니다 그만뒀다면 「임의계속가입」을 신청해 3년 동안 이만큼만 낼 수 있습니다.');
@@ -65,7 +66,7 @@
       if (e.floored) tips.push('계산한 보험료가 하한 ' + won(D.PREMIUM_MIN) + '보다 적어 하한을 적용했습니다.');
       tips.push('식대처럼 세금이 없는 돈은 빼고 넣으세요. 매년 4월에는 작년에 실제로 받은 돈으로 다시 계산해 더 내거나 돌려받습니다.');
       var lc = D.nhisLocal({ income: wage * 12 });
-      tips.push('회사를 그만두고 같은 돈을 벌면 재산이 없어도 한 달에 ' + won(lc.total) + '을 내요. 재산까지 넣은 정확한 값은 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 볼 수 있습니다.');
+      tips.push('회사를 그만두고 같은 돈을 벌면 재산이 없어도 한 달에 ' + won(lc.total) + '을 내요. 소득과 재산을 모두 넣은 값은 <a href="' + D.NHIS_URL + '" target="_blank" rel="noopener">공단 모의계산</a>에서 볼 수 있습니다.');
       var ne = nearest(WAGES, Math.round(wage / 10000));
       link.href = '/nhis/employee/' + ne + '/';
       link.textContent = '보수월액 ' + manwon(ne * 10000) + ' 표로 →';

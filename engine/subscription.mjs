@@ -37,11 +37,17 @@ export function accountScore(months) {
   return Math.min(SUB_MAX.account, 2 + Math.floor(m / 12));
 }
 
-/* { homelessYears, under30Single, owner, family, accountMonths } → 세 항목 점수와 합계 */
+/* 배우자 통장 — 가입기간의 50%를 점수로 더한다. 최대 3점(실제 1년 미만 1점·2년 미만 2점·2년 이상 3점), 본인과 합쳐 17점까지 (2024.3.25 시행, 청약홈) */
+export function spouseScore(months) {
+  if (months == null || months < 0) return 0;
+  return months < 12 ? 1 : months < 24 ? 2 : 3;
+}
+
+/* { homelessYears, under30Single, owner, family, accountMonths, spouseMonths } → 세 항목 점수와 합계 */
 export function subscriptionScore(i = {}) {
   const homeless = homelessScore(i.homelessYears, { under30Single: i.under30Single, owner: i.owner });
   const family = familyScore(i.family);
-  const account = accountScore(i.accountMonths);
+  const account = Math.min(SUB_MAX.account, accountScore(i.accountMonths) + spouseScore(i.spouseMonths));
   return { homeless, family, account, total: homeless + family + account };
 }
 

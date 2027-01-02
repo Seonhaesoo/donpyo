@@ -303,6 +303,7 @@ ok(LV.ltvLimit(1000000000, 'regulated').limit === 400000000, '10억 규제지역
 ok(LV.ltvLimit(2000000000, 'regulated').limit === 400000000 && LV.ltvLimit(2000000000, 'regulated').capped, '20억 규제지역 — 4억 한도');
 ok(LV.ltvLimit(3000000000, 'regulated').limit === 200000000, '30억 규제지역 — 2억 한도');
 ok(LV.ltvLimit(1000000000, 'metro').limit === 600000000, '10억 수도권 비규제 — 70%지만 6억 한도');
+ok(LV.ltvLimit(2000000000, 'metro').limit === 400000000 && LV.ltvLimit(3000000000, 'metro').limit === 200000000 && LV.ltvLimit(3000000000, 'other').limit === 2100000000 && LV.ltvLimit(700000000, 'metro').limit === 490000000, '수도권 비규제도 15억 초과 4억·25억 초과 2억 (2025.10.16), 1원 모자라지 않게');
 ok(LV.ltvLimit(500000000, 'other', { firstHome: true }).limit === 400000000, '5억 지방 생애최초 80%');
 ok(LV.ltvLimit(500000000, 'metro', { firstHome: true }).limit === 350000000, '5억 수도권 비규제 생애최초 70% (2025-06-28부터)');
 ok(LV.ltvLimit(1000000000, 'regulated', { firstHome: true }).limit === 600000000, '10억 규제지역 생애최초 70% → 6억 한도');
@@ -316,6 +317,7 @@ ok([0, 5, 6, 11, 12, 23, 24, 168, 179, 180, 300].map(SB.accountScore).join() ===
   const s = SB.subscriptionScore({ homelessYears: 10, family: 2, accountMonths: 180 });
   ok(s.homeless === 22 && s.family === 15 && s.account === 17 && s.total === 54, '무주택 10년 · 부양가족 2명 · 통장 15년 = 54점', JSON.stringify(s));
   ok(SB.subscriptionScore({ homelessYears: 15, family: 6, accountMonths: 180 }).total === 84, '만점 84');
+  ok(SB.subscriptionScore({ accountMonths: 60, spouseMonths: 48 }).account === 10 && SB.subscriptionScore({ accountMonths: 180, spouseMonths: 48 }).account === 17 && SB.subscriptionScore({ accountMonths: 60, spouseMonths: 6 }).account === 8 && SB.subscriptionScore({ accountMonths: 60 }).account === 7, '배우자 통장 — 본인 5년 7점 + 배우자 4년 3점 = 10점, 합쳐 17점까지');
   ok([0, 1, 2, 3].map(SB.maxForFamily).join() === '54,59,64,69', '1인 54 · 2인 59 · 3인 64 · 4인 69');
   ok(SB.HOMELESS_TABLE.length === 17 && SB.FAMILY_TABLE.length === 7 && SB.ACCOUNT_TABLE.length === 17 && SB.ACCOUNT_TABLE[16].score === 17, '점수표 크기');
   ok(SB.subGrade(69).key === 'high' && SB.subGrade(72).key === 'top' && SB.subGrade(40).key === 'low', '등급 구간');
@@ -410,7 +412,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(m.ltRate === 0 && m.rate === 0.6 && m.tax === 272560000 && m.total === 299816000, '2주택 중과 +20%p · 장특 배제 — 4.975억 × 60% − 2,594만', JSON.stringify([m.rate, m.total]));
   ok(CG.capitalGains({ sale: 1000000000, cost: 500000000, holdYears: 5, multi: 3 }).rate === 0.7, '3주택 중과 +30%p');
   ok(CG.longTermRate(15, 0, 1).rate === 0.3 && CG.longTermRate(20, 0, 1).rate === 0.3 && CG.longTermRate(2, 2, 1).rate === 0, '표1 연 2% 최대 30% · 3년 미만 0');
-  ok(CG.longTermRate(10, 10, 2).rate === 0.8 && CG.longTermRate(3, 2, 2).rate === 0.12 && CG.longTermRate(12, 12, 2).rate === 0.8, '표2 보유 4% + 거주 4% 최대 80%');
+  ok(CG.longTermRate(10, 10, 2).rate === 0.8 && CG.longTermRate(3, 2, 2).rate === 0.2 && CG.longTermRate(5, 2, 2).live === 0.08 && CG.longTermRate(2, 2, 2).rate === 0 && CG.longTermRate(5, 1, 2).live === 0 && CG.longTermRate(12, 12, 2).rate === 0.8, '표2 보유 4% + 거주 4% 최대 80% · 거주 2년은 8%');
   ok(CG.capitalGains({ sale: 500000000, cost: 600000000, holdYears: 5 }).total === 0 && CG.capitalGains({ sale: 500000000, cost: 498000000, holdYears: 5 }).total === 0, '양도차손 · 기본공제 이하 0');
   ok(CG.capitalGains({ sale: 1500000000, cost: 900000000, expense: 30000000, holdYears: 5, liveYears: 5, oneHouse: true, multi: 2 }).exempt === false, '중과 포함이면 비과세 아님');
 }
@@ -546,9 +548,11 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   const l = NH.local({ income: 30000000 });
   ok(l.incomePart === 179750 && l.propertyPart === 0 && l.health === 179750 && l.care === 23610 && l.total === 203360, '지역 연소득 3,000만 재산 없음 — 소득 179,750 + 장기요양 23,610 = 203,360', JSON.stringify([l.incomePart, l.care, l.total]));
   ok(NH.local({ income: 3000000 }).minimum && NH.local({ income: 3000000 }).incomePart === NH.LOCAL_MIN && NH.local({ income: 0 }).total === 22800, '연소득 336만 이하 최저보험료 20,160원', NH.local({ income: 0 }).total);
-  ok([0, 100000000, 100000001, 250000000, 400000000, 600000000, 900000000, 1500000000].map(NH.propertyPoints).join() === '0,0,22,60,100,150,200,250', '재산 점수 근사표 6단계 (공제 1억 후)', [0, 100000000, 120000000, 1500000000].map(NH.propertyPoints).join());
+  ok([0, 100000000, 100000001, 104500000, 104500001, 195700000, 195700001, 200000000, 300000000, 500000000, 1000000000, 7881240000, 7881240001].map(NH.propertyPoints).join() === '0,0,22,22,44,412,439,439,586,757,1001,2271,2341', '재산등급표 60등급 (시행령 별표 4, 공제 1억 후)', [0, 104500001, 200000000, 300000000].map(NH.propertyPoints).join());
+  ok(NH.PROPERTY_TABLE.length === 61 && NH.PROPERTY_TABLE.every((r, i, a) => !i || (r.points > a[i - 1].points && r.max > a[i - 1].max && r.from === a[i - 1].to)), '재산등급표 — 등급이 이어지고 점수가 계속 오른다');
   const lp = NH.local({ income: 50000000, property: 300000000 });
-  ok(lp.points === 100 && lp.propertyPart === 21150 && lp.health === 320730 && lp.total === 362870 && lp.approx, '지역 연소득 5,000만 · 재산과표 3억 — 100점 × 211.5 = 21,150 · 월 362,870', JSON.stringify([lp.points, lp.propertyPart, lp.total]));
+  ok(lp.points === 586 && lp.propertyPart === 123930 && lp.health === 423510 && lp.total === 479150, '지역 연소득 5,000만 · 재산과표 3억 — 586점 × 211.5 = 123,930 · 월 479,150', JSON.stringify([lp.points, lp.propertyPart, lp.total]));
+  ok(NH.local({ income: 2000000000 }).health === 4591740 && NH.local({ income: 2000000000 }).capped, '지역가입자 월 보험료 상한 4,591,740원 (2026년, 고시 제2조제2호)');
   ok(NH.POINT_VALUE === 211.5 && NH.LOCAL_MIN === 20160 && NH.PROPERTY_DEDUCTION === 100000000 && NH.PREMIUM_MAX === 9183480 && NH.PREMIUM_MIN === 20160 && NH.WAGE_MAX === 127725730, '2026년 부과 기준값 (부과점수당 211.5원·최저 20,160원·기본공제 1억·월 보험료 상한 918만 3,480원 = 보수월액 약 1억 2,773만)', NH.WAGE_MAX);
 }
 
@@ -649,7 +653,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(B.capitalGains({ sale: 1500000000, cost: 900000000, expense: 30000000, holdYears: 5, liveYears: 5, oneHouse: true }).total === 11061600 && B.carCost({ price: 30000000 }).monthly === 890187 && B.carTax(1598).total === 290836, '번들 capitalGains · carCost · carTax');
   ok(B.annualDays(5) === 17 && B.annualPay(3000000, 10).total === AN.annualPay(3000000, 10).total && B.prorated('2025-07-01').days1 === 7.6 && B.annualByFiscal('2024-07-01', 2028).days === 16, '번들 annualDays · annualPay · prorated');
   ok(B.withholding(3000000).net === FR.withholding(3000000).net && B.withholding(3000000, 'other').net === 2736000 && B.grossUp(2901000).gross === 3000000 && Object.keys(B.FREE_TYPES).join() === 'business,business27,other' && B.withholding(3000000, 'business27').net === 2934000 && Object.keys(B.TYPES).join() === 'single,one,dual', '번들 withholding · grossUp — 기타소득 TYPES 가 근로장려금 TYPES 를 덮지 않음');
-  ok(B.nhisEmployee(3000000).employee === NH.employee(3000000).employee && B.nhisLocal({ income: 30000000 }).total === 203360 && B.propertyPoints(300000000) === 100 && B.POINT_VALUE === 211.5, '번들 nhisEmployee · nhisLocal · propertyPoints');
+  ok(B.nhisEmployee(3000000).employee === NH.employee(3000000).employee && B.nhisLocal({ income: 30000000 }).total === 203360 && B.propertyPoints(300000000) === 586 && B.POINT_VALUE === 211.5, '번들 nhisEmployee · nhisLocal · propertyPoints');
   ok(B.jongbu(2000000000).total === 2275200 && B.jongbu(3000000000, { age: 70, years: 10 }).total === JB.jongbu(3000000000, { age: 70, years: 10 }).total && B.propertyTax(1500000000).total === 3429000, '번들 jongbu · propertyTax');
   ok(B.bonusWithholding({ monthly: 3500000, nontax: 200000, bonus: 3500000, months: 12 }).tax === 410760 && B.bonusWithholding({ monthly: 3500000, nontax: 200000, bonus: 3500000, months: 12 }).net === 2874320 && B.BONUS_LAW === '소득세법 시행령 제146조', '번들 bonusWithholding');
   ok(B.giftTax(100000000, 'child').tax === GT.giftTax(100000000, 'child').tax && B.giftTax(300000000, 'child', { prior: 50000000, marriage: true }).tax === GT.giftTax(300000000, 'child', { prior: 50000000, marriage: true }).tax && B.giftTax(200000000, 'grandchild').tax === GT.giftTax(200000000, 'grandchild').tax && B.freeLimit('relative') === 10000000 && B.GIFT_RELATIONS.spouse.deduction === 600000000, '번들 giftTax · freeLimit (증여세 계산기)');

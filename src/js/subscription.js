@@ -10,7 +10,7 @@
   function calc() {
     var years = val('sb-years'), fam = val('sb-family'), months = val('sb-acc-y') * 12 + val('sb-acc-m');
     var under30 = $('sb-under30').checked, owner = $('sb-owner').checked;
-    var r = D.subscriptionScore({ homelessYears: years, under30Single: under30, owner: owner, family: fam, accountMonths: months });
+    var r = D.subscriptionScore({ homelessYears: years, under30Single: under30, owner: owner, family: fam, accountMonths: months, spouseMonths: $('sb-spouse').value === '' ? null : +$('sb-spouse').value });
     var g = D.subGrade(r.total);
     $('sb-total').textContent = r.total;
     $('sb-h').textContent = r.homeless;
@@ -28,7 +28,7 @@
     if (owner || under30) { link.hidden = true; }
     else { link.hidden = false; link.href = '/subscription/' + h + '-' + f + '/'; link.textContent = hText(h) + ' · ' + fText(f) + ' 표로 →'; }
   }
-  Array.prototype.forEach.call(document.querySelectorAll('#sb-form input'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
+  Array.prototype.forEach.call(document.querySelectorAll('#sb-form input, #sb-form select'), function (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); });
   $('sb-form').addEventListener('submit', function (e) { e.preventDefault(); calc(); });
   calc();
 })();

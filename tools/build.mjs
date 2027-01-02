@@ -1237,7 +1237,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>자동차세</h2>
 <p>비영업용 승용차 연세액 = 배기량 × cc당 세액(1,000cc 이하 80원, 1,600cc 이하 140원, 초과 200원), 전기·수소차는 10만원 정액. 지방교육세 30%를 더합니다. 차령 3년차부터 해마다 5%씩 최대 50%까지 경감하고, 6월과 12월에 절반씩 냅니다. 연납 공제율은 지방세법 시행령 제125조제6항의 5%이며 남은 기간에만 적용합니다(1월 334일/365일, 3월 275일/365일, 6월은 하반기분, 9월은 하반기분의 92일/184일). 지방세법 제127조·제128조.</p>
 <h2>LTV 대출 한도</h2>
-<p>LTV 한도 = 집값(시세) × 담보인정비율. ${LV.LTV_ASOF} 기준으로 규제지역(서울 전역과 경기 과천·광명·성남 분당·수정·중원·수원 영통·장안·팔달·안양 동안·용인 수지·기흥·의왕·하남·화성 동탄·구리)은 40%(생애최초 70%), 수도권 비규제지역은 70%(생애최초도 70%), 지방은 70%(생애최초 80%)이고, 수도권·규제지역 주택담보대출은 6억원(규제지역 15억 초과 4억원, 25억 초과 2억원)을 넘지 못합니다. 실제 대출은 LTV·DSR·은행 심사 가운데 가장 작은 값이며 방공제(소액임차보증금)와 기존 대출에 따라 줄어듭니다. 규제는 자주 바뀌므로 대출 전 은행에 확인하세요.</p>
+<p>LTV 한도 = 집값(시세) × 담보인정비율. ${LV.LTV_ASOF} 기준으로 규제지역(서울 전역과 경기 과천·광명·성남 분당·수정·중원·수원 영통·장안·팔달·안양 동안·용인 수지·기흥·의왕·하남·화성 동탄·구리)은 40%(생애최초 70%), 수도권 비규제지역은 70%(생애최초도 70%), 지방은 70%(생애최초 80%)이고, 수도권·규제지역 주택담보대출은 6억원(집값 15억 초과 4억원, 25억 초과 2억원)을 넘지 못합니다. 실제 대출은 LTV·DSR·은행 심사 가운데 가장 작은 값이며 방공제(소액임차보증금)와 기존 대출에 따라 줄어듭니다. 규제는 자주 바뀌므로 대출 전 은행에 확인하세요.</p>
 <h2>청약 가점</h2>
 <p>주택공급에 관한 규칙 제28조·별표 1의 가점제(84점 만점)입니다. 무주택기간은 1년 미만 2점에서 1년마다 2점씩 15년 이상 32점(만 30세부터, 그 전에 혼인했으면 혼인신고일부터 세고 유주택자와 만 30세 미만 미혼 무주택자는 0점), 부양가족은 0명 5점에서 1명마다 5점씩 6명 이상 35점, 청약통장 가입기간은 6개월 미만 1점·6개월 이상 2점·1년 이상 3점에서 1년마다 1점씩 15년 이상 17점입니다. 페이지의 합계는 세 점수를 더한 값이고, 부양가족 인정(배우자, 3년 이상 같은 등본의 직계존속, 만 30세 미만 미혼 직계비속 등)과 무주택 판정은 청약홈 기준을 따릅니다. 가점제·추첨제 적용 비율은 지역과 면적별로 다릅니다.</p>
 <h2>육아휴직 급여</h2>
@@ -1267,7 +1267,7 @@ ${table(['항목', `${PREV}년`, `${YEAR}년`, '비고'], [
 <h2>프리랜서 3.3%·기타소득 8.8%</h2>
 <p>소득세법 제127조·제129조와 지방세법 제103조의13 기준입니다. 사업소득(인적용역) 원천징수는 2026년까지 지급분이 소득세 3% + 지방소득세 0.3%(소득세의 10%) = 3.3%, 2027년 1월 1일 지급분부터 소득세 2% + 지방소득세 0.2% = 2.2%입니다(법률 제22151호, 2026.12.22 공포). 의료보건 용역과 보험 모집·방문판매·음료품 배달은 2027년에도 3.3%입니다. 기타소득(강연료·원고료·자문료 등 일시적인 용역)은 소득세법 시행령 제87조에 따라 필요경비 60%를 인정하므로 과세표준 = 총액 × 40%, 여기에 소득세 20% + 지방소득세 2%가 붙어 총액의 8.8%가 됩니다(역산은 ÷ 0.912). 건당 지급액 12만 5천원 이하(기타소득금액 5만원 이하)는 과세최저한이라 원천징수하지 않습니다(제84조). 각 세액은 10원 미만을 절사합니다. 사업소득이냐 기타소득이냐는 계속·반복성으로 가르며, 같은 일을 반복해 생계 수단으로 삼으면 사업소득, 일시적·우발적이면 기타소득입니다. 3.3%·8.8%는 미리 내는 세금이라 다음 해 5월 종합소득세 신고에서 수입 − 필요경비(업종별 단순경비율 또는 기준경비율, 아니면 실제 경비) − 공제로 다시 계산해 환급받거나 더 냅니다. 연 기타소득금액 300만원(총액 750만원) 이하는 분리과세를 고를 수 있습니다. 프리랜서는 직장가입자가 아니라 건강보험·국민연금을 지역가입자로 따로 내며 그 금액은 위 실수령에 들어 있지 않습니다. 정산 예시는 필요경비율 60·70·80%, 기본공제 150만원, 표준세액공제 7만원만 반영한 값입니다.</p>
 <h2>건강보험료 (직장가입자·지역가입자)</h2>
-<p>국민건강보험법 제69조~제73조·시행령과 노인장기요양보험법 제9조에 따릅니다. 요율과 상·하한, 부과점수 단가 모두 이 사이트의 연봉·월급 계산과 같은 <b>${YEAR}년 값</b>을 씁니다. 직장가입자 건강보험료 = 보수월액 × ${NH.HEALTH_PCT}이고 근로자와 사업주가 각 ${NH.HALF_PCT}씩 냅니다. 월 보험료 상한은 ${num(NH.PREMIUM_MAX)}원(근로자 몫 ${num(NH.PREMIUM_MAX / 2)}원, 보수월액으로 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)}), 하한은 ${num(NH.PREMIUM_MIN)}원입니다(시행령 제32조). 지역가입자는 2022년 9월 2단계 개편 이후 소득 정률제라 연소득 336만원 이하면 최저보험료 ${num(NH.LOCAL_MIN)}원(월 보험료 하한), 그보다 많으면 직장가입자와 같은 ${NH.HEALTH_PCT}를 적용해 월 보험료 = 연소득 × ${NH.HEALTH_PCT} ÷ 12로 계산합니다. 재산은 재산세 과세표준에서 기본공제 1억원을 뺀 금액을 재산등급표로 점수화하고 부과점수당 ${NH.POINT_VALUE}원(${YEAR}년)을 곱합니다. <b>공단의 재산등급표는 60등급이지만 이 사이트는 이를 0·22·60·100·150·200·250점의 6단계로 줄인 근사표를 씁니다.</b> 구간 경계에서 실제 보험료와 차이가 나므로 <a href="https://www.nhis.or.kr" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>이 정확합니다(고객센터 1577-1000). 자동차는 2024년 2월 부과분부터 제외됐습니다. 장기요양보험료는 직장·지역 모두 건강보험료 × ${NH.CARE_PCT}이고 각 보험료는 10원 미만을 절사합니다. 소득월액보험료(보수 외 소득 연 2,000만원 초과), 피부양자 자격 판정, 임의계속가입, 섬·벽지·농어촌 경감, 4월 보수 정산은 반영하지 않았습니다.</p>
+<p>국민건강보험법 제69조~제73조·시행령과 노인장기요양보험법 제9조에 따릅니다. 요율과 상·하한, 부과점수 단가 모두 이 사이트의 연봉·월급 계산과 같은 <b>${YEAR}년 값</b>을 씁니다. 직장가입자 건강보험료 = 보수월액 × ${NH.HEALTH_PCT}이고 근로자와 사업주가 각 ${NH.HALF_PCT}씩 냅니다. 월 보험료 상한은 ${num(NH.PREMIUM_MAX)}원(근로자 몫 ${num(NH.PREMIUM_MAX / 2)}원, 보수월액으로 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)}), 하한은 ${num(NH.PREMIUM_MIN)}원입니다(시행령 제32조). 지역가입자는 2022년 9월 2단계 개편 이후 소득 정률제라 연소득 336만원 이하면 최저보험료 ${num(NH.LOCAL_MIN)}원(월 보험료 하한), 그보다 많으면 직장가입자와 같은 ${NH.HEALTH_PCT}를 적용해 월 보험료 = 연소득 × ${NH.HEALTH_PCT} ÷ 12로 계산합니다. 재산은 재산세 과세표준에서 기본공제 1억원을 뺀 금액을 재산등급표로 점수화하고 부과점수당 ${NH.POINT_VALUE}원(${YEAR}년)을 곱합니다. 재산등급표는 시행령 별표 4의 60등급을 그대로 씁니다. 지역가입자 월 보험료는 ${won(NH.LOCAL_MAX)}을 넘지 않습니다. 살 집 때문에 받은 대출의 재산 공제와 경감은 넣지 않았으니 정확한 금액은 <a href="https://www.nhis.or.kr" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>에서 확인하세요. 자동차는 2024년 2월 부과분부터 제외됐습니다. 장기요양보험료는 직장·지역 모두 건강보험료 × ${NH.CARE_PCT}이고 각 보험료는 10원 미만을 절사합니다. 소득월액보험료(보수 외 소득 연 2,000만원 초과), 피부양자 자격 판정, 임의계속가입, 섬·벽지·농어촌 경감, 4월 보수 정산은 반영하지 않았습니다.</p>
 ${depMethod()}
 ${depSourceList()}
 <h2>자동차 할부</h2>
@@ -2223,6 +2223,9 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2027-01-02', text: '<a href="/nhis/?t=local">지역가입자 건강보험료</a>의 재산 보험료를 바로잡았습니다. 전에는 재산등급표를 여섯 단계로 줄여 셈해 실제보다 훨씬 적게 나왔습니다. 과세표준 3억원이면 월 21,150원이 아니라 123,930원입니다. 이제 60등급표를 그대로 씁니다.' },
+  { date: '2027-01-02', text: '<a href="/ltv/">LTV 계산기</a>에서 수도권 비규제지역의 15억원 넘는 집도 한도를 4억원(25억원 초과 2억원)으로 고쳤습니다. 전에는 6억원으로 나왔습니다.' },
+  { date: '2027-01-02', text: '<a href="/capgain/">양도소득세</a>에 2년 이상 3년 미만 거주한 집의 장기보유특별공제 8%를, <a href="/subscription/">청약 가점</a>에 배우자 통장 점수(최대 3점)를 넣었습니다.' },
   { date: '2027-01-02', text: '<a href="/acquisition-tax/">주택 취득세</a>에 생애 처음 집을 사는 40세 미만의 감면 300만원(2027년 1월 1일부터)을 넣었습니다. 전에는 200만원까지만 계산했습니다.' },
   { date: '2027-01-02', text: '<a href="/car-acquisition/">자동차 취득세</a>의 전기차 감면을 140만원에서 2027년 금액 90만원으로 바꿨습니다.' },
   { date: '2027-01-02', text: '<a href="/maternity/">출산휴가급여</a>를 2027년 상한(30일 225만원)으로 다시 계산했습니다.' },
@@ -3519,7 +3522,7 @@ function ltvPage(m) {
 ${crumb([['/ltv/', 'LTV 한도'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 집, 주택담보대출은 얼마까지</h1>
 <p class="meta">집이 없는 사람 기준 · 한 채 있으면 그 집을 파는 조건이에요</p>
-${lead(`${manwon(P)}짜리 집을 담보로 빌릴 수 있는 돈은 지역에 따라 다릅니다. 서울 전역과 경기 15곳 같은 규제지역은 LTV 40%로 ${manwon(reg.raw)}${reg.capped ? `이지만 한도 ${manwon(reg.cap)}에 걸려 ${manwon(reg.limit)}` : ''}, 수도권 비규제지역은 70%로 ${manwon(met.raw)}${met.capped ? `이지만 6억원 한도에 걸려 ${manwon(met.limit)}` : ''}, 지방은 ${manwon(oth.limit)}입니다. 생애최초라면 규제지역 ${manwon(regF.limit)}, 지방 ${manwon(othF.limit)}까지 올라갑니다. 다만 연봉이 낮으면 DSR이 먼저 걸리니 아래 표를 함께 보세요.`)}
+${lead(`${manwon(P)}짜리 집을 담보로 빌릴 수 있는 돈은 지역에 따라 다릅니다. 서울 전역과 경기 15곳 같은 규제지역은 LTV 40%로 ${manwon(reg.raw)}${reg.capped ? `이지만 한도 ${manwon(reg.cap)}에 걸려 ${manwon(reg.limit)}` : ''}, 수도권 비규제지역은 70%로 ${manwon(met.raw)}${met.capped ? `이지만 한도 ${manwon(met.cap)}에 걸려 ${manwon(met.limit)}` : ''}, 지방은 ${manwon(oth.limit)}입니다. 생애최초라면 규제지역 ${manwon(regF.limit)}, 지방 ${manwon(othF.limit)}까지 올라갑니다. 다만 연봉이 낮으면 DSR이 먼저 걸리니 아래 표를 함께 보세요.`)}
 ${hero({ label: '규제지역 LTV 한도 (무주택 · 40%)', value: reg.limit, sub: `${reg.capped ? `40%면 ${manwon(reg.raw)}이지만 ${manwon(reg.cap)} 한도 적용 · ` : ''}나머지 ${manwon(reg.cash)}은 현금 · 생애최초 ${manwon(regF.limit)}` })}
 ${section('지역·조건별 한도', `집값 ${manwon(P)}`, table(['지역', 'LTV', '한도', '생애최초 LTV', '생애최초 한도'], [
   { cls: 'on', cells: [LV.REGIONS.regulated.label, pct(reg.ratio, 0), num(reg.limit) + (reg.capped ? ' (한도)' : ''), pct(regF.ratio, 0), num(regF.limit) + (regF.capped ? ' (한도)' : '')] },
@@ -3531,10 +3534,11 @@ ${section('현금은 얼마나 필요한가', `규제지역 무주택 기준 · 
 ${section('집값이 바뀌면', '규제지역 무주택 한도', chips(neighbors(LTV_P, m, 3).map((x) => ({ label: short(x * 10000), value: LV.ltvLimit(x * 10000).limit, href: ltvUrl(x), on: x === m }))))}
 ${ad()}
 ${section('알아두면 좋은 것', null, `<div class="doc">
-<p><b>규제지역은 어디인가요?</b> ${LV.LTV_ASOF} 기준으로 서울 25개 구 전역과 경기 과천·광명·성남(분당·수정·중원)·수원(영통·장안·팔달)·안양 동안·용인(수지·기흥)·의왕·하남·화성 동탄·구리가 조정대상지역·투기과열지구로 묶였습니다. 동탄·기흥·구리는 <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148967354" target="_blank" rel="noopener">2026년 7월 1일에 더해진 곳</a>이에요. 여기서는 LTV 40%, 15억 초과 4억원·25억 초과 2억원 한도, 6개월 안 전입 의무가 적용됩니다.</p>
+<p><b>규제지역은 어디인가요?</b> ${LV.LTV_ASOF} 기준으로 서울 25개 구 전역과 경기 과천·광명·성남(분당·수정·중원)·수원(영통·장안·팔달)·안양 동안·용인(수지·기흥)·의왕·하남·화성 동탄·구리가 조정대상지역·투기과열지구로 묶였습니다. 동탄·기흥·구리는 <a href="https://www.korea.kr/news/policyNewsView.do?newsId=148967354" target="_blank" rel="noopener">2026년 7월 1일에 더해진 곳</a>이에요. 여기서는 LTV 40%와 6개월 안 전입 의무가 적용됩니다.</p>
+<p><b>금액 한도는 수도권 전체에.</b> 규제지역이 아니어도 수도권이면 집값 15억원까지 6억원, 25억원까지 4억원, 그 위는 2억원을 넘겨 빌릴 수 없습니다(<a href="https://www.korea.kr/news/policyNewsView.do?newsId=148950959" target="_blank" rel="noopener">2025년 10월 15일 대책</a>).</p>
 <p><b>1주택자는 기존 집을 팔아야.</b> 규제지역에서 1주택자가 새 집 담보대출을 받으려면 6개월 안에 기존 집을 처분해야 하고, 2주택 이상은 담보대출이 나오지 않습니다.</p>
 <p><b>방공제도 따져 보세요.</b> 은행은 세입자 최우선변제금(서울 5,500만원, 경기 과밀억제권역 4,800만원 등)을 한도에서 뺍니다. 보증보험(MCI·MCG)에 가입하면 빼지 않습니다.</p>
-<p><b>생애최초 조건.</b> 본인과 배우자 모두 집을 가진 적이 없어야 하고, 수도권·규제지역 70%, 지방 80%가 적용되지만 6억원 한도와 DSR은 그대로입니다.</p>
+<p><b>생애최초 조건.</b> 본인과 배우자 모두 집을 가진 적이 없어야 하고, 수도권·규제지역 70%, 지방 80%가 적용되지만 금액 한도와 DSR은 그대로입니다.</p>
 </div>`)}
 ${section('이어서 계산하기', null, list([{ href: '/dsr/', title: '연봉별 DSR 한도표', sub: '내 연봉으로는 얼마까지' }, { href: loanUrl(nearest(LOAN_AMOUNTS, Math.round(reg.limit / 10000)), 30, 0.045), title: `대출 ${manwon(nearest(LOAN_AMOUNTS, Math.round(reg.limit / 10000)) * 10000)} 30년 상환표`, sub: '한도만큼 빌리면 매달 얼마' }, { href: '/couple/', title: '둘이 합쳐 얼마까지', sub: '부부 합산 DSR' }, { href: acqUrl(nearest(ACQ, m)), title: `${manwon(nearest(ACQ, m) * 10000)} 취득세`, sub: '살 때 드는 세금' }]))}
 ${LTV_NOTE}`;
@@ -3615,6 +3619,7 @@ ${inp('sb-years', '무주택 기간 (년)', 10)}
 ${inp('sb-family', '부양가족 수 (본인 제외)', 2)}
 ${inp('sb-acc-y', '청약통장 가입 (년)', 15)}
 ${inp('sb-acc-m', '+ 개월', 0)}
+<label class="ye-f"><span>배우자 청약통장</span><select id="sb-spouse"><option value="" selected>없음</option><option value="6">1년 미만 (+1점)</option><option value="12">1년 이상 2년 미만 (+2점)</option><option value="24">2년 이상 (+3점)</option></select></label>
 </div>
 <div class="ye-checks"><label><input type="checkbox" id="sb-under30"> 만 30세 미만 미혼 (무주택 0점)</label><label><input type="checkbox" id="sb-owner"> 지금 주택 소유 (무주택 0점)</label></div>
 </form>
@@ -3999,7 +4004,7 @@ const PEN_TIPS = `<div class="doc">
 <p><b>물가만큼 오릅니다.</b> 받기 시작한 연금은 해마다 1월에 전년도 소비자물가 상승률만큼 오르고, 과거에 낸 보험료의 기준 소득도 받을 때의 가치로 재평가해 계산합니다. 그래서 실제 수령액은 지금 돈 기준인 이 어림보다 명목상 더 큽니다.</p>
 <p><b>가입기간이 수령액을 정합니다.</b> 산식에서 가입기간 20년이 기준(계수 1.0)이고 1년 늘 때마다 5%씩 커집니다. 10년 미만이면 노령연금이 아니라 낸 돈에 이자를 더한 반환일시금을 받습니다. 추후납부(추납), 임의계속가입(60세 이후), 군복무·출산 크레딧으로 기간을 늘릴 수 있습니다.</p>
 <p><b>조기 수령은 평생 깎입니다.</b> 개시 연령 5년 전부터 신청할 수 있지만 1년마다 6%씩 최대 30% 감액된 금액을 평생 받습니다. 반대로 5년까지 늦추면 1년마다 7.2%, 최대 36%를 더 받습니다. 오래 살수록 늦추는 쪽이 유리하고, 손익분기는 대략 80세 전후입니다.</p>
-<p><b>부양가족연금은 별도.</b> 배우자, 19세 미만 자녀, 60세 이상 부모가 있으면 배우자 연 30만원, 자녀·부모 1인당 연 20만원 안팎의 부양가족연금이 더해집니다. 소득이 있는 업무에 종사하면 개시 후 5년 동안 A값을 넘는 소득에 따라 감액될 수 있습니다.</p>
+<p><b>부양가족연금은 별도.</b> 배우자, 19세 미만 자녀, 60세 이상 부모가 있으면 배우자 연 30만원, 자녀·부모 1인당 연 20만원 안팎의 부양가족연금이 더해집니다. 연금을 받으며 일하면 처음 5년 동안은 줄어들 수 있는데, 소득이 A값보다 월 200만원 이상 많은 사람만 해당합니다(국민연금법 제63조의2).</p>
 <p><b>연금에도 세금이 있습니다.</b> 2002년 이후 납입분으로 받는 노령연금은 연금소득으로 과세 대상이지만, 연금소득공제와 기본공제가 있어 연 수령액이 수백만원대면 세금이 거의 없습니다.</p>
 </div>`;
 const penYearsRows = (I, y) => PEN_Y.map((k) => { const p = NP.pension({ avgIncome: I, years: k }); return { cls: k === y ? 'on' : '', cells: [`<a href="${penUrl(Math.round(I / 10000), k)}">${k}년</a>`, p.mult.toFixed(2), num(p.monthly), num(p.annual), pct(p.replacement, 1)] }; });
@@ -4180,13 +4185,13 @@ ${inp('cg-live', '들어가 산 기간 (년)', 5)}
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원</em></summary><div class="ledger"><div id="cg-rows"></div></div></details>
 <p class="sub" style="margin-top:8px"><a id="cg-link" href="${capUrl(150000, 90000)}">양도가 15억 · 취득가 9억 표로 →</a></p>
 ${section('2027년부터 바뀌는 것', '2026년 12월 22일 공포', `<div class="doc">
-<p><b>10년 넘게 산 1주택은 2,500만원을 빼 줍니다.</b> 2027년 1월 1일부터 파는 집이고 30억원 이하일 때입니다. 지금은 250만원입니다.</p>
+<p><b>10년 넘게 산 1주택은 2,500만원을 빼 줍니다.</b> 2027년 1월 1일부터 파는 집이고 30억원 이하일 때입니다. 2026년까지 판 집은 250만원입니다.</p>
 <p><b>다주택 중과가 잠시 줄어듭니다.</b> 조정대상지역 2주택은 +20%p 대신 2027년 +5%p, 2028년 +10%p, 3주택 이상은 +30%p 대신 +10%p, +15%p입니다. 보유기간 같은 요건은 시행령에서 정합니다.</p>
 <p><b>2028년부터는 오래 산 기간이 중요해집니다.</b> 장기보유특별공제가 거주기간 중심으로 바뀌고 공제액에 한도가 생깁니다(2028년 20억원, 2029년부터 10억원). 이 계산기는 2027년까지 파는 집에 맞습니다.</p>
 </div><p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292829" target="_blank" rel="noopener">소득세법(법률 제22151호)</a> 제95조·제103조·제104조와 부칙 제1조·제13조·제14조.</p>`)}
 ${section('세율', `${CG.CAP_ASOF} 소득세법 제104조 · 지방소득세 10% 별도`, table(['과세표준', '세율', '누진공제'], CG.BRACKETS.map(([lim, r, sub], i) => ({ cells: [i === 0 ? `${manwon(lim)} 이하` : lim === Infinity ? `${manwon(CG.BRACKETS[i - 1][0])} 초과` : `${manwon(CG.BRACKETS[i - 1][0])} 초과 ${manwon(lim)} 이하`, pct(r, 0), sub ? num(sub) : '—'] })).concat([{ cells: ['보유 1년 미만 (주택·입주권·분양권)', '70%', '단일세율'] }, { cells: ['보유 1년 이상 2년 미만', '60%', '단일세율'] }, { cells: ['조정대상지역 2주택 · 3주택 이상', '기본세율 + 20%p · + 30%p', `유예 ${CG.SURCHARGE_UNTIL} 종료`] }])))}
 ${section('장기보유특별공제율', '소득세법 제95조 · 보유 3년 이상부터', table(['보유기간', '일반 (표1)', '1세대 1주택 보유분 (표2)', '1세대 1주택 거주분 (표2)'], [3, 4, 5, 6, 7, 8, 9, 10, 15].map((y) => ({ cells: [y === 15 ? '15년 이상' : y === 10 ? '10년 이상' : `${y}년`, pct(CG.longTermRate(y, 0, 1).rate, 0), pct(CG.longTermRate(y, 0, 2).hold, 0), pct(CG.longTermRate(y, y, 2).live, 0)] }))))}
-<p class="sub" style="margin-top:8px">표2는 양도가액 12억원 초과 1세대 1주택에 거주 2년 이상일 때 적용하며 보유분과 거주분을 더해 최대 80%입니다. 중과 대상 다주택은 공제가 없습니다.</p>
+<p class="sub" style="margin-top:8px">표2는 양도가액 12억원 초과 1세대 1주택에 거주 2년 이상일 때 적용하며 보유분과 거주분을 더해 최대 80%입니다. 3년 넘게 가졌고 거주가 2년 이상 3년 미만이면 거주분은 8%입니다. 중과 대상 다주택은 공제가 없습니다.</p>
 ${ad()}
 ${groups}
 ${section('자주 묻는 것', null, `<div class="doc">
@@ -4461,21 +4466,21 @@ const NHIS_E = range(200, 1000, 50);
 const NHIS_L = [500, 1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7000, 8500, 10000];
 const nhisEmpUrl = (m) => `/nhis/employee/${m}/`;
 const nhisLocalUrl = (m) => `/nhis/local/${m}/`;
-const NHIS_NOTE = `<p class="note">국민건강보험법 제69조~제73조·시행령과 노인장기요양보험법 제9조에 따른 ${NH.NHIS_ASOF} 계산입니다. 직장가입자는 보수월액 × ${NH.HEALTH_PCT}(근로자·사업주 각 ${NH.HALF_PCT}), 지역가입자는 소득 정률 ${NH.HEALTH_PCT}와 재산 부과점수 × ${NH.POINT_VALUE}원이며 장기요양보험료는 건강보험료의 ${NH.CARE_PCT}입니다. <b>지역가입자 재산 점수는 공단의 60등급표를 6단계로 줄인 근사치</b>라 구간 경계에서 실제와 차이가 납니다. 소득월액보험료(보수 외 소득 연 2,000만원 초과), 피부양자 자격, 경감·감면은 반영하지 않았습니다. 참고용이며 <b>정확한 금액은 <a href="${NH.NHIS_URL}" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>에서 확인하세요</b>(고객센터 1577-1000). <a href="/method/">계산 기준 보기</a></p>`;
+const NHIS_NOTE = `<p class="note">국민건강보험법 제69조~제73조·시행령과 노인장기요양보험법 제9조에 따른 ${NH.NHIS_ASOF} 계산입니다. 직장가입자는 보수월액 × ${NH.HEALTH_PCT}(근로자·사업주 각 ${NH.HALF_PCT}), 지역가입자는 소득 정률 ${NH.HEALTH_PCT}와 재산 부과점수 × ${NH.POINT_VALUE}원이며 장기요양보험료는 건강보험료의 ${NH.CARE_PCT}입니다. 재산 점수는 시행령 별표 4의 재산등급표(60등급)를 그대로 썼습니다. 소득월액보험료(보수 외 소득 연 2,000만원 초과), 피부양자 자격, 경감·감면, 살 집 대출의 재산 공제는 반영하지 않았습니다. 참고용이며 <b>정확한 금액은 <a href="${NH.NHIS_URL}" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>에서 확인하세요</b>(고객센터 1577-1000). <a href="/method/">계산 기준 보기</a></p>`;
+const nhisPropPart = (points) => Math.floor(points * NH.POINT_VALUE / 10 + 1e-7) * 10;
 const NHIS_TIPS = `<div class="doc">
-<p><b>정확한 금액은 공단 모의계산에서.</b> 국민건강보험공단 누리집(nhis.or.kr)의 '4대보험료 계산기 · 보험료 모의계산'에 로그인하면 실제 신고 소득과 재산 자료로 계산한 보험료를 볼 수 있습니다. 특히 지역가입자 재산 점수는 60등급표를 그대로 적용해야 해서 이 사이트의 6단계 근사와 차이가 납니다.</p>
+<p><b>정확한 금액은 공단 모의계산에서.</b> 국민건강보험공단 누리집(nhis.or.kr)의 '4대보험료 계산기 · 보험료 모의계산'에 로그인하면 실제 신고 소득과 재산 자료로 계산한 보험료를 볼 수 있습니다. 집 때문에 받은 대출을 재산에서 빼 주는 제도나 경감처럼 이 사이트에 넣지 않은 것도 거기서 확인됩니다.</p>
 <p><b>직장가입자는 절반을 회사가 냅니다.</b> 건강보험료율 ${NH.HEALTH_PCT} 가운데 근로자가 ${NH.HALF_PCT}, 사업주가 ${NH.HALF_PCT}를 냅니다. 장기요양보험료도 같은 비율로 나눕니다. 급여명세서에 찍히는 금액은 근로자 몫뿐이라 회사가 내는 몫까지 더하면 두 배입니다.</p>
 <p><b>보험료에는 상한과 하한이 있습니다.</b> ${NH.NHIS_ASOF} 월 보험료 상한은 ${won(NH.PREMIUM_MAX)}(근로자 몫 ${won(NH.PREMIUM_MAX / 2)}), 하한은 ${won(NH.PREMIUM_MIN)}입니다. 보수월액으로 치면 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)}을 넘으면 보험료가 상한에서 멈추고, 약 ${manwon(Math.round(NH.WAGE_MIN / 10000) * 10000)}보다 적으면 하한을 냅니다.</p>
 <p><b>지역가입자는 2022년 9월부터 소득 정률제입니다.</b> 예전에는 소득도 등급표로 점수를 매겼지만 이제는 직장가입자와 같은 ${NH.HEALTH_PCT}를 적용합니다. 연소득 ${manwon(NH.LOCAL_MIN_INCOME)} 이하는 최저보험료 ${won(NH.LOCAL_MIN)}만 냅니다.</p>
-<p><b>재산은 시가가 아니라 과세표준입니다.</b> 재산세 과세표준(주택은 공시가격 × 공정시장가액비율 60%, 1세대 1주택은 43~45%)에서 기본공제 1억원을 뺀 금액을 점수로 바꿉니다. 전세보증금은 30%를 재산으로 봅니다. 시세 5억짜리 아파트라도 과세표준은 2억 안팎이라 공제 1억을 빼면 점수가 크지 않습니다.</p>
+<p><b>재산은 시가가 아니라 과세표준입니다.</b> 재산세 과세표준(주택은 공시가격 × 공정시장가액비율 60%, 1세대 1주택은 43~45%)에서 기본공제 1억원을 뺀 금액을 점수로 바꿉니다. 전세보증금은 30%를 재산으로 봅니다. 과세표준이 2억원이면 공제를 빼고 1억원이 남아 재산 보험료가 월 ${won(nhisPropPart(NH.propertyPoints(200000000)))}입니다.</p>
 <p><b>자동차는 2024년부터 빠졌습니다.</b> 2024년 2월 부과분부터 자동차는 지역가입자 보험료 산정에서 제외됐습니다. 차가 있어도 보험료가 늘지 않습니다.</p>
 <p><b>피부양자가 되면 보험료가 0원입니다.</b> 직장가입자의 배우자·직계존비속·형제자매 가운데 연 소득 2,000만원 이하, 재산과세표준 5.4억원 이하(5.4억~9억이면 소득 1,000만원 이하)이면 피부양자로 등재돼 따로 내지 않습니다. 요건에서 벗어나면 지역가입자로 전환됩니다.</p>
 <p><b>퇴직 후에는 임의계속가입을 검토하세요.</b> 직장에서 1년 이상 다녔다면 퇴직 후 36개월까지 직장가입자 때 내던 근로자 부담분 수준으로 낼 수 있습니다. 지역가입자 보험료가 더 크면 퇴직 후 두 달 안에 신청하는 편이 유리합니다.</p>
 </div>`;
-const nhisPropertyRows = (active) => NH.PROPERTY_TABLE.map((r) => ({
-  cls: active != null && NH.propertyPoints(active) === r.points ? 'on' : '',
-  cells: [r.to === Infinity ? `${manwon(r.from)} 초과` : r.from === 0 ? `${manwon(r.to)} 이하` : `${manwon(r.from)} 초과 ${manwon(r.to)} 이하`, `${r.points}점`, num(Math.floor(r.points * NH.POINT_VALUE / 10) * 10)],
-}));
+const NHIS_PROP = [10000, 15000, 20000, 30000, 40000, 50000, 70000, 90000].map((m) => m * 10000);   /* 재산과세표준 예시 */
+const nhisPropertyRows = () => NHIS_PROP.map((p) => ({ cells: [manwon(p), `${num(NH.propertyPoints(p))}점`, num(nhisPropPart(NH.propertyPoints(p)))] }));
+const nhisGradeRows = () => NH.PROPERTY_TABLE.map((r) => ({ cells: [r.grade ? `${r.grade}등급` : '공제', r.to === Infinity ? `${manwon(r.from)} 초과` : `${manwon(r.to)} 이하`, `${num(r.points)}점`, num(nhisPropPart(r.points))] }));
 
 function nhisEmpPage(m) {
   const wage = m * 10000;
@@ -4520,20 +4525,20 @@ function nhisLocalPage(m) {
   const url = nhisLocalUrl(m);
   const title = `연소득 ${manwon(income)} 지역가입자 건강보험료 — 월 ${won(l0.total)} (${NH.NHIS_ASOF})`;
   const desc = `${NH.NHIS_ASOF} 연소득 ${manwon(income)}인 지역가입자의 건강보험료는 재산이 없을 때 월 ${won(l0.health)}, 장기요양보험료 ${won(l0.care)}을 더해 ${won(l0.total)}입니다. 재산과세표준별 가산액과 같은 소득 직장가입자와의 비교, 공단 모의계산 안내까지 정리했습니다.`;
-  const propRows = NH.PROPERTY_TABLE.map((r) => {
-    const p = NH.local({ income, property: r.to === Infinity ? 1200000000 : Math.max(r.from, Math.round((r.from + r.to) / 2)) });
-    return { cls: r.points === 0 ? 'on' : '', cells: [r.to === Infinity ? `${manwon(r.from)} 초과` : r.from === 0 ? `${manwon(r.to)} 이하` : `${manwon(r.from)} 초과 ${manwon(r.to)} 이하`, `${r.points}점`, num(p.propertyPart), num(p.health), num(p.total)] };
+  const propRows = NHIS_PROP.map((v) => {
+    const p = NH.local({ income, property: v });
+    return { cls: p.points === 0 ? 'on' : '', cells: [v === NH.PROPERTY_DEDUCTION ? `${manwon(v)} 이하` : manwon(v), `${num(p.points)}점`, num(p.propertyPart), num(p.health), num(p.total)] };
   });
   const emp = NH.employee(Math.round(income / 12));
   const rows = NHIS_L.map((x) => { const q = NH.local({ income: x * 10000 }); return { cls: x === m ? 'on' : '', cells: [`<a href="${nhisLocalUrl(x)}">${manwon(x * 10000)}</a>`, num(q.incomePart), num(q.care), num(q.total), num(q.annual)] }; });
   const body = `
 ${crumb([['/nhis/', '건강보험료'], [null, `지역가입자 연소득 ${manwon(income)}`]])}
 <h1 class="title">연소득 ${manwon(income)} 지역가입자 건강보험료</h1>
-<p class="meta">${NH.NHIS_ASOF} · 재산 보험료는 어림이에요</p>
+<p class="meta">${NH.NHIS_ASOF} · 회사가 내 주는 몫이 없어요</p>
 ${lead(`지역가입자는 2022년 9월 개편 이후 소득에 직장가입자와 같은 ${pct(NH.HEALTH_RATE, 2)}를 매깁니다. 연소득 ${manwon(income)}이면 ${l0.minimum ? `연소득 ${manwon(NH.LOCAL_MIN_INCOME)} 이하라 최저보험료 ${won(NH.LOCAL_MIN)}` : `월 ${won(l0.incomePart)}`}이고, 재산이 없다면 여기에 장기요양보험료 ${won(l0.care)}을 더해 매달 ${won(l0.total)}, 1년이면 ${won(l0.annual)}입니다. 재산과세표준이 1억원을 넘으면 초과분만큼 점수가 붙어 보험료가 올라갑니다. 직장가입자와 달리 회사가 절반을 내 주지 않아 전액을 스스로 냅니다.`)}
 ${hero({ label: '월 보험료 (재산 없을 때)', value: l0.total, sub: `건강보험 ${won(l0.health)} + 장기요양 ${won(l0.care)} · 연 ${won(l0.annual)} · 전액 본인 부담` })}
 ${led('보험료 계산', `${NH.NHIS_ASOF} · 원`, [
-  ['연소득', num(income), '사업·근로·이자·배당·연금·기타소득 합계'],
+  ['연소득', num(income), '사업·이자·배당·기타소득은 전부, 근로·연금은 절반'],
   [l0.minimum ? `최저보험료 (연소득 ${manwon(NH.LOCAL_MIN_INCOME)} 이하)` : `소득 보험료 (연소득 × ${pct(NH.HEALTH_RATE, 2)} ÷ 12)`, num(l0.incomePart), l0.minimum ? '소득이 적어도 이 금액은 냅니다' : '직장가입자와 같은 요율'],
   ['재산 보험료 (부과점수 × ' + NH.POINT_VALUE + '원)', num(l0.propertyPart), '재산과세표준 1억원까지는 기본공제로 0점'],
   ['건강보험료', num(l0.health), '10원 미만 절사'],
@@ -4541,8 +4546,8 @@ ${led('보험료 계산', `${NH.NHIS_ASOF} · 원`, [
   ['월 합계', num(l0.total), '전액 본인 부담'],
 ])}
 ${tiles([{ label: '연 부담액', value: l0.annual }, { label: '같은 소득 직장가입자 (근로자 몫)', value: emp.employee }, { label: '차이', value: l0.total - emp.employee }])}
-${section('재산이 있으면 얼마가 더 붙나', `재산과세표준(공시가격 × 공정시장가액비율)에서 기본공제 1억원을 뺀 금액에 점수를 매기고 부과점수당 ${NH.POINT_VALUE}원을 곱합니다. <b>아래 점수는 공단 60등급표를 6단계로 줄인 근사치</b>라 실제와 다를 수 있습니다 · 원`, table(['재산과세표준', '부과점수 (근사)', '재산 보험료', '건강보험료', '장기요양 포함'], propRows))}
-<div class="callout"><b>재산 점수는 근사입니다.</b> 공단의 재산등급표는 60등급이고 이 사이트는 이를 6단계로 줄였습니다. 구간 경계에서는 실제 보험료와 차이가 납니다. <b><a href="${NH.NHIS_URL}" target="_blank" rel="noopener">국민건강보험공단 모의계산</a>이 정확합니다.</b> 누리집의 '보험료 모의계산'에 소득·재산을 넣거나 로그인해 실제 부과 자료로 확인하세요(고객센터 1577-1000).</div>
+${section('재산이 있으면 얼마가 더 붙나', `재산과세표준(공시가격 × 공정시장가액비율)에서 기본공제 1억원을 뺀 금액에 점수를 매기고 부과점수당 ${NH.POINT_VALUE}원을 곱합니다. 재산등급표는 시행령 별표 4입니다 · 원`, table(['재산과세표준', '부과점수', '재산 보험료', '건강보험료', '장기요양 포함'], propRows))}
+<div class="callout"><b>집값이 아니라 과세표준입니다.</b> 1세대 1주택이면 공시가격의 43~45%, 그 밖의 주택은 60%가 과세표준입니다. 집 때문에 받은 대출은 신청하면 빼 주기도 하니 <b><a href="${NH.NHIS_URL}" target="_blank" rel="noopener">국민건강보험공단 모의계산</a></b>이나 고객센터(1577-1000)에서 확인하세요.</div>
 ${section('연소득이 바뀌면', '월 보험료 (재산 없을 때)', chips(neighbors(NHIS_L, m, 3).map((x) => ({ label: short(x * 10000), value: NH.local({ income: x * 10000 }).total, href: nhisLocalUrl(x), on: x === m }))))}
 ${ad()}
 ${section('연소득별 지역가입자 보험료', `${NH.NHIS_ASOF} · 재산 없음 기준 · 원`, table(['연소득', '소득 보험료', '장기요양', '월 합계', '연 합계'], rows))}
@@ -4591,14 +4596,15 @@ ${section('요율 한눈에', NH.NHIS_ASOF, table(['항목', '기준'], [
   { cells: ['장기요양보험료율', `건강보험료 × ${pct(NH.CARE_RATE, 2)}`] },
   { cells: ['월 보험료 상한·하한', `${won(NH.PREMIUM_MAX)} · ${won(NH.PREMIUM_MIN)} (보수월액 약 ${manwon(Math.round(NH.WAGE_MAX / 10000) * 10000)} · 약 ${manwon(Math.round(NH.WAGE_MIN / 10000) * 10000)})`] },
   { cells: ['지역가입자 소득', `연소득 × ${pct(NH.HEALTH_RATE, 2)} ÷ 12 · 연소득 ${manwon(NH.LOCAL_MIN_INCOME)} 이하는 최저보험료 ${won(NH.LOCAL_MIN)}`] },
-  { cells: ['지역가입자 재산', `(재산과세표준 − 기본공제 ${manwon(NH.PROPERTY_DEDUCTION)})을 점수화 × ${NH.POINT_VALUE}원 (이 사이트는 근사표)`] },
+  { cells: ['지역가입자 재산', `(재산과세표준 − 기본공제 ${manwon(NH.PROPERTY_DEDUCTION)})을 재산등급표로 점수화 × ${NH.POINT_VALUE}원`] },
   { cells: ['자동차', '2024년 2월 부과분부터 제외'] },
 ]))}
 ${ad()}
 ${section('보수월액별 직장가입자 보험료', `${NH.NHIS_ASOF} · 원 · 회사가 절반을 냅니다 · 금액을 누르면 계산 흐름과 지역가입자 비교`, table(['보수월액', '건강보험 (근로자)', '장기요양 (근로자)', '근로자 합계', '회사 포함 총액'], empRows))}
 ${section('연소득별 지역가입자 보험료', `${NH.NHIS_ASOF} · 재산 없음 기준 · 전액 본인 부담 · 원`, table(['연소득', '소득 보험료', '장기요양', '월 합계', '연 합계'], locRows))}
-${section('지역가입자 재산 점수 (근사)', `재산과세표준에서 기본공제 ${manwon(NH.PROPERTY_DEDUCTION)}을 뺀 금액에 점수를 매기고 부과점수당 ${NH.POINT_VALUE}원을 곱합니다. <b>공단의 60등급표를 6단계로 줄인 근사치</b>라 구간 경계에서 실제와 차이가 납니다 · 원`, table(['재산과세표준', '부과점수 (근사)', '월 재산 보험료'], nhisPropertyRows(null)))}
-<div class="callout"><b>공단 모의계산이 정확합니다.</b> 특히 지역가입자 재산 점수는 60등급표를 그대로 적용해야 해서 이 사이트의 근사와 차이가 납니다. <a href="${NH.NHIS_URL}" target="_blank" rel="noopener">국민건강보험공단(nhis.or.kr)</a>의 '보험료 모의계산'이나 고객센터 1577-1000에서 확인하세요.</div>
+${section('재산이 있으면 더 내는 돈', `재산과세표준에서 기본공제 ${manwon(NH.PROPERTY_DEDUCTION)}을 뺀 금액을 등급표로 점수로 바꾸고 1점에 ${NH.POINT_VALUE}원을 곱합니다 · 장기요양보험료는 따로 · 원`, table(['재산과세표준', '부과점수', '월 재산 보험료'], nhisPropertyRows()))}
+<details class="fold"><summary><span>재산등급표 60등급 모두 보기</span><em>국민건강보험법 시행령 별표 4</em></summary>${table(['등급', '재산과세표준', '점수', '월 재산 보험료'], nhisGradeRows())}</details>
+<p class="sub" style="margin-top:8px">2027년 1월 2일에 고쳤습니다. 그전에는 등급을 여섯 단계로 줄여 셈해서 재산 보험료가 실제보다 훨씬 적게 나왔습니다. 전에 계산해 보셨다면 다시 넣어 보세요.</p>
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>급여명세서의 건강보험료가 왜 이 값과 다른가요?</b> 보수월액은 월급 전체가 아니라 비과세(식대 등)를 뺀 과세 급여입니다. 식대 20만원이 비과세라면 보수월액은 월급보다 20만원 적습니다. 또 매년 4월에 전년도 실제 보수로 정산해 추가 납부나 환급이 생깁니다.</p>
 <p><b>보수 외 소득이 있으면?</b> 직장가입자라도 이자·배당·임대 등 보수 외 소득이 연 2,000만원을 넘으면 초과분에 소득월액보험료를 따로 냅니다. 이 계산기에는 넣지 않았습니다.</p>
@@ -4614,7 +4620,7 @@ ${section('이어서 계산하기', null, list([
   { href: '/pension/', title: '국민연금 예상 수령액', sub: '내는 돈과 받는 돈' },
 ]))}
 ${NHIS_NOTE}`;
-  write(url, shell({ url, title: `건강보험료 계산기 — 직장·지역가입자 (${NH.NHIS_ASOF})`, desc: `${NH.NHIS_ASOF} 건강보험료율 ${pct(NH.HEALTH_RATE, 2)}와 장기요양 ${pct(NH.CARE_RATE, 2)}로 직장가입자 보수월액별 근로자·사업주 부담과 지역가입자 소득·재산 보험료를 계산합니다. 보수월액 200~1,000만원 표, 연소득 500~10,000만원 표, 재산 부과점수 근사표. 정확한 금액은 공단 모의계산에서 확인하세요.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/nhis.js'] }));
+  write(url, shell({ url, title: `건강보험료 계산기 — 직장·지역가입자 (${NH.NHIS_ASOF})`, desc: `${NH.NHIS_ASOF} 건강보험료율 ${pct(NH.HEALTH_RATE, 2)}와 장기요양 ${pct(NH.CARE_RATE, 2)}로 직장가입자 보수월액별 근로자·사업주 부담과 지역가입자 소득·재산 보험료를 계산합니다. 보수월액 200~1,000만원 표, 연소득 500~10,000만원 표, 재산 부과점수 60등급표. 정확한 금액은 공단 모의계산에서 확인하세요.`, body, nav: 'monthly', scripts: ['/js/engine.js', '/js/nhis.js'] }));
 }
 
 /* 숫자로 찾을 때 실제로 있는 쪽만 고르게 하는 금액 목록 — app.js 앞에 붙인다 */

@@ -35,7 +35,7 @@
     if (r.verdict === 'fail') {
       var loc = D.nhisLocal({ income: D.dependentLocalIncome(r), property: r.property.value });
       next.push('<b>피부양자에서 빠지면 지역가입자가 됩니다.</b> 이 소득과 재산으로 혼자 한 세대라면 건강보험료와 장기요양보험료를 합쳐 월 <b>' + D.won(loc.total) + '</b>쯤입니다(근로·연금소득은 50%만 반영'
-        + (loc.approx ? ', 재산 점수는 근사' : '') + '). 같은 세대에 다른 지역가입자가 있으면 합쳐서 매깁니다. <a href="/nhis/?t=local">지역가입자 보험료 계산 →</a>');
+        + '). 같은 세대에 다른 지역가입자가 있으면 합쳐서 매깁니다. <a href="/nhis/?t=local">지역가입자 보험료 계산 →</a>');
     } else if (r.verdict === 'check') {
       next.push('<b>부양요건만 남았습니다.</b> 가족관계와 다른 가족의 소득은 공단이 자료로 확인합니다. 누리집(nhis.or.kr)의 \'피부양자 취득 가능 여부 조회\'나 고객센터 1577-1000에서 확인하세요.');
     } else {

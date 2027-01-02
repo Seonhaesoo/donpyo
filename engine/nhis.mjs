@@ -12,15 +12,14 @@ import { RATES, YEAR } from '../data/rates.mjs';
  *     7.19%를 적용해 월 보험료 = 연소득 × 7.19% ÷ 12.
  *   재산: 재산과세표준(시가가 아니라 지방세 과세표준)에서 기본공제 1억원을 뺀 금액을
  *     재산등급표로 점수화하고, 부과점수당 금액 211.5원(2026년)을 곱한다.
- *     ※ 공단의 재산등급표는 60등급이지만 이 사이트는 이를 6단계로 줄인 근사식을 쓴다.
- *        구간 경계에서 실제 보험료와 차이가 날 수 있으므로 정확한 금액은
- *        국민건강보험공단 모의계산(https://www.nhis.or.kr)에서 확인해야 한다.
+ *     재산등급표는 시행령 별표 4의 60등급을 그대로 쓴다.
+ *   상한: 지역가입자 월별 보험료액은 직장 보험료 상한의 절반(2027년 4,715,790원, 고시 제2026-280호 제2조제2호).
  *   자동차는 2024년 2월 부과분부터 보험료 산정에서 빠졌다.
  *   장기요양보험료는 직장과 같이 건강보험료 × 13.14%.
  *
  * 각 보험료는 10원 미만 절사.
  * 미반영: 소득월액보험료(보수 외 소득 연 2,000만원 초과 직장가입자), 피부양자 자격,
- *   임의계속가입, 섬·벽지·농어촌·저소득 경감, 연말정산 정산분, 지역가입자 보험료 상한. */
+ *   임의계속가입, 섬·벽지·농어촌·저소득 경감, 연말정산 정산분, 살 집 대출(1세대 1주택·무주택) 재산 공제. */
 
 export const NHIS_URL = 'https://www.nhis.or.kr';
 /* 요율은 사이트 공통 data/rates.mjs 를 따른다 — 연봉·월급 페이지와 같은 값이어야 한다 */
@@ -32,25 +31,30 @@ export const PREMIUM_MIN = 20160;              /* 월 보험료 하한 (2026년,
 export const WAGE_MAX = Math.floor(PREMIUM_MAX / HEALTH_RATE);   /* 상한에 걸리는 보수월액 (표시용) */
 export const WAGE_MIN = Math.ceil(PREMIUM_MIN / HEALTH_RATE);    /* 하한에 걸리는 보수월액 (표시용) */
 export const POINT_VALUE = 211.5;              /* 지역가입자 부과점수당 금액 (2026년) */
+export const LOCAL_MAX = PREMIUM_MAX / 2;      /* 지역가입자 월 보험료 상한 */
 export const LOCAL_MIN = PREMIUM_MIN;          /* 지역가입자 최저보험료 = 월 보험료 하한 */
 export const LOCAL_MIN_INCOME = 3360000;       /* 연소득 336만원 이하 → 최저보험료 */
 export const PROPERTY_DEDUCTION = 100000000;   /* 재산 기본공제 1억원 */
 
-/* 재산 점수 근사표 — 공단 60등급표를 6단계로 줄인 값이라 정확한 금액은 공단 모의계산으로 확인해야 한다.
- * max 는 기본공제 1억원을 뺀 뒤의 금액 상한. */
-export const PROPERTY_TABLE = [
-  { max: 0, points: 0, from: 0, to: 100000000 },
-  { max: 50000000, points: 22, from: 100000000, to: 150000000 },
-  { max: 150000000, points: 60, from: 150000000, to: 250000000 },
-  { max: 300000000, points: 100, from: 250000000, to: 400000000 },
-  { max: 500000000, points: 150, from: 400000000, to: 600000000 },
-  { max: 800000000, points: 200, from: 600000000, to: 900000000 },
-  { max: Infinity, points: 250, from: 900000000, to: Infinity },
+/* 재산등급별 점수 — 국민건강보험법 시행령 별표 4 제3호의 60등급표. [기본공제를 뺀 재산금액 상한(만원), 점수], 마지막 60등급은 상한 없음.
+ * 2027-01-02 국가법령정보센터 별표 4의 검색 발췌(2018·2024년 개정본)와 등급별로 맞춰 봤고, 시행령 개정 이력에 그 뒤 이 표를 바꾼 것이 없다. 그 전에는 6단계로 줄인 표를 써서 재산 보험료가 실제의 몇 분의 1로 나왔다 */
+const GRADES = [
+  [450, 22], [900, 44], [1350, 66], [1800, 97], [2250, 122], [2700, 146], [3150, 171], [3600, 195], [4050, 219], [4500, 244],
+  [5020, 268], [5590, 294], [6220, 320], [6930, 344], [7710, 365], [8590, 386], [9570, 412], [10700, 439], [11900, 465], [13300, 490],
+  [14800, 516], [16400, 535], [18300, 559], [20400, 586], [22700, 611], [25300, 637], [28100, 659], [31300, 681], [34900, 706], [38800, 731],
+  [43200, 757], [48100, 785], [53600, 812], [59700, 841], [66500, 881], [74000, 921], [82400, 961], [91800, 1001], [103000, 1041], [114000, 1091],
+  [127000, 1141], [142000, 1191], [158000, 1241], [176000, 1291], [196000, 1341], [218000, 1391], [242000, 1451], [270000, 1511], [300000, 1571], [330000, 1641],
+  [363000, 1711], [399300, 1781], [439230, 1851], [483153, 1921], [531468, 1991], [584615, 2061], [643077, 2131], [707385, 2201], [778124, 2271],
+  [Infinity, 2341],
 ];
+export const PROPERTY_TABLE = [{ grade: 0, max: 0, points: 0, from: 0, to: PROPERTY_DEDUCTION }].concat(GRADES.map(([m, points], i) => ({
+  grade: i + 1, max: m * 10000, points,
+  from: PROPERTY_DEDUCTION + (i ? GRADES[i - 1][0] * 10000 : 0), to: PROPERTY_DEDUCTION + m * 10000,
+})));
 
 const floor10 = (n) => Math.floor((n + 1e-6) / 10) * 10;
 
-/* 재산과세표준 → 부과점수 (근사) */
+/* 재산과세표준 → 부과점수 */
 export function propertyPoints(property) {
   const net = Math.max(0, Math.round(property || 0) - PROPERTY_DEDUCTION);
   for (const row of PROPERTY_TABLE) if (net <= row.max) return row.points;
@@ -89,13 +93,13 @@ export function local(i = {}) {
   const points = propertyPoints(property);
   const propertyPart = floor10(points * POINT_VALUE);
   const propertyNet = Math.max(0, property - PROPERTY_DEDUCTION);
-  const health = incomePart + propertyPart;
+  const health = Math.min(LOCAL_MAX, incomePart + propertyPart);
   const care = longTerm(health);
   return {
     income, property, propertyNet, points, minimum,
     incomePart, propertyPart, health, care,
     total: health + care, annual: (health + care) * 12,
-    approx: points > 0,        /* 재산 점수를 쓴 계산은 근사 */
+    capped: incomePart + propertyPart > LOCAL_MAX,
   };
 }
 

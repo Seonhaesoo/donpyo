@@ -63,7 +63,7 @@ export function buildDependent(ctx) {
     return `<h3 class="dep-case">${c.title} — ${DP.DEP_VERDICT[r.verdict]}</h3>
 <p class="sub">${c.who}</p>
 ${table(['요건', '판정', '근거'], ex.map((x) => ({ cells: [x.title, BADGE(x.status), x.lines.join(' ')] })))}
-<p class="sub" style="margin-top:8px">${c.tail(r)}${loc ? ` 지역가입자가 되면 건강보험료와 장기요양보험료를 합쳐 월 ${won(loc.total)}쯤입니다(${loc.approx ? '재산 점수 근사 포함 · ' : ''}혼자 한 세대일 때의 어림).` : ''}</p>`;
+<p class="sub" style="margin-top:8px">${c.tail(r)}${loc ? ` 지역가입자가 되면 건강보험료와 장기요양보험료를 합쳐 월 ${won(loc.total)}쯤입니다(혼자 한 세대일 때의 어림).` : ''}</p>`;
   }).join('\n');
 
   const faq = [

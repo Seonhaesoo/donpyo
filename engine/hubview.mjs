@@ -71,7 +71,7 @@ export function ltvView({ price, area = 'seoul', town = '', first = false }) {
   if (ask) return { ask };
   const reg = area === 'seoul' || (area === 'gg' && LTV_REG.includes(town)), key = reg ? 'regulated' : area === 'gg' ? 'metro' : 'other';
   const x = ltvLimit(price, key, { firstHome: first }), where = area === 'seoul' ? '서울' : area === 'gg' ? (reg ? town : '그 밖의 경기·인천') : '지방';
-  const rows = lgRow(`집값의 ${pct(x.ratio, 0)}`, first ? '처음 사는 집' : '', num(x.raw)) + (x.capped ? lgRow('금액 한도', reg ? '집값 15억까지 6억 · 25억까지 4억 · 그 위 2억' : '수도권은 6억까지', num(x.cap), true) : '') + lgRow('내 돈으로 낼 돈', '세금과 복비는 따로', num(x.cash));
+  const rows = lgRow(`집값의 ${pct(x.ratio, 0)}`, first ? '처음 사는 집' : '', num(x.raw)) + (x.capped ? lgRow('금액 한도', '수도권·규제지역 · 집값 15억까지 6억 · 25억까지 4억 · 그 위 2억', num(x.cap), true) : '') + lgRow('내 돈으로 낼 돈', '세금과 복비는 따로', num(x.cash));
   const other = [['regulated', '규제지역'], ['metro', '수도권 비규제'], ['other', '지방']].map(([k, t]) => { const y = ltvLimit(price, k, { firstHome: first }); return lgRow(t, pct(y.ratio, 0) + (y.capped ? ` · ${money(y.cap)} 한도` : ''), money(y.limit), k === key); }).join('');
   return { label: `${where}, ${money(price)} 집이면`, text: money(x.limit), sub: (reg ? '규제지역이에요. ' : area === 'gg' ? '규제지역이 아니에요. ' : '') + `나머지 ${money(x.cash)}은 내 돈이 있어야 해요`, rows, other };
 }

@@ -37,7 +37,7 @@
     var tips = [];
     if (!p.eligible) tips.push('10년을 못 채우면 연금 대신 낸 돈에 이자를 붙여 한 번에 받아요. 모자란 기간을 나중에 채워 내면 연금으로 받을 수 있습니다.');
     else {
-      tips.push('회사 다니며 ' + years + '년 동안 내 월급에서 나간 돈은 ' + won(p.paidSelf) + '쯤이에요. 연금을 ' + Math.floor(p.monthsSelf / 12) + '년 ' + (p.monthsSelf % 12) + '개월 받으면 모두 돌려받습니다.');
+      tips.push('회사 다니며 ' + years + '년 동안 내 월급에서 나간 돈은 ' + won(p.paidSelf) + '쯤이에요(2025년까지의 보험료율 9%로 셈한 값이고, 2026년부터는 해마다 올라 더 냅니다). 연금을 ' + Math.floor(p.monthsSelf / 12) + '년 ' + (p.monthsSelf % 12) + '개월 받으면 모두 돌려받습니다.');
       if (shift < 0) tips.push('조기 수령은 평생 감액됩니다. 정상 개시 ' + normal + '세에 받으면 월 ' + won(D.pension({ avgIncome: income, years: years, birthYear: birth }).monthly) + '입니다.');
       if (shift > 0) tips.push('연기하는 동안은 받지 못하니 손익분기는 대략 80세 전후입니다. 정상 개시 ' + normal + '세에 받으면 월 ' + won(D.pension({ avgIncome: income, years: years, birthYear: birth }).monthly) + '입니다.');
     }

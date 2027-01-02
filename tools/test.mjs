@@ -942,7 +942,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
 }
 { /* 취득세·수당 계산기 (2026-12-26) */
   const V = await import('../engine/hubview.mjs'), a = (o) => V.acqView({ price: 5e8, ...o }).value;
-  ok(a({}) === 5500000 && a({ first: true }) === 3500000 && a({ homes: 2, regulated: true }) === 42000000 && a({ homes: 2 }) === 5500000 && a({ large: true }) === 6500000, '5억 취득세 1.1% · 생애최초 −200만 · 조정 2주택 8.4%', JSON.stringify([a({}), a({ first: true }), a({ homes: 2, regulated: true }), a({ large: true })]));
+  ok(a({}) === 5500000 && a({ first: true }) === 3500000 && a({ first: "plus" }) === 2500000 && a({ first: "plus", homes: 2 }) === 5500000 && a({ homes: 2, regulated: true }) === 42000000 && a({ homes: 2 }) === 5500000 && a({ large: true }) === 6500000, '5억 취득세 1.1% · 생애최초 −200만 · 조정 2주택 8.4%', JSON.stringify([a({}), a({ first: true }), a({ homes: 2, regulated: true }), a({ large: true })]));
   ok(V.otView({ monthly: 2090000, ext: 10, night: 4, holiday: 8 }).value === 290000 && V.otView({ monthly: 2090000 }).ask && V.otView({ monthly: 0, ext: 1 }).ask && V.acqView({ price: 0 }).ask, '시급 1만원: 연장 15만 + 야간 2만 + 휴일 12만');
 }
 { /* 연차수당·전세·재산세·종소세 계산기 (2026-12-26) — 표와 같은 값인지 */

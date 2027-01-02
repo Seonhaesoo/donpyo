@@ -114,7 +114,7 @@ export function carView({ price, down = 0, months, rate: r }) {
 export function acqView({ price, homes = 1, regulated = false, large = false, first = false }) {
   const ask = !(price > 0) ? '집값을 넣어 주세요' : price < 10000000 ? '집값은 만원 단위로 넣어 주세요. 5억이면 50,000' : unitHint(price / 10000, 10000000, 50000);
   if (ask) return { ask };
-  const of = (h, f) => acquisitionTax(price, { homes: h, regulated, large, firstHome: f && h === 1 }), x = of(homes, first), p = (v) => rateText(v).replace(/(\.\d\d)\d+%/, '$1%');
+  const of = (h, f) => acquisitionTax(price, { homes: h, regulated, large, firstHome: h === 1 && f }), x = of(homes, first), p = (v) => rateText(v).replace(/(\.\d\d)\d+%/, '$1%');
   return { label: `${money(price)} 집의 취득세`, value: x.total, sub: `집값의 ${(x.totalRate * 100).toFixed(2)}%예요. 잔금 치른 날부터 60일 안에 내요`,
     rows: lgRow('취득세', p(x.rate), num(x.tax)) + (x.cut ? lgRow('생애 처음이라 깎인 돈', first === 'plus' ? '최대 300만원' : '최대 200만원', '−' + num(x.cut)) : '') + lgRow('지방교육세', p(x.educRate), num(x.educ)) + (x.rural ? lgRow('농어촌특별세', p(x.ruralRate), num(x.rural)) : ''),
     ways: [[1, '한 채째'], [2, '두 채째'], [3, '세 채째'], [4, '네 채째부터']].map(([h, t]) => lgRow(t, p(of(h).rate), num(of(h, first).total), h === homes)).join('') };

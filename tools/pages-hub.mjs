@@ -63,7 +63,7 @@ export function acqCalc() {
   return wrap('acq', `${box('hb-price', '집값', '50,000', '만원')}
 ${picks('hb-price', [[30000, '3억'], [50000, '5억', true], [70000, '7억'], [90000, '9억'], [120000, '12억']])}
 ${seg('hb-homes', [['1', '한 채째'], ['2', '두 채째'], ['3', '세 채째'], ['4', '네 채째~']], '1', '이번에 사면 집이 몇 채')}
-<div class="hb-ticks">${tick('hb-first', '생애 처음 사는 집')}${tick('hb-large', '전용 85㎡ 넘음')}${tick('hb-reg', '조정대상지역')}</div>`, two(acqView({ price: 500000000 }), '무엇을 내나요', '몇 채째인지에 따라'));
+<div class="hb-ticks">${tick('hb-first', '생애 처음 사는 집')}${tick('hb-young', '생애 처음 · 40세 미만')}${tick('hb-large', '전용 85㎡ 넘음')}${tick('hb-reg', '조정대상지역')}</div>`, two(acqView({ price: 500000000 }), '무엇을 내나요', '몇 채째인지에 따라'));
 }
 export function otCalc() {
   return wrap('ot', `<div class="ye-grid ye-grid2">${box('hb-pay', '월급 (세전)', '300', '만원')}

@@ -157,6 +157,7 @@ const YE_RESULT_DATE = '2026-11-28';
 /* 2026-12-26: 2027년 장기요양보험료율 확정(13.90%) 반영, 날짜로 계산하는 퇴직금 */
 const CARE_DATE = '2026-12-26';
 const PAGE_LASTMOD = [
+  [/^\/(acquisition-tax\/(\d+\/)?|car-acquisition\/|maternity\/|property-tax\/|eitc\/|basic-pension\/|support\/|overseas-stock\/|irp\/|2027\/tax\/|updates\/)$/, '2027-01-02'],   /* 2026.12.31 공포된 지방세법·지방세특례제한법, 출산휴가급여 상한, 해가 바뀌어 낡은 말 */
   [/^\/(annual|rates|insurance|unemployment|hourly|salary|monthly|updates|method)\/$|^\/2027\/((rates|salary|monthly)\/)?$|^\/guide\/(unemployment-benefit|insurance-rates)\/$/, '2026-12-29'],   /* 2027년 고용보험 1.0%·실업급여 상한 */
   [/^\/(tools|finance-tax|family-loan|hometown|isa|sme-tax|coin-tax|work-hours|2027\/loan|raise|rent-raise|late-interest|refinance|margin|fuel|rent-yield|day-job|inherit-share|stock-profit|support|basic-living|car-acquisition|basic-pension|baby-2027|baby-benefit|carcost|parking|shorter-hours|discharge|didimdol|newborn-loan|beotimmok|maternity|lotto-tax|interest|parental-leave|electric|2027\/tax|2027|freelance|eitc|wolse|capgain|averaging|discount|irp|early-job|ordinary-wage|insurance|juhyu|wage|compound|updates|deposit|net|bokbi|ltv|retire|unemployment|salary|monthly|gift-tax|inheritance-tax)\/$/, '2026-12-27'],   /* 계산기 모음과 새 계산기 네 장 */
   [/^\/(loan|dsr|bokbi|monthly|annual|minimum-wage|rates)\/$|^\/dsr\/\d+\/$|^\/ltv\/(\d+\/)?$|^\/guide\/dsr\/$|^\/couple\/$/, CARE_DATE],   /* 허브 첫 화면에 계산기, 요율표에 2027년, 스트레스 금리를 지금 기준(3.0%p)으로 바로잡음 */
@@ -1098,7 +1099,7 @@ ${MIN_WAGE_HISTORY[YEAR + 1] ? `<a href="/minimum-wage/${YEAR + 1}/"><b>${YEAR +
 <a href="/gift-tax/"><b>증여세</b><span>자녀에게 1억 → <span class="num">${num(GT.giftTax(100000000, 'child').tax)}</span>원 · 배우자는 6억까지 0원</span></a>
 <a href="/bokbi/"><b>부동산 복비</b><span>5억 매매 → 최대 <span class="num">${num(RE.brokerage(500000000).fee)}</span>원 · 전세 2억 <span class="num">${num(RE.brokerage(200000000, 'rent').fee)}</span>원</span></a>
 <a href="/pyeong/"><b>평수 계산기</b><span>84㎡ → <span class="num">${PC.dec(PY.toPyeong(84))}</span>평 · 왜 34평형이라고 할까</span></a>
-<a href="/acquisition-tax/"><b>주택 취득세</b><span>5억 1주택 → <span class="num">${num(RE.acquisitionTax(500000000).total)}</span>원 · 생애최초는 200만원 감면</span></a>
+<a href="/acquisition-tax/"><b>주택 취득세</b><span>5억 1주택 → <span class="num">${num(RE.acquisitionTax(500000000).total)}</span>원 · 생애 처음이면 300만원까지 감면</span></a>
 <a href="/inheritance-tax/"><b>상속세</b><span>10억 → 배우자·자녀 있으면 <span class="num">0</span>원 · 자녀만이면 <span class="num">${num(IH.inheritTax(1000000000, { spouse: false, children: 1 }).tax)}</span>원</span></a>
 <a href="/income-tax/"><b>종합소득세</b><span>소득금액 5,000만 → <span class="num">${num(IC.incomeTax(50000000).total)}</span>원 · 3.3% 정산은 얼마</span></a>
 <a href="/property-tax/"><b>주택 재산세</b><span>공시가 5억 1주택 → 연 <span class="num">${num(PT.propertyTax(500000000).total)}</span>원 (7월·9월 반씩)</span></a>
@@ -1711,7 +1712,7 @@ ${section('무엇이 확정됐나', null, `<div class="doc">
 <p><b>국민연금 10%</b>: 2025년 3월 개정된 국민연금법에 따라 보험료율이 2026년 9.5%에서 2027년 10%로 오릅니다(근로자 ${pct(R2.pension, 2)}, 회사 같은 비율). 2033년 13%까지 매년 0.5%p씩 오르는 일정의 두 번째 해입니다. <a href="/2027/rates/">2027년 4대보험 요율표 →</a></p>
 <p><b>건강보험료율 7.19% 동결</b>: 보건복지부 건강보험정책심의위원회가 2026년 9월 8일 결정했습니다. 근로자 부담은 보수월액의 ${pct(R2.health, 3)} 그대로입니다.</p>
 <p><b>장기요양보험료율 ${pct(R2.care, 2)}</b>: 건강보험료에 곱하는 비율이 ${pct(R0.care, 2)}에서 오릅니다(소득 대비 0.9448% → 0.9994%). 2026년 12월 22일 국무회의에서 시행령이 의결됐고 2027년 1월분 보험료부터 적용됩니다. <a href="${SOURCES.care2027}" target="_blank" rel="noopener">보건복지부 발표</a></p>
-<p><b>고용보험료율 ${pct(R2.employment, 1)}</b>: 근로자와 회사가 각각 ${pct(R0.employment, 1)}에서 ${pct(R2.employment, 1)}로 오릅니다. 월급 300만원이면 한 달 ${won(p300.employment - p300a.employment)} 더 냅니다. 2026년 12월 29일 국무회의에서 의결돼 2027년 1월 1일부터 시행합니다. <a href="${SOURCES.moelEi2027}" target="_blank" rel="noopener">고용노동부 발표</a></p>
+<p><b>고용보험료율 ${pct(R2.employment, 1)}</b>: 근로자와 회사가 각각 ${pct(R0.employment, 1)}에서 ${pct(R2.employment, 1)}로 오릅니다. 월급 300만원이면 한 달 ${won(p300.employment - p300a.employment)}(식대 20만원이 들어 있으면 2,800원) 더 냅니다. 2026년 12월 29일 국무회의에서 의결돼 2027년 1월 1일부터 시행합니다. <a href="${SOURCES.moelEi2027}" target="_blank" rel="noopener">고용노동부 발표</a></p>
 <p><b>고용보험 가입은 월 80만원부터</b>: 한 달 60시간이던 기준이 월 보수 80만원으로 바뀝니다. 짧게 일해도 80만원을 넘으면 들어가고, 여러 곳에서 받은 돈을 합쳐 80만원이 넘으면 본인이 신청해 들 수 있습니다.</p>
 <p><b>실업급여</b>: 하루 하한액 ${won(U.dailyBenefit(1000000, 2027).lower)}, 상한액 ${won(U.upperOf(2027))}으로 오릅니다. <a href="/guide/unemployment-2027/">자세히</a></p>
 </div>`)}
@@ -2222,6 +2223,9 @@ const guideModified = (g) => g.modified || ((g.published || '2026-09-06') > '202
 
 /* 업데이트 기록 — 이용자에게 보이는 변경만, 최근 것부터. 글·요율을 고칠 때 맨 위에 한 줄 더한다 */
 const UPDATES = [
+  { date: '2027-01-02', text: '<a href="/acquisition-tax/">주택 취득세</a>에 생애 처음 집을 사는 40세 미만의 감면 300만원(2027년 1월 1일부터)을 넣었습니다. 전에는 200만원까지만 계산했습니다.' },
+  { date: '2027-01-02', text: '<a href="/car-acquisition/">자동차 취득세</a>의 전기차 감면을 140만원에서 2027년 금액 90만원으로 바꿨습니다.' },
+  { date: '2027-01-02', text: '<a href="/maternity/">출산휴가급여</a>를 2027년 상한(30일 225만원)으로 다시 계산했습니다.' },
   { date: '2026-12-29', text: '<a href="/guide/vat-period/">부가세 신고기간</a>을 새로 썼습니다. 이번 신고는 2027년 1월 25일 월요일까지입니다.' },
   { date: '2026-12-29', text: '<a href="/guide/tax-invoice/">전자세금계산서 발행 방법</a>을 새로 썼습니다. 12월분은 1월 10일이 일요일이라 11일까지입니다.' },
   { date: '2026-12-29', text: '서재에 <a href="/guide/insurance-conditions/">4대보험 가입조건</a>과 <a href="/guide/severance-conditions/">퇴직금 지급기준</a>을 새로 썼습니다. 알바와 일용직이 드는지, 받는지를 표로 볼 수 있습니다.' },
@@ -2686,7 +2690,7 @@ ${section(`연말정산 기간 — ${YEAR + 1}년 날짜별로 할 일`, `${YEAR
 ${section(`${YEAR} 연말정산 공제 항목 체크리스트`, `${YEAR}년 귀속 · 법제처 현행 소득세법·조세특례제한법 조문 기준 · 소득공제는 세율을 곱하기 전 소득에서, 세액공제는 계산된 세금에서 바로 뺍니다`, table(['항목', '공제율', '문턱 · 한도', '챙길 것'], [
   { cells: ['<b>신용카드 등</b><br>소득공제', '신용카드 15% · 체크카드·현금영수증 30% · 도서·신문·공연·박물관·미술관·영화·체육시설 30%(총급여 7천만원 이하) · 전통시장·대중교통 40%', `총급여 25%를 넘게 쓴 부분부터 · 한도 300만원(총급여 7천만원 이하)·250만원 · <b>${YEAR}년부터 20세 이하 자녀 1명 350만·275만원, 2명 이상 400만·300만원</b> · 전통시장·대중교통(7천만원 이하는 문화체육 포함) 추가 한도 200만원(7천만원 이하 300만원)`, '헬스장·수영장 이용료는 2025년 7월 사용분부터 30% 대상 · 문턱 아래 사용액은 신용카드분부터 채워집니다'] },
   { cells: ['<b>주택청약종합저축</b><br>소득공제', '납입액 40%', '총급여 7천만원 이하 무주택 세대주(또는 배우자) · 연 300만원 납입분까지 → 최대 120만원', '다음 해 2월 말까지 가입 은행에 무주택 확인서 제출 · 가입 5년 안에 해지하면 공제 뒤 납입액 누계의 6% 추징(사망·해외이주 등 예외)'] },
-  { cells: ['<b>연금저축 · IRP</b><br>세액공제', '15%(총급여 5,500만원 이하) · 12%', '연금저축 600만원, IRP 합쳐 900만원 → 최대 135만·108만원 + 지방소득세 10%', '12월 31일까지 들어간 돈만 올해분 · ISA 만기 자금을 연금계좌로 옮기면 옮긴 돈의 10%(300만원까지) 한도 추가'] },
+  { cells: ['<b>연금저축 · IRP</b><br>세액공제', '15%(총급여 5,500만원 이하) · 12%', '연금저축 600만원, IRP 합쳐 900만원 → 최대 135만·108만원 + 지방소득세 10%', '12월 31일까지 들어간 돈만 이번 정산분 · ISA 만기 자금을 연금계좌로 옮기면 옮긴 돈의 10%(300만원까지) 한도 추가'] },
   { cells: ['<b>의료비</b><br>세액공제', '15% · 미숙아·선천성이상아 20% · 난임시술 30%', '총급여 3%를 넘는 부분부터 · 부양가족 일반 의료비 연 700만원 한도, 본인·6세 이하·65세 이상·장애인·중증질환자는 한도 없음', '나이·소득과 관계없이 기본공제대상 가족의 의료비면 됩니다 · 맞벌이는 문턱이 낮은 쪽(총급여가 적은 쪽)에 모으면 유리'] },
   { cells: ['<b>월세</b><br>세액공제', '17%(총급여 5,500만원 이하) · 15%(8,000만원 이하)', '무주택 세대주 · 연 1,000만원까지 · 국민주택규모 또는 기준시가 4억원 이하 주택(오피스텔·고시원 포함)', `계약서 주소로 전입신고 · ${YEAR}년 지급분부터 다른 시·군·구에 사는 요건 갖춘 배우자도 공제(부부 합산 1,000만원)`] },
   { cells: ['<b>보장성 보험료</b><br>세액공제', '12% · 장애인전용 15%', '각각 연 100만원 납입분까지', '기본공제대상 가족을 피보험자로 한 보험'] },
@@ -2694,7 +2698,7 @@ ${section(`${YEAR} 연말정산 공제 항목 체크리스트`, `${YEAR}년 귀�
   { cells: ['<b>기부금</b><br>세액공제', '15% · 1,000만원 초과분 30%', '일반기부금은 소득금액의 30%(종교단체는 10%)까지', '연말까지 낸 것만 · 간소화에 안 뜨면 기부금 영수증'] },
   { cells: ['<b><a href="/hometown/">고향사랑 기부금</a></b><br>세액공제', '10만원까지 전액(지방소득세 포함) · 10만~20만원 40% · 20만원 초과 15%', '연 2,000만원까지', '답례품과 별개로 공제'] },
   { cells: ['<b>자녀</b><br>세액공제', `${kidFrom}~${kidTo}년생 1명 25만 · 2명 55만 · 셋째부터 1명당 40만원 추가`, `${YEAR}년 귀속은 9세 이상, 2017년생은 아동수당을 받아 제외(<a href="${SOURCES.ntsYearend2027}" target="_blank" rel="noopener">국세청</a>) · 올해 출산·입양하면 첫째 30만 · 둘째 50만 · 셋째 이상 70만원`, '출생신고한 아이를 회사 부양가족에 등록'] },
-  { cells: ['<b>결혼</b><br>세액공제', '1인 50만원(평생 1회)', `${YEAR}년 12월 31일까지 혼인신고 — 올해가 마지막`, '부부가 각각 50만원'] },
+  { cells: ['<b>결혼</b><br>세액공제', '1인 50만원(평생 1회)', `${YEAR}년 12월 31일까지 혼인신고한 부부가 마지막`, '부부가 각각 50만원'] },
   { cells: ['<b>표준세액공제</b>', '13만원', '보험료·의료비·교육비·기부금·월세 공제와 건강·고용보험료 등 특별소득공제를 신청하지 않을 때 대신', '항목별 공제가 적으면 이쪽이 유리 — 위 계산기가 자동으로 고릅니다'] },
 ]) + `<p class="sub">근거: <a href="${SOURCES.lawIncome}" target="_blank" rel="noopener">소득세법</a> 제59조의2(자녀)·제59조의3(연금계좌)·제59조의4(보험료·의료비·교육비·기부금·표준세액공제), <a href="${SOURCES.lawSpecialTax}" target="_blank" rel="noopener">조세특례제한법</a> 제126조의2(신용카드)·제87조(주택청약)·제95조의2(월세)·제58조(고향사랑)·제92조(혼인), <a href="${SOURCES.lawSpecialTaxDecree}" target="_blank" rel="noopener">같은 법 시행령</a> 제95조(월세 주택)·제121조의2(카드 한도 자녀 요건). 위 계산기는 전통시장·대중교통·문화체육 공제율과 추가 한도, 고향사랑 기부금, 의료비 700만원 한도는 따로 계산하지 않습니다.</p>`)}
 ${RATES[YEAR + 1] && YEAR_NOW > YEAR ? '' : section(`${YEAR}년 12월 31일까지 할 수 있는 것`, '공제는 대부분 "올해 낸 돈" 기준이라 해가 바뀌면 되돌릴 수 없습니다', `<div class="doc">
@@ -3116,7 +3120,7 @@ const ACQ_NOTE = `<p class="note">지방세법 제11조·제13조의2 기준 주
 
 function acqPage(m) {
   const P = m * 10000, url = acqUrl(m);
-  const a = RE.acquisitionTax(P), aL = RE.acquisitionTax(P, { large: true }), aF = RE.acquisitionTax(P, { firstHome: true });
+  const a = RE.acquisitionTax(P), aL = RE.acquisitionTax(P, { large: true }), aF = RE.acquisitionTax(P, { firstHome: true }), aY = RE.acquisitionTax(P, { firstHome: 'plus' });
   const a2 = RE.acquisitionTax(P, { homes: 2, regulated: true }), a2L = RE.acquisitionTax(P, { homes: 2, regulated: true, large: true });
   const a3 = RE.acquisitionTax(P, { homes: 3, regulated: true }), a3L = RE.acquisitionTax(P, { homes: 3, regulated: true, large: true });
   const a3n = RE.acquisitionTax(P, { homes: 3 });
@@ -3126,9 +3130,9 @@ function acqPage(m) {
 ${crumb([['/acquisition-tax/', '취득세'], [null, manwon(P)]])}
 <h1 class="title">${manwon(P)} 주택 취득세</h1>
 <p class="meta">집 한 채를 살 때 · 60일 안에 내요</p>
-${lead(`${manwon(P)}짜리 집을 사면 취득세율은 ${rateTxt(a.rate)}${a.rate > 0.01 && a.rate < 0.03 ? '(6억 초과 9억 이하 사잇값)' : ''}이고 취득세는 ${won(a.tax)}, 여기에 지방교육세 ${rateTxt(a.educRate)} ${won(a.educ)}을 더해 ${won(a.total)}입니다. 전용면적 85㎡를 넘으면 농어촌특별세 0.2% ${won(aL.rural)}이 더 붙어 ${won(aL.total)}이 되고, ${aF.cut ? `생애최초로 집을 사는 사람은 취득세에서 최대 200만원을 빼 ${won(aF.total)}만 냅니다.` : '취득가액이 12억원을 넘어 생애최초 감면은 받지 못합니다.'}`)}
+${lead(`${manwon(P)}짜리 집을 사면 취득세율은 ${rateTxt(a.rate)}${a.rate > 0.01 && a.rate < 0.03 ? '(6억 초과 9억 이하 사잇값)' : ''}이고 취득세는 ${won(a.tax)}, 여기에 지방교육세 ${rateTxt(a.educRate)} ${won(a.educ)}을 더해 ${won(a.total)}입니다. 전용면적 85㎡를 넘으면 농어촌특별세 0.2% ${won(aL.rural)}이 더 붙어 ${won(aL.total)}이 되고, ${aF.cut ? `생애최초로 집을 사는 사람은 취득세에서 최대 200만원을 빼 ${won(aF.total)}, 40세 미만이면 최대 300만원을 빼 ${won(aY.total)}만 냅니다.` : '취득가액이 12억원을 넘어 생애최초 감면은 받지 못합니다.'}`)}
 ${hero({ label: '취득세 합계 (1주택 · 85㎡ 이하)', value: a.total, sub: `취득세 ${rateTxt(a.rate)} + 지방교육세 ${rateTxt(a.educRate)} = ${rateTxt(a.totalRate)} · 85㎡ 초과 ${won(aL.total)}` })}
-${led('계산 흐름', '원', [['취득가액', num(P)], [`취득세 ${rateTxt(a.rate)}`, num(a.tax), a.rate > 0.01 && a.rate < 0.03 ? `(${short(P)} × 2/3억 − 3)%` : ''], [`지방교육세 ${rateTxt(a.educRate)}`, '+' + num(a.educ), '취득세율의 1/10'], ['농어촌특별세 (85㎡ 이하)', '0', '85㎡ 초과면 0.2% = ' + won(aL.rural)], ['합계', num(a.total)]].concat(aF.cut ? [['생애최초 감면 시', num(aF.total), `취득세 −${won(aF.cut)} (12억원 이하)`]] : []))}
+${led('계산 흐름', '원', [['취득가액', num(P)], [`취득세 ${rateTxt(a.rate)}`, num(a.tax), a.rate > 0.01 && a.rate < 0.03 ? `(${short(P)} × 2/3억 − 3)%` : ''], [`지방교육세 ${rateTxt(a.educRate)}`, '+' + num(a.educ), '취득세율의 1/10'], ['농어촌특별세 (85㎡ 이하)', '0', '85㎡ 초과면 0.2% = ' + won(aL.rural)], ['합계', num(a.total)]].concat(aF.cut ? [['생애최초 감면 시', num(aF.total), `취득세 −${won(aF.cut)} (12억원 이하)`], ['생애최초 · 40세 미만', num(aY.total), `취득세 −${won(aY.cut)} (2027년부터)`]] : []))}
 ${section('주택 수·지역·면적별', `${manwon(P)} 기준 · 세율은 취득세 + 지방교육세 + 농어촌특별세 합계`, table(['조건', '85㎡ 이하', '85㎡ 초과'], [
   { cls: 'on', cells: ['1주택 · 비조정 2주택', `${rateTxt(a.totalRate)} · ${num(a.total)}`, `${rateTxt(aL.totalRate)} · ${num(aL.total)}`] },
   { cells: ['조정대상지역 2주택 · 비조정 3주택 (8%)', `${rateTxt(a2.totalRate)} · ${num(a2.total)}`, `${rateTxt(a2L.totalRate)} · ${num(a2L.total)}`] },
@@ -3138,7 +3142,7 @@ ${section('금액이 바뀌면', '1주택 · 85㎡ 이하 합계', chips(neighbo
 ${ad()}
 ${section('알아두면 좋은 것', null, `<div class="doc">
 <p><b>6억~9억 구간은 세율이 조금씩 올라갑니다.</b> 6억원까지 1%, 9억원 초과 3%인데 그 사이는 (취득가액 × 2/3억 − 3)%로 6억 1%에서 9억 3%까지 연속으로 올라갑니다. 7억이면 1.6667%, 7.5억이면 2%, 8억이면 2.3333%입니다. 6억 바로 아래와 바로 위의 세금 차이가 크지 않으니 가격 흥정 때 참고하세요.</p>
-<p><b>생애최초 감면.</b> 본인과 배우자가 집을 가진 적이 없고 취득가액이 12억원 이하면 취득세에서 200만원까지 빼 줍니다(소득 요건 없음). 취득 후 3개월 안에 전입하고 3년 이상 살아야 하며, 감면 신청은 취득세 신고 때 합니다.</p>
+<p><b>생애최초 감면.</b> 본인과 배우자가 집을 가진 적이 없고 취득가액이 12억원 이하면 취득세에서 200만원까지 빼 줍니다(소득 요건 없음). <b>2027년 1월 1일부터 40세 미만이면 300만원까지</b>입니다. 나이와 상관없이 인구감소지역의 집, 전용 60㎡ 이하이면서 3억원(수도권 6억원) 이하인 빌라·도시형 생활주택·오피스텔도 300만원까지예요. 산 날부터 3년 안에 팔거나 증여하거나 세를 놓으면 깎아 준 세금을 다시 냅니다. 2028년 12월 31일까지 산 집이 대상이고, 감면 신청은 취득세 신고 때 합니다(<a href="https://www.law.go.kr/법령/지방세특례제한법/제36조의3" target="_blank" rel="noopener">지방세특례제한법 제36조의3</a>).</p>
 <p><b>일시적 2주택.</b> 이사 때문에 잠깐 2주택이 되는 경우 종전 주택을 3년 안에 팔면 1주택 세율로 냅니다. 처분 기한을 넘기면 중과세율과의 차액에 가산세가 붙습니다.</p>
 <p><b>증여·상속 취득은 다릅니다.</b> 무상 취득은 3.5%(증여, 조정대상지역 3억원 이상 다주택자 12%), 상속 2.8%가 기준이고 취득가액은 시가인정액입니다.</p>
 </div>`)}
@@ -3163,7 +3167,9 @@ ${section('세율표', '주택 유상취득', table(['조건', '취득세', '지
   { cells: ['조정대상지역 2주택 · 비조정 3주택', '8%', '0.4%', '0.6%'] },
   { cells: ['조정대상지역 3주택 이상 · 비조정 4주택 이상', '12%', '0.4%', '1.0%'] },
   { cells: ['생애최초 (12억 이하)', '위 세율에서 최대 200만원 감면', '', ''] },
+  { cells: ['생애최초 · 40세 미만 (2027년부터)', '위 세율에서 최대 300만원 감면', '', ''] },
 ]))}
+${section('생애 처음 집을 산다면', '2027년 1월 1일부터 산 집', `<div class="doc"><p><b>생애최초 감면.</b> 본인과 배우자가 집을 가진 적이 없고 취득가액이 12억원 이하면 취득세에서 200만원까지 빼 줍니다(소득 요건 없음). <b>2027년 1월 1일부터 40세 미만이면 300만원까지</b>입니다. 나이와 상관없이 인구감소지역의 집, 전용 60㎡ 이하이면서 3억원(수도권 6억원) 이하인 빌라·도시형 생활주택·오피스텔도 300만원까지예요. 산 날부터 3년 안에 팔거나 증여하거나 세를 놓으면 깎아 준 세금을 다시 냅니다. 2028년 12월 31일까지 산 집이 대상이고, 감면 신청은 취득세 신고 때 합니다(<a href="https://www.law.go.kr/법령/지방세특례제한법/제36조의3" target="_blank" rel="noopener">지방세특례제한법 제36조의3</a>).</p></div>`)}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>취득세는 언제 내나요?</b> 잔금일(취득일)부터 60일 안에 시·군·구청 세무과나 위택스로 신고·납부합니다. 보통 등기 법무사가 대행하며, 등기 접수 전에 납부 영수증이 필요합니다.</p>
 <p><b>분양 아파트는요?</b> 분양가에 옵션(발코니 확장 등)을 더한 금액이 취득가액이고, 잔금을 치르고 입주하는 시점이 취득일입니다. 세율은 같습니다.</p>
@@ -3171,7 +3177,7 @@ ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>85㎡는 몇 평인가요?</b> 약 ${PC.dec(PY.toPyeong(85))}평입니다. 매물에 적힌 평형은 공용면적까지 더한 말이라 전용면적과 다릅니다. <a href="/pyeong/">평수 계산기</a></p>
 </div>`)}
 ${ACQ_NOTE}`;
-  write('/acquisition-tax/', shell({ url: '/acquisition-tax/', title: `주택 취득세 계산기 — 1주택·다주택·생애 처음, 얼마 내나 (${YEAR}년)`, desc: '집값과 몇 채째인지만 고르면 취득세와 지방교육세가 나와요. 1억원부터 30억원까지 아파트·주택 취득세를 1주택 사잇값 세율, 85㎡ 초과 농특세, 조정대상지역 2주택 8%·3주택 12%, 생애최초 200만원 감면까지 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
+  write('/acquisition-tax/', shell({ url: '/acquisition-tax/', title: `주택 취득세 계산기 — 1주택·다주택·생애 처음, 얼마 내나 (${YEAR}년)`, desc: '집값과 몇 채째인지만 고르면 취득세와 지방교육세가 나와요. 1억원부터 30억원까지 아파트·주택 취득세를 1주택 사잇값 세율, 85㎡ 초과 농특세, 조정대상지역 2주택 8%·3주택 12%, 생애 처음이면 200만원(40세 미만 300만원) 감면까지 계산했습니다.', body, nav: 'loan', scripts: ['/js/engine.js', '/js/hub.js'] }));
 }
 
 /* ---------- 예금 이자 ---------- */
@@ -3378,7 +3384,7 @@ ${INC_NOTE}`;
 /* ---------- 주택 재산세 ---------- */
 const PROP = [10000, 15000, 20000, 25000, 30000, 40000, 50000, 60000, 70000, 80000, 90000, 100000, 120000, 150000, 200000, 300000];
 const propUrl = (m) => `/property-tax/${m}/`;
-const PROP_NOTE = `<p class="note">지방세법의 주택분 재산세 기준입니다. 1세대 1주택 공정시장가액비율 특례(43~45%)와 특례세율은 해마다 시행령·법 개정으로 정해지므로 올해 적용 여부를 고지서로 확인하세요. 세부담상한(전년 대비 105~130%), 지역자원시설세, 종합부동산세(1주택 공시가 12억 초과)는 <a href="/jongbu/">종부세 계산기</a>에서 따로 계산합니다. <a href="/method/">계산 기준 보기</a></p>`;
+const PROP_NOTE = `<p class="note">지방세법의 주택분 재산세 기준입니다. 공시가 9억원 이하 1주택 특례세율은 2029년까지 이어집니다(지방세법 2026년 12월 31일 개정). 1주택 공정시장가액비율 43~45%는 시행령에 2026년분까지만 정해져 있어, 여기 금액은 2026년 비율로 계산했습니다. 2027년 비율이 나오면 고칩니다. 세부담상한(전년 대비 105~130%), 지역자원시설세, 종합부동산세(1주택 공시가 12억 초과)는 <a href="/jongbu/">종부세 계산기</a>에서 따로 계산합니다. <a href="/method/">계산 기준 보기</a></p>`;
 
 function propPage(m) {
   const P = m * 10000, a = PT.propertyTax(P), b2 = PT.propertyTax(P, { oneHome: false }), url = propUrl(m);
@@ -3422,7 +3428,7 @@ ${section('세율표', '주택분 · 과세표준 기준', table(['과세표준'
 ]))}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>왜 두 번 나오나요?</b> 주택분 재산세는 7월과 9월에 절반씩 나눠 고지합니다(본세 20만원 이하는 7월 한 번). 건물과 토지를 따로 매기던 방식의 흔적입니다.</p>
-<p><b>1주택 특례는 계속되나요?</b> 공정시장가액비율 43~45%와 특례세율은 법·시행령으로 해마다 정합니다. 최근 몇 년은 계속 연장됐지만 올해 고지서로 확인하는 편이 안전합니다.</p>
+<p><b>1주택 특례는 계속되나요?</b> 공시가 9억원 이하 집에 매기는 낮은 세율은 2029년까지 이어집니다. 공정시장가액비율 43~45%는 2026년분까지만 정해져 있어, 2027년 비율은 새 시행령이 나와야 알 수 있습니다.</p>
 <p><b>재산세와 종부세는 다른가요?</b> 재산세는 지방세로 모든 주택에, 종합부동산세는 국세로 공시가격 12억원(1주택) 초과분에만 12월에 따로 부과됩니다.</p>
 </div>`)}
 ${PROP_NOTE}`;
@@ -3958,17 +3964,17 @@ ${inp('ei-kids', '18세 미만 부양자녀 수', 1)}
 <div id="ei-tips"></div>
 <details class="fold"><summary><span>어떻게 계산했나</span><em>원 · 연 1회</em></summary><div class="ledger"><div id="ei-rows"></div></div></details>
 <p class="sub" style="margin-top:8px"><a id="ei-link" href="${eitcUrl('one', 1500)}">총급여 1,500만원 홑벌이 표로 →</a></p>
-${section('2026년 상반기분은 12월 17일에 나왔어요', '9월에 반기 신청한 분 · 110만 가구, 평균 49만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>홈택스에서 「심사진행상황」 보기</b><p>장려금·연말정산·전자기부금 → 근로장려금 반기 신청 → 심사진행상황 조회. 전화는 1544-9944입니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>아직 심사 중이면 12월 30일까지</b><p>법에서 정한 지급 기한이 12월 30일입니다.</p></div></li><li><i aria-hidden="true">3</i><div><b>안 들어왔다면 미뤄졌을 수 있어요</b><p>상반기분이 15만원보다 적거나 나중에 돌려줘야 할 것 같으면 2027년 6월에 한꺼번에 정산합니다. 떨어진 것은 아니에요.</p></div></li></ol><p class="note">1년 치 예상 금액의 35%만 먼저 준 것이고, 나머지는 2027년 6월에 정산합니다. <a href="https://www.intn.co.kr/news/articleView.html?idxno=3001054" target="_blank" rel="noopener">국세신문 보도</a></p>`)}
+${section('2026년 상반기분은 12월 17일에 나왔어요', '9월에 반기 신청한 분 · 110만 가구, 평균 49만원', `<ol class="steps wk-steps"><li><i aria-hidden="true">1</i><div><b>홈택스에서 「심사진행상황」 보기</b><p>장려금·연말정산·전자기부금 → 근로장려금 반기 신청 → 심사진행상황 조회를 누릅니다.</p></div></li><li><i aria-hidden="true">2</i><div><b>아직 못 받았다면 전화로 확인하기</b><p>법에서 정한 지급 기한 12월 30일이 지났습니다. 1544-9944에 물어보세요.</p></div></li><li><i aria-hidden="true">3</i><div><b>6월로 미뤄졌을 수 있어요</b><p>상반기분이 15만원보다 적거나 나중에 돌려줘야 할 것 같으면 2027년 6월에 한꺼번에 정산합니다. 떨어진 것은 아니에요.</p></div></li></ol><p class="note">1년 치 예상 금액의 35%만 먼저 준 것이고, 나머지는 2027년 6월에 정산합니다. <a href="https://www.intn.co.kr/news/articleView.html?idxno=3001054" target="_blank" rel="noopener">국세신문 보도</a></p>`)}
 ${section('2027년에 번 돈부터 더 받아요', '2028년 5월 신청분, 반기 신청은 2027년 9월부터 · 자녀장려금은 그대로', table(['가구 유형', '최대 금액', '소득 기준'], EITC_TYPES.map((t) => { const T = EI.TYPES[t], N = EI.typeAt(t, 2027); return { cells: [T.label, `${manwon(T.max)} → <b>${manwon(N.max)}</b>`, `${manwon(T.limit)} → <b>${manwon(N.limit)}</b> 미만`] }; })) + `<p class="note"><a href="https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292831" target="_blank" rel="noopener">조세특례제한법(법률 제22152호, 2026년 12월 22일 공포)</a> 제100조의3·제100조의5. 그전에 번 돈은 예전 기준으로 계산합니다(부칙 제61조).</p>`)}
 ${section('가구 유형별 산정 구간', `${EI.EITC_ASOF} · 총급여액 등 기준`, table(['가구 유형', '점증 (비례)', '최대 지급', '점감', '대상 아님'], EITC_TYPES.map((t) => { const T = EI.TYPES[t]; return { cells: [`<a href="${eitcUrl(t)}">${T.label}</a>`, `${manwon(T.phaseIn)} 미만`, `${manwon(T.phaseIn)}~${manwon(T.flatTo)} · <b>${manwon(T.max)}</b>`, `${manwon(T.flatTo)}~${manwon(T.limit)}`, `${manwon(T.limit)} 이상`] }; })))}
 ${ad()}
 <details class="fold"><summary><span>총급여별 근로장려금 표</span><em>500만~4,300만원</em></summary>${table(['총급여액 등', '단독', '홑벌이', '맞벌이'], gridRows)}</details>
 ${section('자녀장려금', '18세 미만 부양자녀 1명당 · 총급여 홑벌이 2,100만원·맞벌이 2,500만원 미만이면 100만원, 7,000만원까지 점감 (최소 50만원)', table(['총급여액 등', '홑벌이 1명', '맞벌이 1명', '홑벌이 2명', '맞벌이 2명'], ctcRows))}
-${section('신청·지급 일정', '2027년 (2026년에 번 돈)', table(['구분', '신청 기간', '지급', '비고'], [
-  { cells: ['정기 신청', '5월 1일 ~ 5월 31일', '8월 말', '근로·사업·종교인소득 모두'] },
+${section('신청·지급 일정', '2027년 달력', table(['구분', '신청 기간', '지급', '비고'], [
+  { cells: ['반기 신청 (2026년 하반기분)', '3월 1일 ~ 3월 15일', '6월 말', '근로소득만 · 1년 치로 정산'] },
+  { cells: ['정기 신청 (2026년에 번 돈)', '5월 1일 ~ 5월 31일', '8월 말', '근로·사업·종교인소득 모두'] },
   { cells: ['기한 후 신청', '6월 1일 ~ 11월 30일', '신청 후 4개월 안', '산정액의 5% 감액'] },
-  { cells: ['반기 신청 (상반기분)', '9월 1일 ~ 9월 15일', '12월 말', '근로소득만 · 산정액의 35%'] },
-  { cells: ['반기 신청 (하반기분)', '다음 해 3월 1일 ~ 3월 15일', '6월 말', '연간 산정액에서 정산'] },
+  { cells: ['반기 신청 (2027년 상반기분)', '9월 1일 ~ 9월 15일', '12월 말', '근로소득만 · 산정액의 35%'] },
 ], { cards: true }))}
 ${section('자주 묻는 것', null, `<div class="doc">
 <p><b>안내문을 못 받았는데 신청할 수 있나요?</b> 요건이 되면 홈택스·손택스 '장려금 신청'에서 직접 할 수 있습니다. 안내문은 국세청이 파악한 자료로 보내는 것이라 이직·소득 변동이 있으면 빠질 수 있습니다.</p>

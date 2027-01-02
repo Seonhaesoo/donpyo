@@ -54,7 +54,7 @@ export function homeRate(price) {
   return 0.03;
 }
 
-/* opts: { homes: 취득 후 보유 주택 수(1~), regulated: 조정대상지역, large: 전용 85㎡ 초과, firstHome: 생애최초 감면 } */
+/* opts: { homes: 취득 후 보유 주택 수(1~), regulated: 조정대상지역, large: 전용 85㎡ 초과, firstHome: 생애최초 감면 200만원, 'plus' 면 300만원(40세 미만·인구감소지역·60㎡ 이하 소형 — 지방세특례제한법 제36조의3, 2027.1.1 이후 취득) } */
 export function acquisitionTax(price, opts = {}) {
   const homes = opts.homes || 1, reg = !!opts.regulated, large = !!opts.large;
   let rate, heavy = 0;
@@ -67,7 +67,7 @@ export function acquisitionTax(price, opts = {}) {
   const educ = Math.floor(price * educRate);
   const rural = Math.floor(price * ruralRate);
   let cut = 0;
-  if (opts.firstHome && !heavy && price <= 1200000000) cut = Math.min(tax, 2000000);
+  if (opts.firstHome && !heavy && price <= 1200000000) cut = Math.min(tax, opts.firstHome === 'plus' ? 3000000 : 2000000);
   const total = tax - cut + educ + rural;
   return { price, homes, regulated: reg, large, rate, heavy, tax, educRate, educ, ruralRate, rural, cut, total, totalRate: total / price };
 }

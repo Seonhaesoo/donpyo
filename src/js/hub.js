@@ -32,7 +32,7 @@
     prop: function () { var v = D.propView({ price: Math.max(0, man('hb-price')), oneHome: pick('hb-one') === '1' }); if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); } },
     inc: function () { var v = D.incView({ revenue: Math.max(0, man('hb-rev')), exp: D.numOf($('hb-exp')), paid: $('hb-paid').checked }); if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); } },
     acq: function () {
-      var v = D.acqView({ price: Math.max(0, man('hb-price')), homes: +pick('hb-homes'), regulated: $('hb-reg').checked, large: $('hb-large').checked, first: $('hb-first').checked });
+      var v = D.acqView({ price: Math.max(0, man('hb-price')), homes: +pick('hb-homes'), regulated: $('hb-reg').checked, large: $('hb-large').checked, first: $('hb-young').checked ? 'plus' : $('hb-first').checked });
       if (show(v, num(v.value), '원')) { set('hb-rows', v.rows); set('hb-ways', v.ways); }
     },
     ot: function () {

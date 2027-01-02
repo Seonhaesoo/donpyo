@@ -110,13 +110,13 @@ export function carView({ price, down = 0, months, rate: r }) {
     ways: [12, 24, 36, 48, 60, 72].map((n) => lgRow(`${n}개월`, `이자 ${money(int(n))}`, num(pay(n)), n === months)).join('') };
 }
 
-/* 주택 취득세 — homes: 이번에 사는 집까지 몇 채, regulated: 조정대상지역, large: 전용 85㎡ 초과, first: 생애최초 */
+/* 주택 취득세 — homes: 이번에 사는 집까지 몇 채, regulated: 조정대상지역, large: 전용 85㎡ 초과, first: 생애최초(200만원, 'plus' 면 300만원) */
 export function acqView({ price, homes = 1, regulated = false, large = false, first = false }) {
   const ask = !(price > 0) ? '집값을 넣어 주세요' : price < 10000000 ? '집값은 만원 단위로 넣어 주세요. 5억이면 50,000' : unitHint(price / 10000, 10000000, 50000);
   if (ask) return { ask };
   const of = (h, f) => acquisitionTax(price, { homes: h, regulated, large, firstHome: f && h === 1 }), x = of(homes, first), p = (v) => rateText(v).replace(/(\.\d\d)\d+%/, '$1%');
   return { label: `${money(price)} 집의 취득세`, value: x.total, sub: `집값의 ${(x.totalRate * 100).toFixed(2)}%예요. 잔금 치른 날부터 60일 안에 내요`,
-    rows: lgRow('취득세', p(x.rate), num(x.tax)) + (x.cut ? lgRow('생애 처음이라 깎인 돈', '최대 200만원', '−' + num(x.cut)) : '') + lgRow('지방교육세', p(x.educRate), num(x.educ)) + (x.rural ? lgRow('농어촌특별세', p(x.ruralRate), num(x.rural)) : ''),
+    rows: lgRow('취득세', p(x.rate), num(x.tax)) + (x.cut ? lgRow('생애 처음이라 깎인 돈', first === 'plus' ? '최대 300만원' : '최대 200만원', '−' + num(x.cut)) : '') + lgRow('지방교육세', p(x.educRate), num(x.educ)) + (x.rural ? lgRow('농어촌특별세', p(x.ruralRate), num(x.rural)) : ''),
     ways: [[1, '한 채째'], [2, '두 채째'], [3, '세 채째'], [4, '네 채째부터']].map(([h, t]) => lgRow(t, p(of(h).rate), num(of(h, first).total), h === homes)).join('') };
 }
 /* 연장·야간·휴일 수당 — monthly: 통상임금(월, 209시간), 한 달 시간. 근로기준법 제56조. 휴일은 하루 8시간까지로 본다 */

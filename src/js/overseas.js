@@ -10,7 +10,7 @@
     var g = man('os-gain'), L = Math.abs(man('os-loss')), H = Math.abs(man('os-harvest'));
     var p = D.overseasPlan(g, L, H), t = p.now;
     $('os-result').textContent = D.num(t.total);
-    $('os-sub').textContent = t.total ? '과세표준 ' + won(t.base) + ' × 22% (양도소득세 ' + won(t.tax) + ' + 지방소득세 ' + won(t.local) + ')' : (g <= 0 ? '올해는 손실이 더 커서 낼 세금이 없습니다' : '250만원 공제 안이라 세금이 없습니다');
+    $('os-sub').textContent = t.total ? '과세표준 ' + won(t.base) + ' × 22% (양도소득세 ' + won(t.tax) + ' + 지방소득세 ' + won(t.local) + ')' : (g <= 0 ? '손실이 더 커서 낼 세금이 없습니다' : '250만원 공제 안이라 세금이 없습니다');
     var tips = [];
     if (L && t.total) tips.push('손실 <b>' + won(L) + '</b>을 올해 안에 확정하면 세금이 <b>' + won(p.afterLoss.total) + '</b>으로 ' + won(p.saveByLoss) + ' 줄어듭니다.');
     if (t.total && p.needLoss) tips.push('세금을 0원으로 만들려면 손실 <b>' + won(p.needLoss) + '</b>을 더 확정해야 합니다(이익이 250만원 이하가 되도록).');

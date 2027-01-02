@@ -65,8 +65,8 @@ export function pensionSaving({ gross, save, irp, young = false }) {
 /* 조기재취업수당 — 고용보험법 제64조: 소정급여일수 절반 이상 남기고 재취업, 구직급여일액 × 남은 일수 ÷ 2 */
 export const earlyJob = ({ daily, days, left }) => ({ ok: left * 2 >= days, amount: Math.floor(daily * left / 2) });
 
-/* 출산전후휴가 급여 — 근로기준법 제74조④(첫 60일, 다태아 75일은 회사가 유급), 고용보험법 제76조(우선지원대상기업은 전 기간, 그 밖은 60·75일 뒤 30·40·45일), 상한 고시 2026년 30일 220만원 */
-export const MAT_CAP = 2200000;
+/* 출산전후휴가 급여 — 근로기준법 제74조④(첫 60일, 다태아 75일은 회사가 유급), 고용보험법 제76조(우선지원대상기업은 전 기간, 그 밖은 60·75일 뒤 30·40·45일), 상한 고시 제2026-118호(2026.12.30) 2027년 90일 675만원 = 30일 225만원 (2026년 220만원) */
+export const MAT_CAP = 2250000;
 export function maternity({ wage, days = 90, big = false }) {
   const paid = days === 120 ? 75 : 60, rows = [];
   let gov = 0, firm = 0;
@@ -235,12 +235,12 @@ export function livingAid({ n = 1, area = 1, work = 0, etc = 0, rent = 0, deposi
   const own = Math.max(0, income - live) * 0.3, home = real > 0 && income <= house ? Math.max(10000, Math.min(std, real) - own) : 0;
   return { income, live: Math.max(0, live - income), home: Math.round(home), std, caps: { live, medical: cap(40), house, edu: cap(50) } };
 }
-/* 자동차 취득세 — 지방세법 제12조①2, 지방세특례제한법 제22조의2(다자녀)·제66조(전기 ~2026, 수소 ~2027)·제67조(경차 ~2027). 겹치면 큰 것 하나(제180조).
-   전기차 2027년 90만원 안은 2026.12.21 행안위 의결, 본회의 전 */
-export const CARBUY = { rate: { car: 0.07, light: 0.04, ev: 0.07, h2: 0.07, truck: 0.05, bike: 0.02 }, cut: { light: 750000, ev: 1400000, h2: 1400000 }, ev27: 900000 };
-export function carBuyTax({ price, used = false, type = 'car', kids = '0', evCut = CARBUY.cut.ev }) {
+/* 자동차 취득세 — 지방세법 제12조①2, 지방세특례제한법 제22조의2(다자녀)·제66조(전기 2027년 90만·2028~2029년 70만, 수소 ~2027)·제67조(경차 ~2027). 겹치면 큰 것 하나(제180조).
+   전기차는 법률 제22178호(2026.12.31 공포, 2027.1.1 시행)로 140만 → 90만원 */
+export const CARBUY = { rate: { car: 0.07, light: 0.04, ev: 0.07, h2: 0.07, truck: 0.05, bike: 0.02 }, cut: { light: 750000, ev: 900000, h2: 1400000 } };
+export function carBuyTax({ price, used = false, type = 'car', kids = '0' }) {
   const base = Math.floor(used ? price : price / 1.1), tax = Math.floor(base * CARBUY.rate[type] / 10) * 10, passenger = !['truck', 'bike'].includes(type);
-  const own = Math.min(tax, type === 'ev' ? evCut : CARBUY.cut[type] || 0);
+  const own = Math.min(tax, CARBUY.cut[type] || 0);
   const fam = kids === '3' ? (passenger ? Math.min(tax, 1400000) : tax) : kids === '7' ? tax : kids === '2' ? (passenger ? Math.min(tax / 2, 700000) : tax / 2) : 0;
   const cut = Math.max(own, fam); return { base, tax, cut, by: !cut ? '' : fam > own ? 'kids' : type, pay: Math.floor((tax - cut) / 10) * 10 };
 }
@@ -463,9 +463,9 @@ export function workView(kind, v) {
   if (kind === 'carbuy') {
     if (!(v.price > 0)) return ASK;
     if (v.price > 1e6) return { ask: '찻값을 만원 단위로 넣어 주세요 (3천만원이면 3,000)' };
-    const o = { price: v.price * 10000, used: v.used === 'used', type: v.kind, kids: v.kids || '0' }, r = carBuyTax(o), n = carBuyTax({ ...o, evCut: CARBUY.ev27 });
+    const o = { price: v.price * 10000, used: v.used === 'used', type: v.kind, kids: v.kids || '0' }, r = carBuyTax(o);
     return { label: '낼 취득세', value: num(r.pay), unit: '원', sub: r.cut ? `${{ light: '경차', ev: '전기차', h2: '수소차', kids: '다자녀' }[r.by]} 감면 ${W(r.cut)}을 뺐어요` : `세율 ${CARBUY.rate[o.type] * 100 | 0}%`,
-      tiles: [['세금을 매기는 찻값', W(r.base)], ['감면 전', W(r.tax)]].concat(o.type === 'ev' && n.pay !== r.pay ? [['2027년에 등록하면 (확정 전)', W(n.pay)]] : []),
+      tiles: [['세금을 매기는 찻값', W(r.base)], ['감면 전', W(r.tax)]],
       head: ['찻값', '감면 전', '낼 세금'], rows: [1500, 2000, 3000, 4000, 5000, 6000].map((m) => { const x = carBuyTax({ ...o, price: m * 10000 }); return [M(m), W(x.tax), W(x.pay)]; }) };
   }
   if (kind === 'senior') {

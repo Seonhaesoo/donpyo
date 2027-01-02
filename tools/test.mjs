@@ -241,6 +241,7 @@ ok(RE.acquisitionTax(700000000).tax === 11666900 && RE.acquisitionTax(700000000)
 ok(RE.acquisitionTax(750000000).rate === 0.02 && RE.acquisitionTax(900000000).rate === 0.03, '7.5억 2% · 9억 3%');
 ok(RE.acquisitionTax(1000000000, { large: true }).total === 35000000, '10억 85㎡ 초과 3.5%', RE.acquisitionTax(1000000000, { large: true }).total);
 ok(RE.acquisitionTax(500000000, { firstHome: true }).total === 3500000, '생애최초 200만 감면');
+ok(RE.acquisitionTax(500000000, { firstHome: 'plus' }).total === 2500000 && RE.acquisitionTax(300000000, { firstHome: 'plus' }).total === 300000 && RE.acquisitionTax(1300000000, { firstHome: 'plus' }).cut === 0, '생애최초 40세 미만 300만 감면(2027)');
 ok(RE.acquisitionTax(800000000, { homes: 2, regulated: true, large: true }).total === 72000000, '조정대상지역 2주택 9.0%');
 ok(RE.acquisitionTax(800000000, { homes: 3, regulated: true }).total === 99200000, '3주택 12.4%');
 ok(RE.acquisitionTax(800000000, { homes: 2 }).rate === RE.homeRate(800000000), '비조정 2주택은 표준세율');
@@ -462,7 +463,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(W.pensionSaving({ gross: 5e7, save: 6e6, irp: 3e6 }).total === 1485000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6 }).total === 1188000 && W.pensionSaving({ gross: 8e7, save: 9e6, irp: 0 }).a === 6000000 && W.pensionSaving({ gross: 8e7, save: 6e6, irp: 3e6, young: true }).tax === 1170000, '연금저축·IRP');
   ok(W.earlyJob({ daily: 66048, days: 150, left: 75 }).ok && !W.earlyJob({ daily: 66048, days: 150, left: 74 }).ok && W.earlyJob({ daily: 60000, days: 150, left: 100 }).amount === 3000000, '조기재취업수당');
   const m9 = W.maternity({ wage: 3000000 }), mB = W.maternity({ wage: 3000000, big: true }), mT = W.maternity({ wage: 3000000, days: 120, big: true });
-  ok(m9.gov === 6600000 && m9.firm === 1600000 && mB.gov === 2200000 && mB.firm === 6000000 && Math.round(mT.gov) === 3300000 && Math.round(mT.firm) === 7500000 && Math.round(W.maternity({ wage: 1e7, days: 100 }).gov) === 7333333, '출산휴가급여');
+  ok(m9.gov === 6750000 && m9.firm === 1500000 && mB.gov === 2250000 && mB.firm === 6000000 && Math.round(mT.gov) === 3375000 && Math.round(mT.firm) === 7500000 && Math.round(W.maternity({ wage: 1e7, days: 100 }).gov) === 7500000, '출산휴가급여');
   ok(W.lottoTax(2000000).total === 0 && W.lottoTax(3e8 + 1000).total === 66000000 && W.lottoTax(2e9).tax === 569999700 && Math.round(W.dayInterest(1e7, 5, 30)) === 41096, '로또 세금·이자');
   const sh = W.shorterHours({ wage: 3000000, after: 30 }), s2 = W.shorterHours({ wage: 3000000, after: 20 });
   ok(sh.firm === 2250000 && sh.gov === 625000 && s2.gov === 625000 + 400000 && W.shorterHours({ wage: 2000000, after: 35 }).lost === 0, '육아기 근로시간 단축 급여');
@@ -474,7 +475,7 @@ ok(EI.childCredit(10000000, 'single').raw === 0 && EI.eitc({ type: 'single', wag
   ok(Math.round(sn.total) === 888000 && Math.round(s3.total) === 1126000, '기초연금 소득평가액 — 복지부 예시 두 개');
   ok(W.seniorPay({}).pay === 349700 && Math.round(W.seniorPay({ two: true }).pay) === 559520 && !W.seniorPay({ work: 4700000 }).ok && W.seniorPay({ work: 4680000 }).ok && Math.round(W.seniorPay({ pension: 700000 }).pay) === 174250 && Math.round(W.seniorPay({ etc: 2300000 }).pay) === 170000, '기초연금 금액 — 부부 감액·국민연금 연계·역전방지');
   const cb = (o) => W.carBuyTax({ price: 30000000, ...o });
-  ok(cb({}).pay === 1909090 && cb({ used: true }).pay === 2100000 && cb({ type: 'ev' }).pay === 509090 && cb({ type: 'ev', kids: '3' }).cut === 1400000 && cb({ kids: '2' }).cut === 700000 && cb({ kids: '7' }).pay === 0 && W.carBuyTax({ price: 15000000, type: 'light' }).pay === 0 && cb({ type: 'truck' }).pay === 1363630, '자동차 취득세');
+  ok(cb({}).pay === 1909090 && cb({ used: true }).pay === 2100000 && cb({ type: 'ev' }).pay === 1009090 && cb({ type: 'ev', kids: '3' }).cut === 1400000 && cb({ kids: '2' }).cut === 700000 && cb({ kids: '7' }).pay === 0 && W.carBuyTax({ price: 15000000, type: 'light' }).pay === 0 && cb({ type: 'truck' }).pay === 1363630, '자동차 취득세');
   const lv = W.livingAid({ work: 500000, rent: 400000 }), l2 = W.livingAid({ work: 1500000, rent: 400000 });
   ok(lv.live === 525533 && lv.home === 381000 && W.livingAid({ n: 4 }).caps.live === 2217563 && W.livingAid({ n: 4 }).caps.house === 3326345 && l2.live === 0 && l2.home === Math.round(381000 - (1050000 - 875533) * 0.3), '생계·주거급여 2027');
   const sp = W.stockProfit({ buy: 50000, sell: 60000, n: 100, fee: 0.015 });

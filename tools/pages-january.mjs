@@ -100,7 +100,7 @@ ${line('pension', '<span id="gp-pl">공무원연금 9%</span>', '국민연금 �
 <p class="sub ev-cap">시간외수당, 성과상여금, 위험근무수당처럼 사람마다 다른 돈은 넣지 않았어요. 실제 월급은 이보다 많은 경우가 많습니다.</p></div>
 ${N ? section(`${N.year}년에 얼마나 오르나`, `${N.date} 국무회의 통과 · ${N.year}년 1월 1일부터`, `<div class="jan-t">${table(['1호봉 봉급', `${Y}년`, `${N.year}년 어림`], ['g9', 'g8', 'g7', 'p1'].map((g) => ({ cells: [GOV.rows[g][0].replace('·', '<br>'), num(G.govBase(g, 1)), num(G.govPay({ grade: g, step: 1, next: true }).base)] })))}</div>
 <p class="sub">수당까지 더한 9급 초임은 한 달 ${manwon(N.starter.nowMonth)}에서 ${manwon(N.starter.month)}쯤으로, 1년으로는 ${manwon(N.starter.year)}이 될 거라고 인사혁신처가 밝혔어요. 위 계산기는 시간외근무수당 같은 돈을 빼고 셈해서 이보다 적게 나와요.</p>
-<div class="jan-t">${table(['달라지는 수당 (한 달)', '지금', `${N.year}년`], N.allow.map((c) => ({ cells: c })))}</div>`) : ''}
+<div class="jan-t">${table(['달라지는 수당 (한 달)', '2026년', `${N.year}년`], N.allow.map((c) => ({ cells: c })))}</div>`) : ''}
 ${section('처음 들어가면 얼마', `${Y}년 1호봉 · 원 · 교사는 사범대를 나온 2급 정교사 기준`, `<div class="jan-t">${table(['', '봉급', '세전 월급', '실수령'], starts)}</div>`)}
 <section class="section" id="table"><h2>${Y}년 봉급표</h2><p class="sub">한 달 봉급 · 단위 만원 · 213.30은 2,133,000원</p>
 ${fold('일반직', '9급~6급', payTable(GOV.jobs.general.grades), true)}
